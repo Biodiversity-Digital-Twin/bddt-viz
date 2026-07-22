@@ -280,7 +280,10 @@ function loadLayer(d){
   if(map.getLayer('titiler')) map.removeLayer('titiler');
   if(map.getSource('titiler')) map.removeSource('titiler');
   map.addSource('titiler',{type:'raster',tiles:[url],tileSize:256,maxzoom:12});
-  map.addLayer({id:'titiler',type:'raster',source:'titiler',paint:{'raster-opacity':0.82}},'foot-fill');
+  // semi-transparent overlay so the basemap shows through — some collections (precip,
+  // what-if) are global and render as a flat near-white fill over the bay; opacity keeps
+  // them readable as an overlay rather than a solid gray sheet.
+  map.addLayer({id:'titiler',type:'raster',source:'titiler',paint:{'raster-opacity':0.65}},'foot-fill');
   // footprint (clamp global bboxes to the bay AOI for readability)
   let bb=d.bbox;
   if(!bb||bb.length<4||(bb[2]-bb[0])>60){bb=[-77.6,36.8,-75.2,39.8];}
