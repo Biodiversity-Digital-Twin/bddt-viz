@@ -198,12 +198,13 @@ const MMGIS="https://iss.czdt.smce.nasa.gov";
 // per-variable render defaults (colormap + rescale) for TiTiler
 const VIZ={
   analysed_sst:['jet','270,310'], sst_anomaly:['rdbu_r','-3,3'],
-  chlor_a:['viridis','0,20'], carbon_phyto:['viridis','0,5'], poc:['viridis','0,600'],
-  ssh_karin:['rdbu_r','-1.5,1.5'], ssh_karin_2:['rdbu_r','-1.5,1.5'], ssha_karin:['rdbu_r','-0.3,0.3'], ssha_karin_2:['rdbu_r','-0.3,0.3'],
-  salt:['haline','0,35'], temp:['jet','0,30'], oxygen:['viridis','0,12'], phytoplankton:['viridis','0,5'],
+  chlor_a:['viridis','0,5'], carbon_phyto:['viridis','0,5'], poc:['viridis','0,600'],
+  ssh_karin:['rdbu_r','-45,-25'], ssh_karin_2:['rdbu_r','-45,-25'], ssha_karin:['rdbu_r','-0.3,0.3'], ssha_karin_2:['rdbu_r','-0.3,0.3'],
+  salt:['haline','0,35'], temp:['jet','0,30'], oxygen:['viridis','150,280'], phytoplankton:['viridis','0,15'],
   FloodedFrac_tavg:['blues','0,1'], impacted_population:['reds','0,1000'],
-  PRECCON:['blues','0,30'], PRECTOT:['blues','0,50'], PRECTOTCORR:['blues','0,50'],
-  TotalPrecip_tavg:['blues','0,50'], SoilMoist_tavg_0:['blues','0,1']
+  // MERRA-2 / GES DISC precip is a mass flux in kg m⁻² s⁻¹ (~1e-6–5e-4), not mm
+  PRECCON:['blues','0,0.0003'], PRECTOT:['blues','0,0.0005'], PRECTOTCORR:['blues','0,0.0005'],
+  TotalPrecip_tavg:['blues','0,0.0005'], SoilMoist_tavg_0:['blues','0,1']
 };
 // CSS-gradient approximations of the matplotlib/TiTiler colormaps used above
 const CMAP_STOPS={
@@ -244,10 +245,10 @@ const VMETA={
   analysed_sst:['Sea-surface temperature','K'], sst_anomaly:['SST anomaly','K'],
   chlor_a:['Chlorophyll-a','mg m⁻³'], carbon_phyto:['Phytoplankton carbon','mg m⁻³'], poc:['Particulate organic carbon','mg m⁻³'],
   ssh_karin:['Sea-surface height','m'], ssh_karin_2:['Sea-surface height','m'], ssha_karin:['SSH anomaly','m'], ssha_karin_2:['SSH anomaly','m'],
-  salt:['Salinity','PSU'], temp:['Water temperature','°C'], oxygen:['Dissolved oxygen','mg L⁻¹'], phytoplankton:['Phytoplankton','mg m⁻³'],
+  salt:['Salinity','PSU'], temp:['Water temperature','°C'], oxygen:['Dissolved oxygen','mmol m⁻³'], phytoplankton:['Phytoplankton','mmol m⁻³'],
   FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
-  PRECCON:['Convective precip','mm'], PRECTOT:['Total precip','mm'], PRECTOTCORR:['Corrected precip','mm'],
-  TotalPrecip_tavg:['Total precip','mm'], SoilMoist_tavg_0:['Soil moisture','0–1']
+  PRECCON:['Convective precip','kg m⁻² s⁻¹'], PRECTOT:['Total precip','kg m⁻² s⁻¹'], PRECTOTCORR:['Corrected precip','kg m⁻² s⁻¹'],
+  TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1']
 };
 const catColor={'what-now':getComputedStyle(document.documentElement).getPropertyValue('--now'),'what-next':'','what-if':''};
 function cc(cat){return cat==='what-now'?'var(--now)':cat==='what-next'?'var(--next)':'var(--if)';}
@@ -332,13 +333,26 @@ function renderLegend(d,cmap,resc){
   if(unit==='K'){ lo-=273.15; hi-=273.15; dispUnit='°C'; }
   document.getElementById('rlName').textContent=dispUnit?`${label} (${dispUnit})`:label;
   document.getElementById('rlCmap').textContent=cmap;
-  document.getElementById('rlBar').style.background=cmapGradient(cmap);
-  const N=5, ticks=[];
-  for(let i=0;i<N;i++){
-    const val=lo+(hi-lo)*i/(N-1);
-    const span=Math.abs(hi-lo);
-    ticks.push(span>=100?Math.round(val):span>=10?val.toFixed(0):val.toFixed(1));
+  const bar=document.getElementById('rlBar');
+  const stops=(CMAP_STOPS[cmap]||CMAP_STOPS.viridis);
+  if(ZERO_ANCHORED.has(d.v)){
+    // map fades the low end to transparent → mirror that: gradient from transparent to the
+    // colormap, laid over a checkerboard so the see-through low end reads clearly.
+    const grad=`linear-gradient(to right, transparent 0%, ${stops[0]} 14%, ${stops.slice(1).join(', ')})`;
+    const checker='repeating-conic-gradient(#888 0% 25%, #bbb 0% 50%) 50%/8px 8px';
+    bar.style.background=`${grad}, ${checker}`;
+  }else{
+    bar.style.background=cmapGradient(cmap);
   }
+  const N=5, ticks=[], span=Math.abs(hi-lo);
+  const fmt=v=>{
+    if(span>=100)return Math.round(v);
+    if(span>=10)return v.toFixed(0);
+    if(span>=1)return v.toFixed(1);
+    if(span>=0.01)return v.toFixed(2);
+    return v===0?'0':v.toExponential(0);   // tiny fluxes (precip): 3e-4 style
+  };
+  for(let i=0;i<N;i++) ticks.push(fmt(lo+(hi-lo)*i/(N-1)));
   document.getElementById('rlTicks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
   box.hidden=false;
 }
@@ -382,7 +396,7 @@ function resolve(text){
     [['sst','sea surface','temperature','mur'],'analysed_sst'],
     [['anomaly'],'sst_anomaly'],
     [['chlor','chlorophyll','ocean color','ocean colour','hab','algae'],'chlor_a'],
-    [['ssh','sea surface height','swot','altimet'],'ssh_karin'],
+    [['ssh','sea surface height','swot','altimet'],'ssha_karin'],
     [['salin','salt'],'salt'],
     [['oxygen','hypox','dissolved'],'oxygen'],
     [['flood','inundation'],'FloodedFrac_tavg'],
