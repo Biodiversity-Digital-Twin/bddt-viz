@@ -218,6 +218,27 @@ function cmapGradient(name){
   const s=CMAP_STOPS[name]||CMAP_STOPS.viridis;
   return `linear-gradient(to right, ${s.join(', ')})`;
 }
+// Variables anchored at zero (0 = "nothing here"): render the low end TRANSPARENT so
+// near-zero values over the bay drop out instead of painting a flat opaque sheet.
+const ZERO_ANCHORED=new Set(['FloodedFrac_tavg','PRECCON','PRECTOT','PRECTOTCORR',
+  'TotalPrecip_tavg','SoilMoist_tavg_0','chlor_a','carbon_phyto','poc','phytoplankton',
+  'impacted_population']);
+const hex2rgb=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
+// Build a 256-entry TiTiler RGBA colormap from CMAP_STOPS, with an alpha ramp on the
+// bottom of the range (transparent below `t0`, fading to opaque by `t1`).
+function buildAlphaCmap(name,t0=0.04,t1=0.12){
+  const stops=(CMAP_STOPS[name]||CMAP_STOPS.viridis).map(hex2rgb);
+  const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  const cm={};
+  for(let i=0;i<256;i++){
+    const f=i/255, seg=f*(stops.length-1), k=Math.min(Math.floor(seg),stops.length-2), t=seg-k;
+    const [r,g,b]=lerp(stops[k],stops[k+1],t);
+    let a=255;
+    if(f<=t0)a=0; else if(f<t1)a=Math.round(255*(f-t0)/(t1-t0));
+    cm[i]=[r,g,b,a];
+  }
+  return cm;
+}
 // human-readable label + unit per variable (for the colorbar title/ticks)
 const VMETA={
   analysed_sst:['Sea-surface temperature','K'], sst_anomaly:['SST anomaly','K'],
@@ -275,7 +296,12 @@ function loadLayer(d){
   if(!map) return;
   if(!mapReady){pendingLayer=d; return;}  // queue until style is ready
   const [cmap,resc]=VIZ[d.v]||['viridis','0,1'];
-  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&colormap_name=${cmap}`;
+  // zero-anchored variables → custom colormap with a transparent low end (0 = no data
+  // to show); everything else → the plain named colormap.
+  const cmapParam=ZERO_ANCHORED.has(d.v)
+    ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap)))}`
+    : `colormap_name=${cmap}`;
+  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&${cmapParam}`;
   // (re)build the raster source + layer for the TiTiler tiles
   if(map.getLayer('titiler')) map.removeLayer('titiler');
   if(map.getSource('titiler')) map.removeSource('titiler');
