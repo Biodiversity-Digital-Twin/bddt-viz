@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CZDT · Agentic Ingestion Console (Prototype)</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{
+  color-scheme: dark;
+  --surface-1:#1a1a19; --surface-2:#212120; --page:#0d0d0d;
+  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --line:#383835; --border:rgba(255,255,255,0.10);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s7:#9085e9; --s8:#e66767;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --now:#3987e5; --next:#c98500; --if:#199e70;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --surface-1:#fcfcfb; --surface-2:#f2f2ee; --page:#f9f9f7;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --line:#c3c2b7; --border:rgba(11,11,11,0.10);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s7:#4a3aa7; --s8:#e34948;
+  --now:#2a78d6; --next:#eda100; --if:#1baf7a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+a{color:var(--s1)}
+.wrap{max-width:1320px;margin:0 auto;padding:20px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:16px;margin-bottom:18px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--s1),var(--s3));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px;letter-spacing:.5px}
+h1{font-size:19px;margin:0;font-weight:650}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.spacer{flex:1}
+.pill{font-size:11px;padding:4px 9px;border-radius:20px;border:1px solid var(--border);color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--s1);color:#fff;border:none;border-radius:8px;padding:9px 15px;font-weight:600;font-size:13px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--ink-2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:26px;font-weight:680;letter-spacing:-.5px}
+.kpi .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.cols{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+.cols>div{min-width:0}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 12px}
+.req textarea{width:100%;background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:9px;padding:11px;font-family:inherit;font-size:13.5px;resize:vertical;min-height:62px}
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.chip{font-size:11.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:5px 10px;color:var(--ink-2)}
+.chip:hover{border-color:var(--s1);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center}
+/* agent trace */
+.trace{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:12px;max-height:230px;overflow:auto;line-height:1.65}
+.trace .t-plan{color:var(--s7)} .trace .t-do{color:var(--ink-2)} .trace .t-ok{color:var(--good)} .trace .t-msg{color:var(--s4)} .trace .t-dec{color:var(--s1)}
+.trace .muted{color:var(--muted)}
+/* pipeline */
+.pipe{display:flex;flex-direction:column;gap:8px}
+.stage{display:flex;gap:11px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);opacity:.55;transition:.25s}
+.stage.active{opacity:1;border-color:var(--s1);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1) 18%,transparent)}
+.stage.done{opacity:1;border-color:color-mix(in srgb,var(--good) 45%,var(--border))}
+.stage .ico{width:26px;height:26px;border-radius:7px;background:var(--surface-1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.stage.done .ico{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
+.stage.active .ico{background:color-mix(in srgb,var(--s1) 22%,transparent);border-color:var(--s1)}
+.stage .st-name{font-weight:600;font-size:13px}
+.stage .st-sub{color:var(--muted);font-size:11.5px}
+.stage .st-badge{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;padding-left:8px}
+.spin{width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--s1);border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* map */
+#map{height:340px;border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
+.maplibregl-map{background:#0a0a0a;font-family:inherit}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.legend .k{display:flex;gap:6px;align-items:center}
+.sw{width:11px;height:11px;border-radius:3px}
+/* raster colorbar legend — compact overlay inside the map (bottom-right) */
+#map{position:relative}
+.rlegend{position:absolute;right:10px;bottom:10px;z-index:500;width:150px;
+  background:color-mix(in srgb,var(--surface-1) 92%,transparent);backdrop-filter:blur(4px);
+  border:1px solid var(--border);border-radius:8px;padding:8px 9px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.rlegend[hidden]{display:none}
+.rlegend .rl-title{font-size:10.5px;font-weight:600;color:var(--ink);margin-bottom:5px;line-height:1.3}
+.rlegend .rl-bar{height:9px;border-radius:2px;border:1px solid var(--border)}
+.rlegend .rl-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.rlegend .rl-cmap{font-size:9px;color:var(--muted);margin-top:3px;text-align:right}
+.note{font-size:11.5px;color:var(--muted);margin-top:8px}
+/* catalog */
+.cat-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.cat-tab{font-size:12px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
+.cat-tab.on{color:var(--ink);border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}
+.lyr-list{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.lyr{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}
+.lyr:hover{border-color:var(--s1)}
+.lyr .bar{width:4px;align-self:stretch;border-radius:3px}
+.lyr .nm{font-weight:600;font-size:12.5px;font-family:ui-monospace,monospace}
+.lyr .meta{color:var(--muted);font-size:11px}
+.lyr .go{margin-left:auto;font-size:11px;color:var(--s1);border:1px solid var(--border);border-radius:7px;padding:4px 8px;background:transparent}
+.tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
+.tag.now{color:var(--now);background:color-mix(in srgb,var(--now) 16%,transparent)}
+.tag.next{color:var(--next);background:color-mix(in srgb,var(--next) 16%,transparent)}
+.tag.if{color:var(--if);background:color-mix(in srgb,var(--if) 16%,transparent)}
+pre.json{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:12px;font-size:11.5px;overflow:auto;max-height:260px;color:var(--ink-2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid var(--border);padding-top:14px;line-height:1.7}
+@media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="logo">CZDT</div>
+  <div>
+    <h1>Agentic Ingestion Console</h1>
+    <div class="sub">Coastal Zone Digital Twin · Information Subsystem → MMGIS &nbsp;•&nbsp; prototype</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill"><span class="dot" id="stacDot"></span><span id="stacStat">STAC catalog: live</span></span>
+  <button class="btn ghost" id="themeBtn">☾ Theme</button>
+</header>
+
+<div class="cols">
+  <!-- LEFT: agent + pipeline -->
+  <div>
+    <div class="card req">
+      <h2>1 · Ingest request <span style="text-transform:none;color:var(--muted)">— replaces the manual Dataset Ingest Request form</span></h2>
+      <textarea id="req" placeholder="Describe the dataset to ingest in plain language…">Ingest the latest MUR sea-surface temperature for Chesapeake Bay and publish it as a what-now layer in MMGIS.</textarea>
+      <div class="examples" id="examples"></div>
+      <div class="row">
+        <button class="btn" id="runBtn">▸ Run ingest agent</button>
+        <button class="btn ghost" id="resetBtn">Reset</button>
+        <span class="st-sub" id="planHint" style="color:var(--muted)"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Agent reasoning trace</h2>
+      <div class="trace" id="trace"><span class="muted">Idle. Enter a request and run the agent — it will resolve the source, plan the ingest DAG, and orchestrate each stage.</span></div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Ingest &amp; transform pipeline <span style="text-transform:none;color:var(--muted)">— mirrors ISS-Ingest-Flow</span></h2>
+      <div class="pipe" id="pipe"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: map + catalog + outputs -->
+  <div>
+    <div class="card">
+      <h2>4 · MMGIS map preview</h2>
+      <div id="map">
+        <div class="rlegend" id="rlegend" hidden>
+          <div class="rl-title"><b id="rlName">—</b></div>
+          <div class="rl-bar" id="rlBar"></div>
+          <div class="rl-ticks" id="rlTicks"></div>
+          <div class="rl-cmap" id="rlCmap"></div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (observations)</div>
+        <div class="k"><span class="sw" style="background:var(--next)"></span>what-next (forecast)</div>
+        <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
+      </div>
+      <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code>. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
+    </div>
+
+    <div class="card">
+      <h2>5 · Live STAC catalog <span id="catCount" style="text-transform:none;color:var(--muted)"></span></h2>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="lyr-list" id="lyrList"></div>
+    </div>
+
+    <div class="card">
+      <h2>6 · Agent output artifacts</h2>
+      <div class="two">
+        <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">STAC item (ingested)</div><pre class="json" id="stacOut">—</pre></div>
+        <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">MMGIS layer config</div><pre class="json" id="mmgisOut">—</pre></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <b>Prototype scope.</b> This console demonstrates the target CY26–27 agentic workflow: a natural-language / event trigger drives an agent that discovers source data (CMR&nbsp;/&nbsp;STAC), runs the NetCDF→Zarr→COG→STAC ingest &amp; transform DAG, registers a TiTiler mosaic, and publishes a grouped MMGIS layer — closing the loop the team currently does by hand via the Dataset Ingest Request form and manual runs. STAC collections and TiTiler tiles are pulled live from the CZDT ISS instance; pipeline execution is simulated with realistic decision points. Not an official NASA/JPL deliverable.
+</footer>
+</div>
+
+<script type="module">
+const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOT", "v": "PRECTOT", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-SoilMoist_tavg_0", "v": "SoilMoist_tavg_0", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-TotalPrecip_tavg", "v": "TotalPrecip_tavg", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-05", "t1": "2016-10-19", "bbox": [-77.7, 36.41, -75.19, 39.91]}, {"id": "2016_hurricane_matthew_forecast-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-17", "t1": "2016-10-20", "bbox": [-77.7, 36.4, -75.19, 39.91]}, {"id": "6001ebc1-cf1d-4c29-8df6-04099f63aa16-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "C1276812838-GES_DISC-PRECCON", "v": "PRECCON", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-07-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOT", "v": "PRECTOT", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1996881146-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C1996881146-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C2036880657-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C2036880657-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin", "v": "ssh_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin_2", "v": "ssh_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin", "v": "ssha_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin_2", "v": "ssha_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-carbon_phyto", "v": "carbon_phyto", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-chlor_a", "v": "chlor_a", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-poc", "v": "poc", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "bennett_w_huffman_jpl_nasa_gov-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "c96d55b6-2340-41c2-aeb8-b35cd18ee273-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "daily_flood_prediction-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "CZDT Daily Flood Prediction", "t0": "2016-09-01", "t1": "2026-06-03", "bbox": [-77.7, 36.4, -75.19, 39.91]}];
+const STAC="https://iss.czdt.smce.nasa.gov/stac";
+const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
+const MMGIS="https://iss.czdt.smce.nasa.gov";
+
+// per-variable render defaults (colormap + rescale) for TiTiler
+const VIZ={
+  analysed_sst:['jet','270,310'], sst_anomaly:['rdbu_r','-3,3'],
+  chlor_a:['viridis','0,20'], carbon_phyto:['viridis','0,5'], poc:['viridis','0,600'],
+  ssh_karin:['rdbu_r','-1.5,1.5'], ssh_karin_2:['rdbu_r','-1.5,1.5'], ssha_karin:['rdbu_r','-0.3,0.3'], ssha_karin_2:['rdbu_r','-0.3,0.3'],
+  salt:['haline','0,35'], temp:['jet','0,30'], oxygen:['viridis','0,12'], phytoplankton:['viridis','0,5'],
+  FloodedFrac_tavg:['blues','0,1'], impacted_population:['reds','0,1000'],
+  PRECCON:['blues','0,30'], PRECTOT:['blues','0,50'], PRECTOTCORR:['blues','0,50'],
+  TotalPrecip_tavg:['blues','0,50'], SoilMoist_tavg_0:['blues','0,1']
+};
+// CSS-gradient approximations of the matplotlib/TiTiler colormaps used above
+const CMAP_STOPS={
+  jet:['#000080','#0000ff','#00ffff','#ffff00','#ff0000','#800000'],
+  rdbu_r:['#053061','#4393c3','#f7f7f7','#d6604d','#67001f'],
+  viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
+  haline:['#2a186c','#20558f','#1f7e8a','#3ca66f','#a8c74a','#fdef9a'],
+  blues:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],
+  reds:['#fff5f0','#fcae91','#fb6a4a','#cb181d','#67000d']
+};
+function cmapGradient(name){
+  const s=CMAP_STOPS[name]||CMAP_STOPS.viridis;
+  return `linear-gradient(to right, ${s.join(', ')})`;
+}
+// human-readable label + unit per variable (for the colorbar title/ticks)
+const VMETA={
+  analysed_sst:['Sea-surface temperature','K'], sst_anomaly:['SST anomaly','K'],
+  chlor_a:['Chlorophyll-a','mg m⁻³'], carbon_phyto:['Phytoplankton carbon','mg m⁻³'], poc:['Particulate organic carbon','mg m⁻³'],
+  ssh_karin:['Sea-surface height','m'], ssh_karin_2:['Sea-surface height','m'], ssha_karin:['SSH anomaly','m'], ssha_karin_2:['SSH anomaly','m'],
+  salt:['Salinity','PSU'], temp:['Water temperature','°C'], oxygen:['Dissolved oxygen','mg L⁻¹'], phytoplankton:['Phytoplankton','mg m⁻³'],
+  FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
+  PRECCON:['Convective precip','mm'], PRECTOT:['Total precip','mm'], PRECTOTCORR:['Corrected precip','mm'],
+  TotalPrecip_tavg:['Total precip','mm'], SoilMoist_tavg_0:['Soil moisture','0–1']
+};
+const catColor={'what-now':getComputedStyle(document.documentElement).getPropertyValue('--now'),'what-next':'','what-if':''};
+function cc(cat){return cat==='what-now'?'var(--now)':cat==='what-next'?'var(--next)':'var(--if)';}
+function ctag(cat){return cat==='what-now'?'now':cat==='what-next'?'next':'if';}
+
+// ---------- Map (MapLibre GL; guarded so a CDN failure can't break the console) ----------
+let map=null, mapReady=false, activeCat=null;
+const AOI=[[-77.6,36.8],[-75.2,36.8],[-75.2,39.8],[-77.6,39.8],[-77.6,36.8]]; // bay AOI ring
+function ringFromBbox(bb){ // [w,s,e,n] -> closed lng/lat ring
+  return [[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]],[bb[0],bb[1]]];
+}
+try{
+  if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
+  map=new maplibregl.Map({
+    container:'map',
+    style:{
+      version:8,
+      sources:{
+        carto:{type:'raster',tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
+          tileSize:256,attribution:''}
+      },
+      layers:[{id:'carto',type:'raster',source:'carto'}]
+    },
+    center:[-76.2,38.3], zoom:6, attributionControl:false
+  });
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.on('load',()=>{
+    mapReady=true;
+    // AOI outline (dashed)
+    map.addSource('aoi',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:AOI}}});
+    map.addLayer({id:'aoi',type:'line',source:'aoi',paint:{'line-color':'#3987e5','line-width':1,'line-dasharray':[3,3]}});
+    // placeholders for the active raster layer + its footprint (populated by loadLayer)
+    map.addSource('foot',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'foot-fill',type:'fill',source:'foot',paint:{'fill-color':'#3987e5','fill-opacity':0.04}});
+    map.addLayer({id:'foot-line',type:'line',source:'foot',paint:{'line-color':'#3987e5','line-width':1.5}});
+    if(pendingLayer){loadLayer(pendingLayer);pendingLayer=null;}
+  });
+}catch(e){
+  document.getElementById('map').innerHTML='<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:20px">Map library unavailable in this environment.<br>Layer footprints &amp; TiTiler URLs still generate below.</div>';
+}
+let pendingLayer=null;
+function loadLayer(d){
+  if(!map) return;
+  if(!mapReady){pendingLayer=d; return;}  // queue until style is ready
+  const [cmap,resc]=VIZ[d.v]||['viridis','0,1'];
+  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&colormap_name=${cmap}`;
+  // (re)build the raster source + layer for the TiTiler tiles
+  if(map.getLayer('titiler')) map.removeLayer('titiler');
+  if(map.getSource('titiler')) map.removeSource('titiler');
+  map.addSource('titiler',{type:'raster',tiles:[url],tileSize:256,maxzoom:12});
+  map.addLayer({id:'titiler',type:'raster',source:'titiler',paint:{'raster-opacity':0.82}},'foot-fill');
+  // footprint (clamp global bboxes to the bay AOI for readability)
+  let bb=d.bbox;
+  if(!bb||bb.length<4||(bb[2]-bb[0])>60){bb=[-77.6,36.8,-75.2,39.8];}
+  const col=getComputedStyle(document.documentElement).getPropertyValue(cvarFor(d.cat)).trim();
+  map.setPaintProperty('foot-fill','fill-color',col);
+  map.setPaintProperty('foot-line','line-color',col);
+  map.getSource('foot').setData({type:'Feature',geometry:{type:'Polygon',coordinates:[ringFromBbox(bb)]}});
+  map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{maxZoom:8,padding:24,duration:600});
+  renderLegend(d,cmap,resc);
+}
+function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
+
+// ---------- Raster colorbar legend ----------
+function renderLegend(d,cmap,resc){
+  const box=document.getElementById('rlegend'); if(!box)return;
+  const [label,unit]=VMETA[d.v]||[d.v,''];
+  let [lo,hi]=resc.split(',').map(Number);
+  let dispUnit=unit;
+  // MUR SST (and other Kelvin fields) rescale in K — show °C on the bar
+  if(unit==='K'){ lo-=273.15; hi-=273.15; dispUnit='°C'; }
+  document.getElementById('rlName').textContent=dispUnit?`${label} (${dispUnit})`:label;
+  document.getElementById('rlCmap').textContent=cmap;
+  document.getElementById('rlBar').style.background=cmapGradient(cmap);
+  const N=5, ticks=[];
+  for(let i=0;i<N;i++){
+    const val=lo+(hi-lo)*i/(N-1);
+    const span=Math.abs(hi-lo);
+    ticks.push(span>=100?Math.round(val):span>=10?val.toFixed(0):val.toFixed(1));
+  }
+  document.getElementById('rlTicks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
+  box.hidden=false;
+}
+
+// ---------- Catalog ----------
+let curCat='all';
+const cats=[['all','All'],['what-now','what-now'],['what-next','what-next'],['what-if','what-if']];
+const catTabs=document.getElementById('catTabs');
+catTabs.innerHTML=cats.map(c=>`<button class="cat-tab ${c[0]==='all'?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?DATA.length:DATA.filter(d=>d.cat===c[0]).length}</span></button>`).join('');
+catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;[...catTabs.children].forEach(x=>x.classList.toggle('on',x===b));renderList();};
+document.getElementById('catCount').textContent=`— ${DATA.length} collections`;
+function renderList(){
+  const items=DATA.filter(d=>curCat==='all'||d.cat===curCat);
+  document.getElementById('lyrList').innerHTML=items.map((d,i)=>`
+    <div class="lyr" data-id="${d.id}">
+      <div class="bar" style="background:${cc(d.cat)}"></div>
+      <div>
+        <div class="nm">${d.v}</div>
+        <div class="meta">${d.src} · ${d.t0||'?'} → ${d.t1||'?'}</div>
+      </div>
+      <span class="tag ${ctag(d.cat)}">${d.cat}</span>
+      <button class="go" data-id="${d.id}">Load ▸</button>
+    </div>`).join('');
+}
+document.getElementById('lyrList').onclick=e=>{
+  const id=(e.target.closest('[data-id]')||{}).dataset?.id; if(!id)return;
+  const d=DATA.find(x=>x.id===id); loadLayer(d);
+  document.getElementById('req').value=`Load the ${d.v} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
+};
+renderList();
+
+// ---------- Agent ----------
+const trace=document.getElementById('trace');
+function line(cls,txt){const s=document.createElement('div');s.innerHTML=`<span class="${cls}">${txt}</span>`;trace.appendChild(s);trace.scrollTop=trace.scrollHeight;}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// intent resolver: match request text to a real collection
+function resolve(text){
+  const t=text.toLowerCase();
+  const kw=[
+    [['sst','sea surface','temperature','mur'],'analysed_sst'],
+    [['anomaly'],'sst_anomaly'],
+    [['chlor','chlorophyll','ocean color','ocean colour','hab','algae'],'chlor_a'],
+    [['ssh','sea surface height','swot','altimet'],'ssh_karin'],
+    [['salin','salt'],'salt'],
+    [['oxygen','hypox','dissolved'],'oxygen'],
+    [['flood','inundation'],'FloodedFrac_tavg'],
+    [['population','impact'],'impacted_population'],
+    [['precip','rain'],'PRECTOT'],
+    [['soil'],'SoilMoist_tavg_0'],
+    [['phyto','plankton'],'phytoplankton'],
+  ];
+  let v=null; for(const [ks,vv] of kw){if(ks.some(k=>t.includes(k))){v=vv;break;}}
+  let pool=v?DATA.filter(d=>d.v===v):DATA;
+  // category preference
+  let cat=t.includes('what-if')||t.includes('on-demand')||t.includes('scenario')?'what-if':
+          t.includes('forecast')||t.includes('what-next')||t.includes('predict')?'what-next':
+          t.includes('nowcast')||t.includes('what-now')||t.includes('observ')?'what-now':null;
+  if(cat&&pool.some(d=>d.cat===cat))pool=pool.filter(d=>d.cat===cat);
+  // prefer newest end date
+  pool=pool.slice().sort((a,b)=>(b.t1||'').localeCompare(a.t1||''));
+  return pool[0]||DATA[0];
+}
+
+// LIVE "Discover source": query the real CZDT STAC catalog for the collection
+// and its latest granule. Returns null (with a reason) if off-network / blocked.
+async function discoverLive(id){
+  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
+  try{
+    const col=await withTimeout(fetch(`${STAC}/collections/${id}`,{mode:'cors'}),8000);
+    if(!col.ok) throw new Error(`HTTP ${col.status}`);
+    const cj=await col.json();
+    let latest=null, itemId=null, itemBbox=null;
+    try{
+      const it=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1&sortby=-datetime`,{mode:'cors'}),8000);
+      if(it.ok){
+        const f=(await it.json()).features||[];
+        if(f[0]){ latest=f[0].properties?.datetime||null; itemId=f[0].id||null; itemBbox=f[0].bbox||null; }
+      }
+    }catch(_){}
+    const iv=cj.extent?.temporal?.interval?.[0]||[];
+    return {
+      live:true,
+      title:cj.title||cj.description||id,
+      t0:(iv[0]||'').slice(0,10)||null,
+      t1:(iv[1]||latest||'').slice(0,10)||null,
+      latest, itemId, itemBbox,
+      bbox:cj.extent?.spatial?.bbox?.[0]||null,
+    };
+  }catch(e){
+    return {live:false, reason:e.message||String(e)};
+  }
+}
+
+const STAGES=[
+  ['🔎','Discover source','CMR / STAC search',d=>`resolved concept → <b>${d.src}</b>`],
+  ['⬇️','Fetch to S3','stage granules',d=>`granules staged to <code>s3://czdt-iss/raw/${d.v}/</code>`],
+  ['🧊','Convert to Zarr','NetCDF → Zarr',d=>`chunked Zarr written · CF-1 conventions`],
+  ['➕','Zarr Concat','time-series keep-up',d=>`concat enabled → appended to rolling store`],
+  ['🗺️','Convert to COG','is-a-COG? → convert',d=>`per-timestep Cloud-Optimized GeoTIFFs`],
+  ['📚','Ingest to STAC','create items',d=>`STAC items posted → <code>/stac/collections/${d.id}</code>`],
+  ['🧩','Register TiTiler','pgSTAC mosaic',d=>`raster tiles live → <code>/titilerpgstac</code>`],
+  ['🌐','Publish MMGIS layer',`grouped layer`,d=>`added under <b>${d.cat}</b> group in MMGIS`],
+];
+const pipe=document.getElementById('pipe');
+function drawPipe(state){
+  pipe.innerHTML=STAGES.map((s,i)=>{
+    const st=state[i]||'idle';
+    const badge= st==='run'?'<span class="spin"></span>': st==='done'?'✓':'';
+    return `<div class="stage ${st==='run'?'active':st==='done'?'done':''}">
+      <div class="ico">${s[0]}</div>
+      <div><div class="st-name">${s[1]}</div><div class="st-sub">${s[2]}</div></div>
+      <div class="st-badge">${badge}</div></div>`;
+  }).join('');
+}
+drawPipe([]);
+
+let running=false;
+async function runAgent(){
+  if(running)return; running=true;
+  document.getElementById('runBtn').disabled=true;
+  trace.innerHTML='';
+  const text=document.getElementById('req').value;
+  const d=resolve(text);
+  line('t-plan','● PLAN  parse request → identify variable, category, AOI');
+  await sleep(420);
+  line('t-do',`  intent: variable=<b>${d.v}</b>  category=<b>${d.cat}</b>  aoi=Chesapeake Bay`);
+  await sleep(360);
+  line('t-plan',`● PLAN  compose ingest DAG (8 tools) for <b>${d.id}</b>`);
+  await sleep(420);
+  const state=STAGES.map(()=>'idle');
+  let disco=null;  // live STAC discovery result (populated by stage 0)
+  for(let i=0;i<STAGES.length;i++){
+    // decision annotations
+    if(i===3){ // concat
+      const concat=d.cat!=='what-if';
+      line('t-dec',`  ⟐ decision: concat enabled? → <b>${concat?'yes':'no'}</b> (${d.cat} ${concat?'keep-up series':'single run'})`);
+      if(!concat){state[i]='done';drawPipe(state);await sleep(200);}
+    }
+    if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>no</b> → convert`); }
+    state[i]='run'; drawPipe(state);
+    line('t-do',`  → ${STAGES[i][1]} …`);
+    // Stage 0 (Discover source) is a REAL query against the live CZDT STAC catalog.
+    if(i===0){
+      line('t-do',`  → GET <code>${STAC}/collections/${d.id}</code>`);
+      disco=await discoverLive(d.id);
+      if(disco.live){
+        line('t-ok',`  ✓ live STAC hit → <b>${disco.title}</b>`);
+        if(disco.latest) line('t-ok',`  ✓ latest granule: <b>${disco.latest}</b>${disco.itemId?`  <span class="muted">(${disco.itemId})</span>`:''}`);
+        if(disco.t0&&disco.t1) line('t-do',`  temporal extent: ${disco.t0} → ${disco.t1}`);
+        // fold real values back into the ctx so map + artifacts reflect the catalog
+        if(disco.t1)d.t1=disco.t1; if(disco.t0)d.t0=disco.t0;
+      }else{
+        line('t-msg',`  ⚠ live catalog unreachable (${disco.reason}) → using cached catalog snapshot`);
+      }
+      state[i]='done'; drawPipe(state);
+      line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
+      await sleep(160);
+      continue;
+    }
+    await sleep(430+Math.random()*260);
+    state[i]='done'; drawPipe(state);
+    line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
+    if(i===5) line('t-msg',`  ✉ PROD message emitted: {type:"stac_item", collection:"${d.id}"}`);
+    if(i===6) line('t-msg',`  ✉ PROD message emitted: {type:"titiler_mosaic", assets:["asset"]}`);
+    await sleep(160);
+  }
+  loadLayer(d);  // publish to the map only after the pipeline has finished
+  line('t-ok','● DONE  layer published & selectable in MMGIS. Loop closed with zero manual steps.');
+  // artifacts
+  const [cmap,resc]=VIZ[d.v]||['viridis','0,1'];
+  document.getElementById('stacOut').textContent=JSON.stringify({
+    type:"Feature",stac_version:"1.1.0",
+    id:(disco&&disco.itemId)||`${d.id}-latest`,collection:d.id,
+    "czdt:discovered":(disco&&disco.live)?"live":"cached",
+    properties:{datetime:(disco&&disco.latest)||d.t1+"T00:00:00Z",variable_name:d.v,"czdt:category":d.cat,"czdt:source":d.src},
+    assets:{asset:{href:`s3://czdt-iss/cog/${d.id}/latest.tif`,type:"image/tiff; application=geotiff; profile=cloud-optimized",roles:["data"]}},
+    links:[{rel:"collection",href:`${STAC}/collections/${d.id}`}]
+  },null,1);
+  document.getElementById('mmgisOut').textContent=JSON.stringify({
+    name:d.v, group:d.cat, type:"tile", tileformat:"pbf/xyz",
+    url:`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&colormap_name=${cmap}`,
+    controlled:true, initialVisibility:false,
+    variable:d.v, source:d.src, time:{enabled:true, start:d.t0, end:d.t1}
+  },null,1);
+  running=false; document.getElementById('runBtn').disabled=false;
+}
+document.getElementById('runBtn').onclick=runAgent;
+document.getElementById('resetBtn').onclick=()=>{trace.innerHTML='<span class="muted">Idle.</span>';drawPipe([]);document.getElementById('stacOut').textContent='—';document.getElementById('mmgisOut').textContent='—';};
+
+// examples
+const EX=[
+ "Ingest the latest MUR sea-surface temperature for Chesapeake Bay as a what-now layer.",
+ "Publish the ChesROMS bottom-oxygen forecast as a what-next layer.",
+ "Run an on-demand what-if flood impact scenario and add impacted-population.",
+ "Add SWOT sea-surface-height observations over the bay.",
+ "Ingest ocean-color chlorophyll for harmful algal bloom monitoring."
+];
+document.getElementById('examples').innerHTML=EX.map(e=>`<button class="chip">${e}</button>`).join('');
+document.getElementById('examples').onclick=e=>{if(e.target.classList.contains('chip'))document.getElementById('req').value=e.target.textContent;};
+
+// live STAC health check (best-effort; CORS/network may block off-VPN)
+fetch(`${STAC}/collections?limit=1`,{mode:'cors'}).then(r=>{
+  if(!r.ok)throw 0;
+  document.getElementById('stacStat').textContent='STAC catalog: live';
+}).catch(()=>{
+  document.getElementById('stacStat').textContent='STAC: cached (off-network)';
+  document.getElementById('stacDot').style.background='var(--warn)';
+  document.getElementById('stacDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
+});
+
+// theme toggle
+document.getElementById('themeBtn').onclick=()=>{
+  const r=document.documentElement;
+  r.setAttribute('data-theme', r.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+</script>
+</body>
+</html>
