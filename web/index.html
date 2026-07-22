@@ -254,6 +254,7 @@ try{
     center:[-76.2,38.3], zoom:6, attributionControl:false
   });
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.addControl(new maplibregl.FullscreenControl({container:document.getElementById('map')}),'top-left');
   map.on('load',()=>{
     mapReady=true;
     // AOI outline (dashed)
