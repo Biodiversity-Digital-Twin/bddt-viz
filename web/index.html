@@ -327,11 +327,15 @@ function loadLayer(d){
   const cmapParam=ZERO_ANCHORED.has(d.v)
     ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap)))}`
     : `colormap_name=${cmap}`;
-  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&${cmapParam}`;
+  // @2x (512px) tiles render crisply on high-DPI displays; resampling=bilinear smooths
+  // continuous fields when overzoomed past the data's native resolution.
+  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`;
   // (re)build the raster source + layer for the TiTiler tiles
   if(map.getLayer('titiler')) map.removeLayer('titiler');
   if(map.getSource('titiler')) map.removeSource('titiler');
-  map.addSource('titiler',{type:'raster',tiles:[url],tileSize:256,maxzoom:12});
+  // tileSize 512 matches the @2x tiles; maxzoom 18 keeps fetching sharp tiles as you zoom
+  // in (was capped at 12 → MapLibre upscaled z12 tiles → blurry).
+  map.addSource('titiler',{type:'raster',tiles:[url],tileSize:512,maxzoom:18});
   // semi-transparent overlay so the basemap shows through — some collections (precip,
   // what-if) are global and render as a flat near-white fill over the bay; opacity keeps
   // them readable as an overlay rather than a solid gray sheet.
