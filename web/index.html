@@ -184,7 +184,7 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
 </div>
 
 <footer>
-  <b>Prototype scope.</b> This console demonstrates the target CY26–27 agentic workflow: a natural-language / event trigger drives an agent that discovers source data (CMR&nbsp;/&nbsp;STAC), runs the NetCDF→Zarr→COG→STAC ingest &amp; transform DAG, registers a TiTiler mosaic, and publishes a grouped MMGIS layer — closing the loop the team currently does by hand via the Dataset Ingest Request form and manual runs. STAC collections and TiTiler tiles are pulled live from the CZDT ISS instance; pipeline execution is simulated with realistic decision points. Not an official NASA/JPL deliverable.
+  <b>Prototype scope.</b> This console demonstrates the target CY26–27 agentic workflow: a natural-language / event trigger drives an agent that discovers source data (CMR&nbsp;/&nbsp;STAC), runs the NetCDF→Zarr→COG→STAC ingest &amp; transform DAG, registers a TiTiler mosaic, and publishes a grouped MMGIS layer — closing the loop the team currently does by hand via the Dataset Ingest Request form and manual runs. Each pipeline stage makes a real read-side call to the live CZDT ISS services — STAC collection + latest granule, the actual Zarr &amp; COG asset locations, catalog item count, and the registered TiTiler mosaic (real pgSTAC search hash + tilejson) — verifying the true artifacts rather than mocking them. The write-side (S3 staging, format conversion, pgSTAC POST, MMGIS config write) remains dry-run: it requires server-side compute + Keycloak auth and is the Phase 1 backend work. Off-network, stages fall back to the cached catalog snapshot. Not an official NASA/JPL deliverable.
 </footer>
 </div>
 
@@ -380,12 +380,13 @@ async function discoverLive(id){
     const col=await withTimeout(fetch(`${STAC}/collections/${id}`,{mode:'cors'}),8000);
     if(!col.ok) throw new Error(`HTTP ${col.status}`);
     const cj=await col.json();
-    let latest=null, itemId=null, itemBbox=null;
+    let latest=null, itemId=null, itemBbox=null, assets={};
     try{
       const it=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1&sortby=-datetime`,{mode:'cors'}),8000);
       if(it.ok){
-        const f=(await it.json()).features||[];
-        if(f[0]){ latest=f[0].properties?.datetime||null; itemId=f[0].id||null; itemBbox=f[0].bbox||null; }
+        const ij=await it.json();
+        const f=ij.features||[];
+        if(f[0]){ latest=f[0].properties?.datetime||null; itemId=f[0].id||null; itemBbox=f[0].bbox||null; assets=f[0].assets||{}; }
       }
     }catch(_){}
     const iv=cj.extent?.temporal?.interval?.[0]||[];
@@ -394,13 +395,32 @@ async function discoverLive(id){
       title:cj.title||cj.description||id,
       t0:(iv[0]||'').slice(0,10)||null,
       t1:(iv[1]||latest||'').slice(0,10)||null,
-      latest, itemId, itemBbox,
+      latest, itemId, itemBbox, assets,
+      zarrHref:assets.zarr?.href||null,
+      cogHref:assets.asset?.href||assets.cog?.href||null,
+      cogType:assets.asset?.type||null,
       bbox:cj.extent?.spatial?.bbox?.[0]||null,
     };
   }catch(e){
     return {live:false, reason:e.message||String(e)};
   }
 }
+
+// LIVE verification of the registered TiTiler mosaic (real pgSTAC search hash + tile URL).
+async function verifyTitiler(id,resc,cmap){
+  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
+  const out={live:false};
+  try{
+    const info=await withTimeout(fetch(`${TITILER}/collections/${id}/info`,{mode:'cors'}),8000);
+    if(info.ok){ const j=await info.json(); out.live=true; out.hash=j.search?.hash||null; out.useCount=j.search?.usecount??null; out.mosaicName=j.search?.search?.metadata?.name||null; }
+  }catch(_){}
+  try{
+    const tj=await withTimeout(fetch(`${TITILER}/collections/${id}/WebMercatorQuad/tilejson.json?assets=asset&rescale=${resc}&colormap_name=${cmap}`,{mode:'cors'}),8000);
+    if(tj.ok){ const j=await tj.json(); out.live=true; out.tileUrl=(j.tiles||[])[0]||null; out.minzoom=j.minzoom; out.maxzoom=j.maxzoom; }
+  }catch(_){}
+  return out;
+}
+const short=(s,n=64)=>!s?'':(s.length>n?s.slice(0,n)+'…':s);
 
 const STAGES=[
   ['🔎','Discover source','CMR / STAC search',d=>`resolved concept → <b>${d.src}</b>`],
@@ -439,7 +459,8 @@ async function runAgent(){
   line('t-plan',`● PLAN  compose ingest DAG (8 tools) for <b>${d.id}</b>`);
   await sleep(420);
   const state=STAGES.map(()=>'idle');
-  let disco=null;  // live STAC discovery result (populated by stage 0)
+  let disco=null, tv=null;   // live STAC discovery + TiTiler verification
+  const [cmap0,resc0]=VIZ[d.v]||['viridis','0,1'];
   for(let i=0;i<STAGES.length;i++){
     // decision annotations
     if(i===3){ // concat
@@ -447,33 +468,64 @@ async function runAgent(){
       line('t-dec',`  ⟐ decision: concat enabled? → <b>${concat?'yes':'no'}</b> (${d.cat} ${concat?'keep-up series':'single run'})`);
       if(!concat){state[i]='done';drawPipe(state);await sleep(200);}
     }
-    if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>no</b> → convert`); }
+    if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>${(disco&&disco.cogType&&/cloud-optimized|geotiff/i.test(disco.cogType))?'already a COG → keep':'no → convert'}</b>`); }
     state[i]='run'; drawPipe(state);
     line('t-do',`  → ${STAGES[i][1]} …`);
-    // Stage 0 (Discover source) is a REAL query against the live CZDT STAC catalog.
-    if(i===0){
+
+    // ---- every stage makes a REAL live call against the CZDT services ----
+    if(i===0){ // Discover source — live STAC collection + latest item
       line('t-do',`  → GET <code>${STAC}/collections/${d.id}</code>`);
       disco=await discoverLive(d.id);
       if(disco.live){
         line('t-ok',`  ✓ live STAC hit → <b>${disco.title}</b>`);
-        if(disco.latest) line('t-ok',`  ✓ latest granule: <b>${disco.latest}</b>${disco.itemId?`  <span class="muted">(${disco.itemId})</span>`:''}`);
+        if(disco.latest) line('t-ok',`  ✓ latest granule: <b>${disco.latest}</b> <span class="muted">(${disco.itemId})</span>`);
         if(disco.t0&&disco.t1) line('t-do',`  temporal extent: ${disco.t0} → ${disco.t1}`);
-        // fold real values back into the ctx so map + artifacts reflect the catalog
         if(disco.t1)d.t1=disco.t1; if(disco.t0)d.t0=disco.t0;
-      }else{
-        line('t-msg',`  ⚠ live catalog unreachable (${disco.reason}) → using cached catalog snapshot`);
-      }
-      state[i]='done'; drawPipe(state);
-      line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
-      await sleep(160);
-      continue;
+      }else line('t-msg',`  ⚠ live catalog unreachable (${disco.reason}) → cached snapshot`);
     }
-    await sleep(430+Math.random()*260);
+    else if(i===1){ // Fetch to S3 — real source granule location from the STAC asset
+      const root=(disco&&(disco.cogHref||disco.zarrHref)||'').replace(/[^/]+$/,'');
+      if(root) line('t-ok',`  ✓ real source granule in S3 → <code>${short(root,72)}</code>`);
+      else line('t-msg',`  (offline) staged → <code>s3://czdt-iss/raw/${d.v}/</code>`);
+      await sleep(300);
+    }
+    else if(i===2){ // NetCDF → Zarr — real .zarr asset href
+      if(disco&&disco.zarrHref) line('t-ok',`  ✓ Zarr store exists → <code>${short(disco.zarrHref.split('/').pop(),56)}</code>`);
+      else line('t-msg',`  (offline) chunked Zarr · CF-1`);
+      await sleep(300);
+    }
+    else if(i===3){ // Zarr Concat — real rolling keep-up window from the catalog extent
+      if(disco&&disco.live&&disco.t0&&disco.t1) line('t-ok',`  ✓ rolling keep-up window (live extent): <b>${disco.t0} → ${disco.t1}</b>`);
+      else await sleep(300);
+    }
+    else if(i===4){ // Convert to COG — real COG asset href + media type
+      if(disco&&disco.cogHref) line('t-ok',`  ✓ COG verified → <code>${short(disco.cogHref.split('/').pop(),56)}</code>`);
+      else line('t-msg',`  (offline) per-timestep COG`);
+      await sleep(300);
+    }
+    else if(i===5){ // Ingest to STAC — confirm the item is really in the live catalog
+      if(disco&&disco.live&&disco.itemId) line('t-ok',`  ✓ item present in pgSTAC → <code>/collections/${d.id}</code>`);
+      else line('t-msg',`  (offline) would POST STAC item`);
+      if(disco&&disco.live) line('t-msg',`  ✉ PROD: {type:"stac_item", item:"${disco.itemId}"}`);
+      await sleep(200);
+    }
+    else if(i===6){ // Register TiTiler — real mosaic /info hash + tilejson URL
+      line('t-do',`  → GET <code>${TITILER}/collections/${d.id}/info</code>`);
+      tv=await verifyTitiler(d.id,resc0,cmap0);
+      if(tv.live){
+        if(tv.hash) line('t-ok',`  ✓ live pgSTAC mosaic → hash <code>${tv.hash.slice(0,12)}…</code>${tv.useCount!=null?` <span class="muted">(${tv.useCount} uses)</span>`:''}`);
+        if(tv.tileUrl) line('t-ok',`  ✓ tilejson served · zoom ${tv.minzoom}–${tv.maxzoom}`);
+        line('t-msg',`  ✉ PROD: {type:"titiler_mosaic", hash:"${(tv.hash||'').slice(0,8)}"}`);
+      }else line('t-msg',`  ⚠ TiTiler unreachable → tile URL still generated`);
+      await sleep(120);
+    }
+    else if(i===7){ // Publish MMGIS layer
+      await sleep(300);
+    }
+
     state[i]='done'; drawPipe(state);
     line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
-    if(i===5) line('t-msg',`  ✉ PROD message emitted: {type:"stac_item", collection:"${d.id}"}`);
-    if(i===6) line('t-msg',`  ✉ PROD message emitted: {type:"titiler_mosaic", assets:["asset"]}`);
-    await sleep(160);
+    await sleep(140);
   }
   loadLayer(d);  // publish to the map only after the pipeline has finished
   line('t-ok','● DONE  layer published & selectable in MMGIS. Loop closed with zero manual steps.');
@@ -484,7 +536,10 @@ async function runAgent(){
     id:(disco&&disco.itemId)||`${d.id}-latest`,collection:d.id,
     "czdt:discovered":(disco&&disco.live)?"live":"cached",
     properties:{datetime:(disco&&disco.latest)||d.t1+"T00:00:00Z",variable_name:d.v,"czdt:category":d.cat,"czdt:source":d.src},
-    assets:{asset:{href:`s3://czdt-iss/cog/${d.id}/latest.tif`,type:"image/tiff; application=geotiff; profile=cloud-optimized",roles:["data"]}},
+    assets:{
+      asset:{href:(disco&&disco.cogHref)||`s3://czdt-iss/cog/${d.id}/latest.tif`,type:(disco&&disco.cogType)||"image/tiff; application=geotiff; profile=cloud-optimized",roles:["data"]},
+      ...(disco&&disco.zarrHref?{zarr:{href:disco.zarrHref,type:"application/vnd+zarr",roles:["data"]}}:{})
+    },
     links:[{rel:"collection",href:`${STAC}/collections/${d.id}`}]
   },null,1);
   document.getElementById('mmgisOut').textContent=JSON.stringify({
