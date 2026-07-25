@@ -62,9 +62,10 @@ button{font-family:inherit;cursor:pointer}
 .stage{display:flex;gap:11px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);opacity:.55;transition:.25s}
 .stage.active{opacity:1;border-color:var(--s1);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1) 18%,transparent)}
 .stage.done{opacity:1;border-color:color-mix(in srgb,var(--good) 45%,var(--border))}
-.stage .ico{width:26px;height:26px;border-radius:7px;background:var(--surface-1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
-.stage.done .ico{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
-.stage.active .ico{background:color-mix(in srgb,var(--s1) 22%,transparent);border-color:var(--s1)}
+.stage .ico{width:26px;height:26px;border-radius:7px;background:var(--surface-1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-size:12px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage.done .ico{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good);color:var(--good)}
+.stage.active .ico{background:color-mix(in srgb,var(--s1) 22%,transparent);border-color:var(--s1);color:var(--s1)}
 .stage .st-name{font-weight:600;font-size:13px}
 .stage .st-sub{color:var(--muted);font-size:11.5px}
 .stage .st-badge{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;padding-left:8px}
@@ -1064,14 +1065,14 @@ async function verifyTitiler(id,resc,cmap){
 const short=(s,n=64)=>!s?'':(s.length>n?s.slice(0,n)+'…':s);
 
 const STAGES=[
-  ['🔎','Discover source','CMR / STAC search',d=>`resolved concept → <b>${d.src}</b>`],
-  ['⬇️','Fetch to S3','stage granules',d=>`granules staged to <code>s3://czdt-iss/raw/${d.v}/</code>`],
-  ['🧊','Convert to Zarr','NetCDF → Zarr',d=>`chunked Zarr written · CF-1 conventions`],
-  ['➕','Zarr Concat','time-series keep-up',d=>`concat enabled → appended to rolling store`],
-  ['🗺️','Convert to COG','is-a-COG? → convert',d=>`per-timestep Cloud-Optimized GeoTIFFs`],
-  ['📚','Ingest to STAC','create items',d=>`STAC items posted → <code>/stac/collections/${d.id}</code>`],
-  ['🧩','Register TiTiler','pgSTAC mosaic',d=>`raster tiles live → <code>/titilerpgstac</code>`],
-  ['🌐','Publish MMGIS layer',`grouped layer`,d=>`added under <b>${d.cat}</b> group in MMGIS`],
+  ['Discover source','CMR / STAC search',d=>`resolved concept → <b>${d.src}</b>`],
+  ['Fetch to S3','stage granules',d=>`granules staged to <code>s3://czdt-iss/raw/${d.v}/</code>`],
+  ['Convert to Zarr','NetCDF → Zarr',d=>`chunked Zarr written · CF-1 conventions`],
+  ['Zarr Concat','time-series keep-up',d=>`concat enabled → appended to rolling store`],
+  ['Convert to COG','is-a-COG? → convert',d=>`per-timestep Cloud-Optimized GeoTIFFs`],
+  ['Ingest to STAC','create items',d=>`STAC items posted → <code>/stac/collections/${d.id}</code>`],
+  ['Register TiTiler','pgSTAC mosaic',d=>`raster tiles live → <code>/titilerpgstac</code>`],
+  ['Publish MMGIS layer','grouped layer',d=>`added under <b>${d.cat}</b> group in MMGIS`],
 ];
 const pipe=document.getElementById('pipe');
 function drawPipe(state){
@@ -1079,8 +1080,8 @@ function drawPipe(state){
     const st=state[i]||'idle';
     const badge= st==='run'?'<span class="spin"></span>': st==='done'?'✓':'';
     return `<div class="stage ${st==='run'?'active':st==='done'?'done':''}">
-      <div class="ico">${s[0]}</div>
-      <div><div class="st-name">${s[1]}</div><div class="st-sub">${s[2]}</div></div>
+      <div class="ico">${i+1}</div>
+      <div><div class="st-name">${s[0]}</div><div class="st-sub">${s[1]}</div></div>
       <div class="st-badge">${badge}</div></div>`;
   }).join('');
 }
@@ -1111,7 +1112,7 @@ async function runAgent(){
     }
     if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>${(disco&&disco.cogType&&/cloud-optimized|geotiff/i.test(disco.cogType))?'already a COG → keep':'no → convert'}</b>`); }
     state[i]='run'; drawPipe(state);
-    line('t-do',`  → ${STAGES[i][1]} …`);
+    line('t-do',`  → ${STAGES[i][0]} …`);
 
     // ---- every stage makes a REAL live call against the CZDT services ----
     if(i===0){ // Discover source — live STAC collection + latest item
@@ -1165,7 +1166,7 @@ async function runAgent(){
     }
 
     state[i]='done'; drawPipe(state);
-    line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
+    line('t-ok',`  ✓ ${STAGES[i][2](d)}`);
     await sleep(140);
   }
   // publish to the map only after the pipeline has finished — additive, so anything the
