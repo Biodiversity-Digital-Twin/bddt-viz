@@ -550,9 +550,15 @@ function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; re
 // Deliberately NOT listed — flooded fraction, soil moisture, precipitation, population:
 // those are threshold- or count-derived. Smoothing them fabricates in-between values and
 // implies a boundary precision an 875 m grid does not have, so they stay blocky.
-const CONTINUOUS=new Set(['analysed_sst','sst_anomaly','temp','salt','oxygen','phytoplankton',
-  'chlor_a','carbon_phyto','poc','ssh_karin','ssh_karin_2','ssha_karin','ssha_karin_2',
-  'MD_GCS_3m_NAVDm']);
+const CONTINUOUS=new Set(['analysed_sst','sst_anomaly','temp','salt','oxygen',
+  'ssh_karin','ssh_karin_2','ssha_karin','ssha_karin_2','MD_GCS_3m_NAVDm']);
+// ZERO_ANCHORED layers are continuous too, but they are excluded on purpose. Their alpha ramp
+// resolves to a hard on/off cut in practice — measured on chlor_a, 100% of pixels come back
+// either fully transparent or fully opaque — so the edges you see are that threshold (largely
+// the coast and cloud mask at native resolution), not the interpolation. Cubic shifts the
+// values underneath by a fraction of a cell, changes nothing visible, and costs ~5x the tile
+// bytes (8 KB -> 42 KB), which only makes the coarse overzoomed tile linger longer.
+const smoothed=v=>CONTINUOUS.has(v)&&!ZERO_ANCHORED.has(v);
 function tileUrlFor(d,cmap,resc){
   // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
   // everything else → the plain named colormap.
@@ -564,7 +570,7 @@ function tileUrlFor(d,cmap,resc){
   // only bites when zoomed OUT past native. Zooming IN goes through the warp, whose default is
   // nearest — so `reproject` is what actually smooths a layer, and only continuous fields get it.
   return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
-    +(CONTINUOUS.has(d.v)?'&reproject=cubic':'')
+    +(smoothed(d.v)?'&reproject=cubic':'')
     +(nd?`&nodata=${encodeURIComponent(nd)}`:'')
     +datetimeParam();
 }
