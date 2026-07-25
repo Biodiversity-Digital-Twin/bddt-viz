@@ -88,6 +88,13 @@ button{font-family:inherit;cursor:pointer}
 .legend .k{display:flex;gap:6px;align-items:center}
 .sw{width:11px;height:11px;border-radius:3px}
 .note{font-size:11.5px;color:var(--muted);margin-top:8px}
+/* attribution for the third-party basemaps and the terrain DEM. MapLibre's own attribution
+   control is hidden, so the credit has to live here — it must be visible somewhere. */
+.credit{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.65;
+  border-top:1px solid var(--border);padding-top:7px}
+.credit b{color:var(--ink-2);font-weight:650}
+.credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.credit a:hover{color:var(--ink-2)}
 /* floating overlay panels inside the map (MMGIS-style layer tree + legend stack) */
 .mpanel{position:absolute;z-index:500;background:color-mix(in srgb,var(--surface-1) 94%,transparent);
   backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:10px;
@@ -302,6 +309,15 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
         <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
       </div>
       <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code> at each collection's native resolution. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
+      <div class="credit">
+        <b>Basemaps</b> — Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community.
+        Terrain: Esri, HERE, Garmin, USGS, NGA, FAO, NPS and other contributors.
+        Dark: © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>,
+        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
+        <b>Globe relief</b> — <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>
+        (SRTM, USGS 3DEP, GMTED2010).
+        <b>Coastal layers</b> — NASA CZDT Information Subsystem; source data from PO.DAAC, OB.DAAC, GES DISC and NOAA.
+      </div>
     </div>
 
     <div class="card">
@@ -452,11 +468,14 @@ function ringFromBbox(bb){ // [w,s,e,n] -> closed lng/lat ring
 // Basemaps mirroring what MMGIS offers. Esri's REST tiles are {z}/{row}/{col} = {z}/{y}/{x}.
 // (MMGIS also ships Google tiles; those need a key/ToS this static page can't carry.)
 const BASEMAPS=[
-  ['imagery','Imagery',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']],
-  ['terrain','Terrain',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}']],
+  ['imagery','Imagery',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    'Esri, Maxar, Earthstar Geographics and the GIS User Community'],
+  ['terrain','Terrain',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
+    'Esri, HERE, Garmin, USGS, NGA, FAO, NPS and other contributors'],
   ['dark','Dark',['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
                   'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png']],
+                  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
+    '\u00a9 CARTO, \u00a9 OpenStreetMap contributors'],
 ];
 let curBase='imagery';
 // 3D terrain DEM. AWS Open Data terrain tiles (Mapzen terrarium encoding) — public, global,
@@ -465,7 +484,8 @@ let curBase='imagery';
 // terrain renders as a trench across the bay — so relief comes from the global DEM instead.
 const TERRAIN_DEM={type:'raster-dem',
   tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-  encoding:'terrarium', tileSize:256, maxzoom:15, attribution:''};
+  encoding:'terrarium', tileSize:256, maxzoom:15,
+  attribution:'AWS Terrain Tiles \u2014 SRTM, USGS 3DEP, GMTED2010'};
 // The bay is flat (0-300 m over the whole AOI), so relief needs exaggerating to read at all.
 let isGlobe=false, exag=6, savedView=null;
 // Time window applied to every raster layer, MMGIS-style: one slider drives them all.
@@ -474,8 +494,8 @@ let tDomain=null, tWin=null;
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
   const sources={}, baseLayers=[];
-  for(const [k,,tiles] of BASEMAPS){
-    sources['bm_'+k]={type:'raster',tiles,tileSize:256,maxzoom:19,attribution:''};
+  for(const [k,,tiles,attr] of BASEMAPS){
+    sources['bm_'+k]={type:'raster',tiles,tileSize:256,maxzoom:19,attribution:attr||''};
     baseLayers.push({id:'bm_'+k,type:'raster',source:'bm_'+k,layout:{visibility:k===curBase?'visible':'none'}});
   }
   map=new maplibregl.Map({
