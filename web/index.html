@@ -155,32 +155,39 @@ button{font-family:inherit;cursor:pointer}
   padding:7px 12px 8px;border-top:1px solid var(--border);
   background:color-mix(in srgb,var(--surface-1) 93%,transparent);backdrop-filter:blur(8px)}
 .timebar[hidden]{display:none}
-.tb-ctl{display:flex;gap:3px;flex-shrink:0}
-.tb-end{flex-shrink:0;min-width:78px}
-.tb-end.right{text-align:right}
+.tb-play{width:29px;height:29px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--ink);font-size:10px;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding-left:2px}
+.tb-play.on{background:var(--s1);border-color:var(--s1);color:#fff;padding-left:0}
+.tb-ctl{display:flex;gap:2px;flex-shrink:0}
+.tb-now{flex-shrink:0;min-width:80px}
 .tb-lbl{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;line-height:1.5}
-.tb-v{font-size:12px;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.35}
-.tb-mid{flex:1;min-width:0}
-.tb-dur{font-size:10px;color:var(--muted);flex-shrink:0;max-width:118px;line-height:1.35}
+.tb-v{font-size:12.5px;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.35}
 .tb-btn{font-size:10.5px;padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
 .tb-btn:hover{border-color:var(--s1);color:var(--ink)}
 .tb-btn.on{border-color:var(--s1);color:var(--ink);background:color-mix(in srgb,var(--s1) 16%,transparent)}
-.tb-track{position:relative;height:18px}
-.tb-rail{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:3px;background:var(--surface-2);border:1px solid var(--border)}
-.tb-sel{position:absolute;top:7px;height:4px;border-radius:3px;background:var(--s1)}
-.tb-track input[type=range]{position:absolute;left:0;top:2px;width:100%;margin:0;height:14px;
-  background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
-.tb-track input[type=range]:focus{outline:none}
-.tb-track input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:11px;height:15px;
-  border-radius:3px;background:var(--s1);border:1px solid var(--page);cursor:ew-resize}
-.tb-track input[type=range]::-moz-range-thumb{pointer-events:auto;width:11px;height:15px;border-radius:3px;
-  background:var(--s1);border:1px solid var(--page);cursor:ew-resize}
-.tb-avail{position:relative}
-.tb-avail .av{position:absolute;height:2px;border-radius:2px;opacity:.85}
-.tb-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+/* windy-style scrub track: segmented timeline, click or drag anywhere to move the playhead */
+.tb-scrub{position:relative;flex:1;min-width:0;height:40px;border-radius:6px;overflow:hidden;
+  background:color-mix(in srgb,var(--surface-2) 65%,transparent);border:1px solid var(--border)}
+.tb-divs{position:absolute;inset:0;pointer-events:none}
+.tb-divs .dv{position:absolute;top:0;bottom:0;width:1px;background:var(--border)}
+.tb-divs .dl{position:absolute;top:3px;font-size:9px;color:var(--muted);padding-left:5px;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.tb-past{position:absolute;left:0;top:0;bottom:0;pointer-events:none;
+  background:color-mix(in srgb,var(--s1) 15%,transparent);border-right:0}
+.tb-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--s1);pointer-events:none;
+  box-shadow:0 0 7px color-mix(in srgb,var(--s1) 70%,transparent)}
+.tb-head[hidden]{display:none}
+.tb-avail{position:absolute;left:0;right:0;bottom:5px;pointer-events:none}
+.tb-avail .av{position:absolute;height:3px;border-radius:2px;opacity:.9}
+.tb-scrub input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
+  opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;background:none}
+.tb-scrub input[type=range]:focus{outline:none}
+.tb-scrub input[type=range]:focus-visible+.tb-head,.tb-scrub input[type=range]:focus-visible{outline:none}
+.tb-scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
+.tb-scrub input[type=range]::-moz-range-thumb{width:2px;height:40px;border:none;background:transparent}
 .lrow .out{color:var(--warn)}
-@media(max-width:1100px){.tb-dur{display:none}}
-@media(max-width:820px){.tb-end{min-width:0}.tb-lbl{display:none}}
+@media(max-width:900px){.tb-ctl{display:none}.tb-now{min-width:0}.tb-lbl{display:none}}
 .tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
 .tag.now{color:var(--now);background:color-mix(in srgb,var(--now) 16%,transparent)}
 .tag.next{color:var(--next);background:color-mix(in srgb,var(--next) 16%,transparent)}
@@ -257,30 +264,23 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
         </div>
 
         <div class="timebar" id="timebar" hidden>
+          <button class="tb-play" id="tPlay" title="Play through time">▶</button>
           <div class="tb-ctl">
-            <button class="tb-btn" id="tPrev" title="Shift the window earlier by its own length">◀</button>
-            <button class="tb-btn" id="tNext" title="Shift the window later by its own length">▶</button>
-            <button class="tb-btn" id="tAll" title="Reset to the full catalog range (drops the datetime filter)">All time</button>
+            <button class="tb-btn" id="tPrev" title="Previous day">‹</button>
+            <button class="tb-btn" id="tNext" title="Next day">›</button>
           </div>
-          <div class="tb-end">
-            <div class="tb-lbl">Start time</div>
-            <div class="tb-v" id="tStart">—</div>
+          <div class="tb-now">
+            <div class="tb-lbl">Showing</div>
+            <div class="tb-v" id="tNow">all time</div>
           </div>
-          <div class="tb-mid">
-            <div class="tb-track">
-              <div class="tb-rail"></div>
-              <div class="tb-sel" id="tbSel"></div>
-              <input type="range" id="tA" min="0" max="100" value="0" aria-label="Window start">
-              <input type="range" id="tB" min="0" max="100" value="100" aria-label="Window end">
-            </div>
+          <div class="tb-scrub" id="tbScrub">
+            <div class="tb-divs" id="tbDivs"></div>
             <div class="tb-avail" id="tbAvail"></div>
-            <div class="tb-ticks" id="tbTicks"></div>
+            <div class="tb-past" id="tbPast"></div>
+            <div class="tb-head" id="tbHead" hidden></div>
+            <input type="range" id="tT" min="0" max="100" value="100" aria-label="Time">
           </div>
-          <div class="tb-end right">
-            <div class="tb-lbl">End time</div>
-            <div class="tb-v" id="tEnd">—</div>
-          </div>
-          <div class="tb-dur" id="tDur"></div>
+          <button class="tb-btn" id="tAll" title="Show all time — removes the date filter">All</button>
         </div>
 
         <div id="mapCtl">
@@ -594,6 +594,11 @@ function addLayer(d,opts={}){
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends();
+  // the real first/last item date, for the coverage strip on the time bar
+  fetchSpan(d.id).then(sp=>{
+    const cur=active.get(d.id);
+    if(cur&&sp){ cur.span=sp; renderAvail(); renderTree(); }
+  });
   // refine native resolution — and therefore maxzoom — from the live STAC item
   fetchGsd(d.id).then(m=>{
     const cur=active.get(d.id); if(!cur||!m) return;
@@ -753,7 +758,7 @@ function rowHtml(d){
   const on=isOn(d.id);
   const res=gsdLabel((r&&r.deg)||gsdHint(d.id));
   const meta=[runOf(d)||d.src, res?res+'/px':null, d.t1?'→ '+d.t1:null].filter(Boolean).join(' · ');
-  const outTag=outsideWindow(d)?' · <span class="out">outside time window</span>':'';
+  const outTag=outsideWindow(d)?' · <span class="out">no data on this date</span>':'';
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}">
     <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}">
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
@@ -799,12 +804,12 @@ function renderTree(){
   onCountEl.textContent=`${stack.filter(isOn).length} on · ${stack.length} loaded`;
   renderAvail();
 }
-// True when a time filter is active and this layer has no data inside it — the tiles will
-// come back 204 and the layer will render blank, so say so rather than looking broken.
+// True when the playhead sits outside this layer's coverage — the tiles come back 204 and
+// the layer renders blank, so say so rather than leaving it looking broken.
 function outsideWindow(d){
   if(!tDomain||!tWin) return false;
-  if(tWin.a<=tDomain.t0&&tWin.b>=tDomain.t1) return false;
-  const e=extentOf(d);
+  const r=active.get(d.id);
+  const e=(r&&r.span)||extentOf(d);
   return !!e&&(e[1]<tWin.a||e[0]>tWin.b);
 }
 lyrList.onclick=e=>{
@@ -883,87 +888,137 @@ exagInput.oninput=()=>{
   if(isGlobe&&map) map.setTerrain({source:'terrain-dem',exaggeration:exag});
 };
 
-// ---------- Time slider ----------
-// One window over the whole catalog's temporal extent, applied to every active layer.
+// ---------- Time slider (windy.com-style: one playhead scrubbing an instant) ----------
+// The playhead selects a DAY; every visible layer is re-requested for that day. Null = no
+// filter at all, which is the default and matches the unfiltered behaviour of the map.
 const timebar=document.getElementById('timebar');
-const tA=document.getElementById('tA'), tB=document.getElementById('tB');
-const tbSel=document.getElementById('tbSel'), tbAvail=document.getElementById('tbAvail');
-const tStartEl=document.getElementById('tStart'), tEndEl=document.getElementById('tEnd'), tDurEl=document.getElementById('tDur');
+const tT=document.getElementById('tT');
+const tbDivs=document.getElementById('tbDivs'), tbAvail=document.getElementById('tbAvail');
+const tbPast=document.getElementById('tbPast'), tbHead=document.getElementById('tbHead');
+const tNowEl=document.getElementById('tNow'), tPlay=document.getElementById('tPlay');
+let tPos=null, playTimer=null;   // tPos = day index from the domain start, or null = all time
+
 function extentOf(d){
   const a=d.t0?Date.parse(d.t0):NaN, b=d.t1?Date.parse(d.t1):NaN;
   return (isFinite(a)&&isFinite(b)&&b>=a)?[a,b]:null;
 }
+// A collection's advertised extent can be wildly wider than the items it actually holds —
+// daily_flood_prediction advertises ten years and holds seven days. Ask for the real first
+// and last item instead, so the coverage strip tells the truth.
+const spanCache=new Map();
+function fetchSpan(id){
+  if(spanCache.has(id)) return spanCache.get(id);
+  const one=async sort=>{
+    const r=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1&sortby=${sort}datetime`,{mode:'cors'}),8000);
+    if(!r.ok) throw 0;
+    const f=((await r.json()).features||[])[0];
+    const t=f&&f.properties&&f.properties.datetime;
+    return t?Date.parse(t):null;
+  };
+  const p=(async()=>{
+    try{
+      const [a,b]=await Promise.all([one(''),one('-')]);
+      return (a&&b)?[Math.min(a,b),Math.max(a,b)]:null;
+    }catch(_){ return null; }
+  })();
+  spanCache.set(id,p);
+  return p;
+}
+const spanFor=r=>(r&&r.span)||extentOf(r.d);
+
 function initTime(){
   let lo=Infinity, hi=-Infinity;
   for(const d of CAT){ const e=extentOf(d); if(!e) continue; if(e[0]<lo)lo=e[0]; if(e[1]>hi)hi=e[1]; }
   if(!isFinite(lo)||!isFinite(hi)||hi<=lo){ timebar.hidden=true; tDomain=null; tWin=null; return; }
   tDomain={t0:lo,t1:hi};
-  const days=Math.max(1,Math.round((hi-lo)/DAY));
-  tA.max=tB.max=String(days);
-  tA.value='0'; tB.value=String(days);
-  tWin={a:lo,b:hi};
+  tT.max=String(Math.max(1,Math.round((hi-lo)/DAY)));
   timebar.hidden=false;
-  drawTicks(days);
+  drawDivs();
   syncTime();
 }
-function drawTicks(days){
-  const n=5, out=[];
-  for(let i=0;i<n;i++) out.push(`<span>${fmtDay(tDomain.t0+(days*DAY)*i/(n-1))}</span>`);
-  document.getElementById('tbTicks').innerHTML=out.join('');
+// Year boundaries as the timeline's divisions, the way windy divides by day.
+function drawDivs(){
+  const y0=new Date(tDomain.t0).getUTCFullYear(), y1=new Date(tDomain.t1).getUTCFullYear();
+  // a year label needs ~38px to itself; drop the ones that would collide rather than
+  // letting them overprint (the domain rarely starts on 1 January)
+  const w=document.getElementById('tbScrub').clientWidth||600;
+  const minGap=(38/w)*100;
+  const out=[]; let lastLabel=-Infinity;
+  for(let y=y0;y<=y1;y++){
+    const p=Math.max(0,pct(Math.max(Date.UTC(y,0,1),tDomain.t0)));
+    if(p>99.2) continue;
+    if(p>0) out.push(`<div class="dv" style="left:${p}%"></div>`);
+    if(p-lastLabel>=minGap){ out.push(`<div class="dl" style="left:${p}%">${y}</div>`); lastLabel=p; }
+  }
+  tbDivs.innerHTML=out.join('');
 }
+let divsRedraw=null;
+addEventListener('resize',()=>{ clearTimeout(divsRedraw); divsRedraw=setTimeout(()=>{ if(tDomain) drawDivs(); },150); });
 const dayToMs=v=>tDomain.t0+(+v)*DAY;
 const pct=ms=>((ms-tDomain.t0)/(tDomain.t1-tDomain.t0))*100;
-// Reflect the slider positions into tWin + the readouts. Does NOT touch the map.
+
+// Reflect the playhead into tWin + the readouts. Does NOT touch the map.
 function syncTime(){
   if(!tDomain) return;
-  let a=+tA.value, b=+tB.value;
-  if(a>b){ [a,b]=[b,a]; }                       // keep the handles ordered whichever is dragged
-  tWin={a:dayToMs(a), b:dayToMs(b)};
-  tStartEl.textContent=fmtDay(tWin.a);
-  tEndEl.textContent=fmtDay(tWin.b);
-  const d=Math.round((tWin.b-tWin.a)/DAY);
-  const full=tWin.a<=tDomain.t0&&tWin.b>=tDomain.t1;
-  tDurEl.textContent=full?'full range · no filter'
-    : (d>=730?`${(d/365).toFixed(1)} yr`:d>=60?`${Math.round(d/30)} mo`:`${d} d`)+' window';
-  tbSel.style.left=pct(tWin.a)+'%';
-  tbSel.style.width=Math.max(0,pct(tWin.b)-pct(tWin.a))+'%';
-  document.getElementById('tAll').classList.toggle('on',!full);
+  if(tPos===null){
+    tWin=null;
+    tNowEl.textContent='all time';
+    tbHead.hidden=true; tbPast.style.width='0%';
+  }else{
+    const ms=dayToMs(tPos);
+    tWin={a:ms,b:ms+DAY-1};
+    tNowEl.textContent=fmtDay(ms);
+    const p=pct(ms);
+    tbHead.hidden=false; tbHead.style.left=p+'%'; tbPast.style.width=p+'%';
+  }
+  document.getElementById('tAll').classList.toggle('on',tPos!==null);
   renderAvail();
 }
-// A thin bar per active layer showing where it actually has data — this is what answers
-// "why did my layer go blank?" when the window is dragged off its extent.
+// One bar per visible layer showing where it really has data — this is what answers
+// "why is my layer blank?" when the playhead sits outside its coverage.
 function renderAvail(){
   if(!tDomain||!tbAvail) return;
   const rows=stack.map(id=>active.get(id)).filter(r=>r&&r.visible);
-  tbAvail.style.height=rows.length?(rows.length*3+2)+'px':'0px';
+  tbAvail.style.height=rows.length?(rows.length*4)+'px':'0px';
   tbAvail.innerHTML=rows.map((r,i)=>{
-    const e=extentOf(r.d); if(!e) return '';
-    const l=Math.max(0,pct(e[0])), w=Math.max(0.6,Math.min(100,pct(e[1]))-l);
-    return `<div class="av" style="left:${l}%;width:${w}%;top:${i*3+2}px;background:${catHex(r.d.cat)}"
-      title="${esc(nameOf(r.d))} · ${esc(r.d.t0||'?')} → ${esc(r.d.t1||'?')}"></div>`;
+    const e=spanFor(r); if(!e) return '';
+    const l=Math.max(0,pct(e[0])), w=Math.max(0.7,Math.min(100,pct(e[1]))-l);
+    return `<div class="av" style="left:${l}%;width:${w}%;top:${i*4}px;background:${catHex(r.d.cat)}"
+      title="${esc(nameOf(r.d))} · data from ${esc(fmtDay(e[0]))} to ${esc(fmtDay(e[1]))}"></div>`;
   }).join('');
 }
-// Rebuilding a raster source is a remove+add, so only do it when the drag ends.
+// Rebuilding a raster source is a remove+add, so only do it once the scrub settles.
 function applyTime(){
   syncTime();
   for(const id of stack){ const r=active.get(id); if(r) rebuildSource(r); }
   renderTree();
 }
-tA.oninput=tB.oninput=syncTime;
-tA.onchange=tB.onchange=applyTime;
-function shiftWindow(dir){
+tT.oninput=()=>{ tPos=+tT.value; syncTime(); };
+tT.onchange=()=>{ tPos=+tT.value; applyTime(); };
+function stepDay(dir){
   if(!tDomain) return;
-  let a=+tA.value, b=+tB.value; if(a>b)[a,b]=[b,a];
-  const len=Math.max(1,b-a), max=+tA.max;
-  let na=a+dir*len, nb=b+dir*len;
-  if(na<0){ na=0; nb=len; }
-  if(nb>max){ nb=max; na=max-len; }
-  tA.value=String(na); tB.value=String(nb);
-  applyTime();
+  const max=+tT.max;
+  tPos = tPos===null ? (dir>0?0:max) : Math.min(max,Math.max(0,tPos+dir));
+  tT.value=String(tPos); applyTime();
 }
-document.getElementById('tPrev').onclick=()=>shiftWindow(-1);
-document.getElementById('tNext').onclick=()=>shiftWindow(1);
-document.getElementById('tAll').onclick=()=>{ tA.value='0'; tB.value=tA.max; applyTime(); };
+document.getElementById('tPrev').onclick=()=>stepDay(-1);
+document.getElementById('tNext').onclick=()=>stepDay(1);
+document.getElementById('tAll').onclick=()=>{ setPlaying(false); tPos=null; applyTime(); };
+// Play walks a day at a time and wraps. Tiles take a few seconds each, so the map trails the
+// playhead rather than keeping up — MapLibre holds the previous frame until the next arrives.
+function setPlaying(on){
+  clearInterval(playTimer); playTimer=null;
+  tPlay.classList.toggle('on',on);
+  tPlay.textContent=on?'‖':'▶';
+  tPlay.title=on?'Pause':'Play through time';
+  if(!on) return;
+  if(tPos===null){ tPos=0; tT.value='0'; applyTime(); }
+  playTimer=setInterval(()=>{
+    tPos=(tPos+1)>+tT.max?0:tPos+1;
+    tT.value=String(tPos); applyTime();
+  },1400);
+}
+tPlay.onclick=()=>setPlaying(!playTimer);
 
 // Pull the real catalog; the baked-in DATA snapshot stays as the off-network fallback.
 async function loadCatalog(){
