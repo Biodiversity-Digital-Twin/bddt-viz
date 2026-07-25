@@ -103,11 +103,20 @@ button{font-family:inherit;cursor:pointer}
 #legendStack{right:10px;bottom:10px;width:178px;max-height:calc(100% - 96px)}
 #legendStack .mp-body{padding:9px;display:flex;flex-direction:column;gap:11px}
 #legendStack[hidden]{display:none}
-#baseSw{position:absolute;top:10px;right:52px;z-index:500;display:flex;gap:2px;padding:2px;
+#mapCtl{position:absolute;top:10px;right:52px;z-index:500;display:flex;align-items:stretch;gap:2px;padding:2px;
   background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(6px);
   border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-#baseSw button{font-size:10.5px;padding:4px 9px;border:none;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:600}
-#baseSw button.on{background:var(--s1);color:#fff}
+#mapCtl #baseSw{display:flex;gap:2px}
+#mapCtl .div{width:1px;background:var(--border);margin:3px 3px}
+#mapCtl button{font-size:10.5px;padding:4px 9px;border:none;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:600}
+#mapCtl button.on{background:var(--s1);color:#fff}
+#exagBox{position:absolute;top:47px;right:52px;z-index:500;display:flex;align-items:center;gap:8px;
+  padding:5px 10px;font-size:10px;color:var(--muted);
+  background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(6px);
+  border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#exagBox[hidden]{display:none}
+#exagBox input{width:88px;accent-color:var(--s1);height:3px}
+#exagBox b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:22px}
 /* layer tree */
 .cat-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
 .cat-tab{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
@@ -214,7 +223,14 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
           <div class="mp-body" id="legendBody"></div>
         </div>
 
-        <div id="baseSw"></div>
+        <div id="mapCtl">
+          <span id="baseSw"></span>
+          <span class="div"></span>
+          <button id="btn3d" title="3D terrain — drag with right mouse (or ctrl+drag) to rotate">3D</button>
+        </div>
+        <div id="exagBox" hidden>
+          <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
+        </div>
       </div>
       <div class="legend">
         <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (observations)</div>
@@ -379,6 +395,15 @@ const BASEMAPS=[
                   'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png']],
 ];
 let curBase='imagery';
+// 3D terrain DEM. AWS Open Data terrain tiles (Mapzen terrarium encoding) — public, global,
+// CORS-enabled. TiTiler here can also emit terrarium from the CZDT 3 m Maryland DEM
+// (?algorithm=terrarium), but that COG holds -99 m over water on ~19% of its pixels, which
+// terrain renders as a trench across the bay — so relief comes from the global DEM instead.
+const TERRAIN_DEM={type:'raster-dem',
+  tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+  encoding:'terrarium', tileSize:256, maxzoom:15, attribution:''};
+// The bay is flat (0-300 m over the whole AOI), so relief needs exaggerating to read at all.
+let is3D=false, exag=6;
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
   const sources={}, baseLayers=[];
@@ -391,7 +416,8 @@ try{
     style:{version:8, sources, layers:baseLayers},
     center:[-76.2,38.3], zoom:7, attributionControl:false
   });
-  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  // compass doubles as the "reset north / flatten" control once 3D is on
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
   map.addControl(new maplibregl.FullscreenControl({container:document.getElementById('map')}),'bottom-left');
   // 'load' waits for every basemap tile to settle — a slow Esri response would leave the whole
   // layer tree inert. 'styledata' fires as soon as the inline style is parsed, which is all we
@@ -730,6 +756,38 @@ baseSw.onclick=e=>{
   [...baseSw.children].forEach(x=>x.classList.toggle('on',x===b));
 };
 
+// 3D terrain — orthogonal to the basemap, so it's a separate toggle. Raster layers (basemap
+// and every TiTiler overlay) drape over the terrain automatically.
+const btn3d=document.getElementById('btn3d');
+const exagBox=document.getElementById('exagBox');
+const exagInput=document.getElementById('exag');
+const exagVal=document.getElementById('exagVal');
+function set3D(on){
+  if(!map||!mapReady) return;
+  is3D=on;
+  // Settle any camera animation already in flight while the terrain it was written against
+  // is still attached — easeTo would otherwise flush its moveend after we changed it.
+  map.stop();
+  if(on){
+    if(!map.getSource('terrain-dem')) map.addSource('terrain-dem',TERRAIN_DEM);
+    map.setTerrain({source:'terrain-dem',exaggeration:exag});
+    map.easeTo({pitch:60,duration:700});
+  }else{
+    // Flatten first and drop the terrain only once the camera has settled: MapLibre reads the
+    // terrain while finishing a move, and a null one throws in recalculateZoom mid-animation.
+    map.easeTo({pitch:0,bearing:0,duration:700});
+    map.once('moveend',()=>{ if(!is3D) map.setTerrain(null); });
+  }
+  btn3d.classList.toggle('on',on);
+  exagBox.hidden=!on;
+}
+btn3d.onclick=()=>set3D(!is3D);
+exagInput.oninput=()=>{
+  exag=+exagInput.value;
+  exagVal.textContent=exag+'×';
+  if(is3D&&map) map.setTerrain({source:'terrain-dem',exaggeration:exag});
+};
+
 // Pull the real catalog; the baked-in DATA snapshot stays as the off-network fallback.
 async function loadCatalog(){
   try{
@@ -759,7 +817,7 @@ renderTabs(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 loadCatalog();
 // debug handle — lets you poke at the map/registry from the console
-window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd};
+window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,set3D,get is3D(){return is3D;}};
 
 // ---------- Agent ----------
 const trace=document.getElementById('trace');
