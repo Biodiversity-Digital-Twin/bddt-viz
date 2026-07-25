@@ -263,7 +263,7 @@ const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
 
 // Per-variable render defaults (colormap + rescale) for TiTiler, transcribed from the live
 // CoastalZone MMGIS config (/api/configure/get?mission=CoastalZone → cogColormap/cogMin/cogMax)
-// so the demo renders the same colours as iss.czdt.smce.nasa.gov.
+// so the demo renders the same colors as iss.czdt.smce.nasa.gov.
 const VIZ={
   analysed_sst:['jet','270,310'], sst_anomaly:['jet','0,10'],
   chlor_a:['turbo','0,10'], carbon_phyto:['turbo','0,1000'], poc:['turbo','-5,5'],
@@ -341,7 +341,7 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(ne
 const GSD_HINT=[
   [/^MD_GCS/,                                            2.695e-5],  // NOAA Maryland DEM ~3 m
   [/^C3233942278-POCLOUD-/,                              9.306e-4],  // SWOT KaRIn ~100 m
-  [/^C3620139643-OB_CLOUD-/,                             3.389e-3],  // PACE ocean colour ~380 m
+  [/^C3620139643-OB_CLOUD-/,                             3.389e-3],  // PACE ocean color ~380 m
   [/^chesroms_/,                                         5.000e-3],  // ChesROMS-ECB ~500 m
   [/flood_prediction|FloodedFrac|SoilMoist|TotalPrecip/,  1.004e-2], // LIS ~1 km
   [/POCLOUD-(analysed_sst|sst_anomaly)/,                 0.25],      // GHRSST MUR ~25 km
@@ -639,7 +639,7 @@ const GROUPS=[
   [/^gpw|population/i,                          'Other','Population'],
 ];
 const GORDER=['Nowcast','Forecast','Assess','Scenarios','Collections','Other'];
-function groupOf(id){ for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b]; return ['Other','Uncategorised']; }
+function groupOf(id){ for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b]; return ['Other','Uncategorized']; }
 function varOf(id){ const p=String(id).split('-'); return p[p.length-1]||id; }
 function catOf(id){
   if(/forecast|prediction/i.test(id)) return 'what-next';
