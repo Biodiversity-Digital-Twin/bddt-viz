@@ -545,6 +545,14 @@ function bboxOf(d){
 // model bbox solid dark red. Masking it lets the basemap show through.
 const NODATA=[[/^chesroms_/,'9.999999933815813e+36']];
 function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; return null; }
+// Continuous physical fields: the real field is smooth and the grid is only a sampling of it,
+// so interpolating between cells approximates the truth rather than inventing it.
+// Deliberately NOT listed — flooded fraction, soil moisture, precipitation, population:
+// those are threshold- or count-derived. Smoothing them fabricates in-between values and
+// implies a boundary precision an 875 m grid does not have, so they stay blocky.
+const CONTINUOUS=new Set(['analysed_sst','sst_anomaly','temp','salt','oxygen','phytoplankton',
+  'chlor_a','carbon_phyto','poc','ssh_karin','ssh_karin_2','ssha_karin','ssha_karin_2',
+  'MD_GCS_3m_NAVDm']);
 function tileUrlFor(d,cmap,resc){
   // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
   // everything else → the plain named colormap.
@@ -552,7 +560,11 @@ function tileUrlFor(d,cmap,resc){
     ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap)))}`
     : `colormap_name=${cmap}`;
   const nd=nodataFor(d.id);
+  // Two different knobs, easily confused: `resampling` is the read/decimation method, which
+  // only bites when zoomed OUT past native. Zooming IN goes through the warp, whose default is
+  // nearest — so `reproject` is what actually smooths a layer, and only continuous fields get it.
   return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
+    +(CONTINUOUS.has(d.v)?'&reproject=cubic':'')
     +(nd?`&nodata=${encodeURIComponent(nd)}`:'')
     +datetimeParam();
 }
