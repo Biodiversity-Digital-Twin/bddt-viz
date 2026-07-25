@@ -44,7 +44,7 @@ button{font-family:inherit;cursor:pointer}
 .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
 .kpi .v{font-size:26px;font-weight:680;letter-spacing:-.5px}
 .kpi .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
-.cols{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+.cols{display:grid;grid-template-columns:370px minmax(0,1fr);gap:16px;align-items:start}
 .cols>div{min-width:0}
 .card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
 .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 12px}
@@ -76,34 +76,70 @@ button{font-family:inherit;cursor:pointer}
   border:1px solid var(--border);border-radius:20px;padding:5px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .map-loading[hidden]{display:none}
 /* map */
-#map{height:340px;border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
+#map{position:relative;height:clamp(520px,72vh,900px);border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
 .maplibregl-map{background:#0a0a0a;font-family:inherit}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-2)}
 .legend .k{display:flex;gap:6px;align-items:center}
 .sw{width:11px;height:11px;border-radius:3px}
-/* raster colorbar legend — compact overlay inside the map (bottom-right) */
-#map{position:relative}
-.rlegend{position:absolute;right:10px;bottom:10px;z-index:500;width:150px;
-  background:color-mix(in srgb,var(--surface-1) 92%,transparent);backdrop-filter:blur(4px);
-  border:1px solid var(--border);border-radius:8px;padding:8px 9px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.rlegend[hidden]{display:none}
-.rlegend .rl-title{font-size:10.5px;font-weight:600;color:var(--ink);margin-bottom:5px;line-height:1.3}
-.rlegend .rl-bar{height:9px;border-radius:2px;border:1px solid var(--border)}
-.rlegend .rl-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-.rlegend .rl-cmap{font-size:9px;color:var(--muted);margin-top:3px;text-align:right}
 .note{font-size:11.5px;color:var(--muted);margin-top:8px}
-/* catalog */
-.cat-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.cat-tab{font-size:12px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
-.cat-tab.on{color:var(--ink);border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}
-.lyr-list{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.lyr{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}
-.lyr:hover{border-color:var(--s1)}
-.lyr .bar{width:4px;align-self:stretch;border-radius:3px}
-.lyr .nm{font-weight:600;font-size:12.5px;font-family:ui-monospace,monospace}
-.lyr .meta{color:var(--muted);font-size:11px}
-.lyr .go{margin-left:auto;font-size:11px;color:var(--s1);border:1px solid var(--border);border-radius:7px;padding:4px 8px;background:transparent}
+/* floating overlay panels inside the map (MMGIS-style layer tree + legend stack) */
+.mpanel{position:absolute;z-index:500;background:color-mix(in srgb,var(--surface-1) 94%,transparent);
+  backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 4px 18px rgba(0,0,0,.42);display:flex;flex-direction:column;min-height:0}
+.mpanel .mp-head{display:flex;align-items:center;gap:7px;padding:8px 10px;flex-shrink:0;
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.55px;color:var(--muted);
+  font-weight:700;cursor:pointer;user-select:none;border-bottom:1px solid var(--border)}
+.mpanel .mp-head:hover{color:var(--ink-2)}
+.mpanel .mp-head .cnt{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none}
+.mpanel .caret{font-size:9px;transition:transform .16s}
+.mpanel.closed .caret{transform:rotate(-90deg)}
+.mpanel.closed .mp-body,.mpanel.closed .mp-foot{display:none}
+.mpanel.closed .mp-head{border-bottom:none}
+.mp-body{overflow:auto;min-height:0}
+#layerPanel{top:10px;left:10px;width:296px;max-height:min(calc(100% - 20px),470px)}
+#layerPanel .mp-body{padding:7px 8px}
+#layerPanel .mp-foot{padding:6px 8px;border-top:1px solid var(--border);display:flex;gap:6px;align-items:center}
+#legendStack{right:10px;bottom:10px;width:178px;max-height:calc(100% - 96px)}
+#legendStack .mp-body{padding:9px;display:flex;flex-direction:column;gap:11px}
+#legendStack[hidden]{display:none}
+#baseSw{position:absolute;top:10px;right:52px;z-index:500;display:flex;gap:2px;padding:2px;
+  background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(6px);
+  border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#baseSw button{font-size:10.5px;padding:4px 9px;border:none;border-radius:6px;background:transparent;color:var(--ink-2);font-weight:600}
+#baseSw button.on{background:var(--s1);color:#fff}
+/* layer tree */
+.cat-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.cat-tab{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
+.cat-tab.on{color:var(--ink);border-color:var(--s1);background:color-mix(in srgb,var(--s1) 16%,transparent)}
+.grp.closed>.grp-body{display:none}
+.grp-h{display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:6px;cursor:pointer;
+  font-size:11.5px;font-weight:650;color:var(--ink-2);user-select:none}
+.grp-h:hover{background:var(--surface-2);color:var(--ink)}
+.grp-h .caret{font-size:8px;color:var(--muted);width:8px;transition:transform .15s}
+.grp.closed>.grp-h .caret{transform:rotate(-90deg)}
+.grp-h .cnt{margin-left:auto;font-size:10px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.grp-h .sw{flex-shrink:0}
+.grp-body{margin-left:7px;padding-left:8px;border-left:1px solid var(--line)}
+.grp.sub>.grp-h{font-weight:600;font-size:11px;color:var(--muted)}
+.lwrap{border-radius:6px}
+.lwrap.on{background:color-mix(in srgb,var(--s1) 11%,transparent)}
+.lrow{display:flex;align-items:flex-start;gap:7px;padding:4px 5px}
+.lrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:6px}
+.lrow input[type=checkbox]{margin:2px 0 0;accent-color:var(--s1);flex-shrink:0;cursor:pointer}
+.lrow .lbl{min-width:0;flex:1;cursor:pointer}
+.lrow .ln{font-size:11.5px;font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+.lrow .lm{font-size:9.5px;color:var(--muted);margin-top:1px;line-height:1.35}
+.lrow .zb{opacity:0;background:none;border:none;color:var(--s1);font-size:12px;padding:0 2px;flex-shrink:0;line-height:1.2}
+.lrow:hover .zb,.lwrap.on .zb{opacity:.85}
+.lop{display:none;width:calc(100% - 34px);margin:0 0 5px 27px;accent-color:var(--s1);height:3px}
+.lwrap.on .lop{display:block}
+.lyr-empty{font-size:11px;color:var(--muted);padding:10px 4px;text-align:center}
+/* legend entries */
+.lg-t{font-size:10.5px;font-weight:650;color:var(--ink);line-height:1.3;margin-bottom:4px;overflow-wrap:anywhere}
+.lg-bar{height:9px;border-radius:2px;border:1px solid var(--border)}
+.lg-tk{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.lg-f{display:flex;justify-content:space-between;gap:6px;font-size:9px;color:var(--muted);margin-top:3px}
 .tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
 .tag.now{color:var(--now);background:color-mix(in srgb,var(--now) 16%,transparent)}
 .tag.next{color:var(--next);background:color-mix(in srgb,var(--next) 16%,transparent)}
@@ -112,7 +148,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .two>div{min-width:0}
 footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid var(--border);padding-top:14px;line-height:1.7}
-@media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
+  #map{height:clamp(420px,64vh,700px)}#layerPanel{width:230px}#legendStack{width:150px}}
 </style>
 </head>
 <body>
@@ -153,35 +190,42 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
     </div>
   </div>
 
-  <!-- RIGHT: map + catalog + outputs -->
+  <!-- RIGHT: map (with layer tree + legend stack overlaid) + outputs -->
   <div>
     <div class="card">
-      <h2>4 · MMGIS map preview</h2>
+      <h2>4 · MMGIS map preview <span style="text-transform:none;color:var(--muted)">— toggle any number of layers</span></h2>
       <div id="map">
         <div class="map-loading" id="mapLoading" hidden><span class="spin"></span> loading tiles…</div>
-        <div class="rlegend" id="rlegend" hidden>
-          <div class="rl-title"><b id="rlName">—</b></div>
-          <div class="rl-bar" id="rlBar"></div>
-          <div class="rl-ticks" id="rlTicks"></div>
-          <div class="rl-cmap" id="rlCmap"></div>
+
+        <div class="mpanel" id="layerPanel">
+          <div class="mp-head" data-toggle="layerPanel"><span class="caret">▾</span>Layers<span class="cnt" id="catCount"></span></div>
+          <div class="mp-body">
+            <div class="cat-tabs" id="catTabs"></div>
+            <div id="lyrList"></div>
+          </div>
+          <div class="mp-foot">
+            <button class="btn ghost" id="clearBtn" style="padding:4px 9px;font-size:11px">Clear all</button>
+            <span class="st-sub" id="onCount" style="margin-left:auto;color:var(--muted);font-size:10.5px"></span>
+          </div>
         </div>
+
+        <div class="mpanel" id="legendStack" hidden>
+          <div class="mp-head" data-toggle="legendStack"><span class="caret">▾</span>Legend</div>
+          <div class="mp-body" id="legendBody"></div>
+        </div>
+
+        <div id="baseSw"></div>
       </div>
       <div class="legend">
         <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (observations)</div>
         <div class="k"><span class="sw" style="background:var(--next)"></span>what-next (forecast)</div>
         <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
       </div>
-      <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code>. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
+      <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code> at each collection's native resolution. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
     </div>
 
     <div class="card">
-      <h2>5 · Live STAC catalog <span id="catCount" style="text-transform:none;color:var(--muted)"></span></h2>
-      <div class="cat-tabs" id="catTabs"></div>
-      <div class="lyr-list" id="lyrList"></div>
-    </div>
-
-    <div class="card">
-      <h2>6 · Agent output artifacts</h2>
+      <h2>5 · Agent output artifacts</h2>
       <div class="two">
         <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">STAC item (ingested)</div><pre class="json" id="stacOut">—</pre></div>
         <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">MMGIS layer config</div><pre class="json" id="mmgisOut">—</pre></div>
@@ -199,27 +243,39 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
 const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOT", "v": "PRECTOT", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-SoilMoist_tavg_0", "v": "SoilMoist_tavg_0", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-TotalPrecip_tavg", "v": "TotalPrecip_tavg", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-05", "t1": "2016-10-19", "bbox": [-77.7, 36.41, -75.19, 39.91]}, {"id": "2016_hurricane_matthew_forecast-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-17", "t1": "2016-10-20", "bbox": [-77.7, 36.4, -75.19, 39.91]}, {"id": "6001ebc1-cf1d-4c29-8df6-04099f63aa16-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "C1276812838-GES_DISC-PRECCON", "v": "PRECCON", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-07-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOT", "v": "PRECTOT", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1996881146-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C1996881146-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C2036880657-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C2036880657-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin", "v": "ssh_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin_2", "v": "ssh_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin", "v": "ssha_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin_2", "v": "ssha_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-carbon_phyto", "v": "carbon_phyto", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-chlor_a", "v": "chlor_a", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-poc", "v": "poc", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "bennett_w_huffman_jpl_nasa_gov-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "c96d55b6-2340-41c2-aeb8-b35cd18ee273-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "daily_flood_prediction-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "CZDT Daily Flood Prediction", "t0": "2016-09-01", "t1": "2026-06-03", "bbox": [-77.7, 36.4, -75.19, 39.91]}];
 const STAC="https://iss.czdt.smce.nasa.gov/stac";
 const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
-const MMGIS="https://iss.czdt.smce.nasa.gov";
 
-// per-variable render defaults (colormap + rescale) for TiTiler
+// Per-variable render defaults (colormap + rescale) for TiTiler, transcribed from the live
+// CoastalZone MMGIS config (/api/configure/get?mission=CoastalZone → cogColormap/cogMin/cogMax)
+// so the demo renders the same colours as iss.czdt.smce.nasa.gov.
 const VIZ={
-  analysed_sst:['jet','270,310'], sst_anomaly:['rdbu_r','-3,3'],
-  chlor_a:['viridis','0,5'], carbon_phyto:['viridis','0,5'], poc:['viridis','0,600'],
-  ssh_karin:['rdbu_r','-45,-25'], ssh_karin_2:['rdbu_r','-45,-25'], ssha_karin:['rdbu_r','-0.3,0.3'], ssha_karin_2:['rdbu_r','-0.3,0.3'],
-  salt:['haline','0,35'], temp:['jet','0,30'], oxygen:['viridis','150,280'], phytoplankton:['viridis','0,15'],
-  FloodedFrac_tavg:['blues','0,1'], impacted_population:['reds','0,1000'],
-  // MERRA-2 / GES DISC precip is a mass flux in kg m⁻² s⁻¹ (~1e-6–5e-4), not mm
-  PRECCON:['blues','0,0.0003'], PRECTOT:['blues','0,0.0005'], PRECTOTCORR:['blues','0,0.0005'],
-  TotalPrecip_tavg:['blues','0,0.0005'], SoilMoist_tavg_0:['blues','0,1']
+  analysed_sst:['jet','270,310'], sst_anomaly:['jet','0,10'],
+  chlor_a:['turbo','0,10'], carbon_phyto:['turbo','0,1000'], poc:['turbo','-5,5'],
+  ssh_karin:['turbo','-5,5'], ssh_karin_2:['turbo','-5,5'],
+  // MMGIS ships ssha at -5,5 m — an untuned default copied from ssh. Real KaRIn anomalies
+  // are ±0.3 m, so keep the tuned range or the whole swath renders one flat mid-tone.
+  ssha_karin:['turbo','-0.3,0.3'], ssha_karin_2:['turbo','-0.3,0.3'],
+  salt:['jet','0,50'],
+  // likewise: MMGIS uses 0,100 for temp, but ChesROMS water temperature is °C in 0–30.
+  temp:['jet','0,30'],
+  oxygen:['jet','200,320'], phytoplankton:['jet','0,100'],
+  FloodedFrac_tavg:['viridis','0,1'], SoilMoist_tavg_0:['viridis','0,1'],
+  // MMGIS carries two population layers: the Assess ones at 0–1 (fraction) and the
+  // workflow output at 0–4499 (head count). These collections are counts.
+  impacted_population:['viridis','0,4500'],
+  // MERRA-2 / GES DISC precip is a mass flux in kg m⁻² s⁻¹, not mm
+  PRECCON:['viridis','0,0.001'], PRECTOT:['viridis','0,0.001'], PRECTOTCORR:['viridis','0,0.001'],
+  TotalPrecip_tavg:['viridis','0,0.001']
 };
 // CSS-gradient approximations of the matplotlib/TiTiler colormaps used above
 const CMAP_STOPS={
   jet:['#000080','#0000ff','#00ffff','#ffff00','#ff0000','#800000'],
+  turbo:['#30123b','#4145ab','#4675ed','#39a2fc','#1bcfd4','#41f7a3','#8bf063','#d2e935','#fbb938','#fd8035','#e34a21','#b11901','#7a0403'],
   rdbu_r:['#053061','#4393c3','#f7f7f7','#d6604d','#67001f'],
   viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
   haline:['#2a186c','#20558f','#1f7e8a','#3ca66f','#a8c74a','#fdef9a'],
   blues:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],
-  reds:['#fff5f0','#fcae91','#fb6a4a','#cb181d','#67000d']
+  reds:['#fff5f0','#fcae91','#fb6a4a','#cb181d','#67000d'],
+  greys:['#000000','#404040','#808080','#c0c0c0','#ffffff']
 };
 function cmapGradient(name){
   const s=CMAP_STOPS[name]||CMAP_STOPS.viridis;
@@ -254,61 +310,121 @@ const VMETA={
   salt:['Salinity','PSU'], temp:['Water temperature','°C'], oxygen:['Dissolved oxygen','mmol m⁻³'], phytoplankton:['Phytoplankton','mmol m⁻³'],
   FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
   PRECCON:['Convective precip','kg m⁻² s⁻¹'], PRECTOT:['Total precip','kg m⁻² s⁻¹'], PRECTOTCORR:['Corrected precip','kg m⁻² s⁻¹'],
-  TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1']
+  TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1'],
+  MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²']
 };
-const catColor={'what-now':getComputedStyle(document.documentElement).getPropertyValue('--now'),'what-next':'','what-if':''};
-function cc(cat){return cat==='what-now'?'var(--now)':cat==='what-next'?'var(--next)':'var(--if)';}
-function ctag(cat){return cat==='what-now'?'now':cat==='what-next'?'next':'if';}
+function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
+function catHex(cat){return getComputedStyle(document.documentElement).getPropertyValue(cvarFor(cat)).trim()||'#3987e5';}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
+
+// ---------- Native resolution ----------
+// Fallback native pixel size (degrees) per collection family, measured off the live STAC
+// items' proj:transform. Refined per collection from STAC the moment a layer is switched on.
+const GSD_HINT=[
+  [/^MD_GCS/,                                            2.695e-5],  // NOAA Maryland DEM ~3 m
+  [/^C3233942278-POCLOUD-/,                              9.306e-4],  // SWOT KaRIn ~100 m
+  [/^C3620139643-OB_CLOUD-/,                             3.389e-3],  // PACE ocean colour ~380 m
+  [/^chesroms_/,                                         5.000e-3],  // ChesROMS-ECB ~500 m
+  [/flood_prediction|FloodedFrac|SoilMoist|TotalPrecip/,  1.004e-2], // LIS ~1 km
+  [/POCLOUD-(analysed_sst|sst_anomaly)/,                 0.25],      // GHRSST MUR ~25 km
+  [/GES_DISC-|matthew-PREC/,                             0.625],     // MERRA-2 ~50 km
+];
+function gsdHint(id){ for(const [re,g] of GSD_HINT) if(re.test(id)) return g; return null; }
+// TiTiler serves WebMercatorQuad — the standard 256 px XYZ scheme. The zoom at which one tile
+// pixel equals one data pixel is log2(360 / (256·degPerPx)); +1 spends the extra level the @2x
+// request already pays for. Past maxzoom MapLibre upscales instead of fetching pointless tiles.
+function zoomForGsd(deg){
+  if(!deg||!isFinite(deg)) return 14;
+  return Math.min(22, Math.max(6, Math.ceil(Math.log2(360/(256*deg)))+1));
+}
+const COS_BAY=Math.cos(38.5*Math.PI/180);
+function gsdLabel(deg){
+  if(!deg||!isFinite(deg)) return '';
+  const m=deg*111320*COS_BAY;
+  return m<1000 ? `${m<10?m.toFixed(1):Math.round(m)} m` : `${(m/1000).toFixed(m<1e4?1:0)} km`;
+}
+const gsdCache=new Map();   // id -> Promise<{deg,unit,label}>
+function fetchGsd(id){
+  if(gsdCache.has(id)) return gsdCache.get(id);
+  const p=(async()=>{
+    try{
+      const r=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1`,{mode:'cors'}),8000);
+      if(!r.ok) throw 0;
+      const f=((await r.json()).features||[])[0]; if(!f) throw 0;
+      const pr=f.properties||{}, as=(f.assets&&(f.assets.asset||f.assets.cog))||{};
+      const t=pr['proj:transform']||as['proj:transform'];
+      return {deg:(t&&Math.abs(t[0]))||gsdHint(id), unit:pr['var:UNITS']||null, label:pr['var:LONG_NAME']||null};
+    }catch(_){ return {deg:gsdHint(id), unit:null, label:null}; }
+  })();
+  gsdCache.set(id,p);
+  return p;
+}
 
 // ---------- Map (MapLibre GL; guarded so a CDN failure can't break the console) ----------
-let map=null, mapReady=false, activeCat=null;
+let map=null, mapReady=false;
+const pending=[];
 const AOI=[[-77.6,36.8],[-75.2,36.8],[-75.2,39.8],[-77.6,39.8],[-77.6,36.8]]; // bay AOI ring
+const BAY_BBOX=[-77.6,36.8,-75.2,39.8];
 function ringFromBbox(bb){ // [w,s,e,n] -> closed lng/lat ring
   return [[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]],[bb[0],bb[1]]];
 }
+// Basemaps mirroring what MMGIS offers. Esri's REST tiles are {z}/{row}/{col} = {z}/{y}/{x}.
+// (MMGIS also ships Google tiles; those need a key/ToS this static page can't carry.)
+const BASEMAPS=[
+  ['imagery','Imagery',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']],
+  ['terrain','Terrain',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}']],
+  ['dark','Dark',['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+                  'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+                  'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png']],
+];
+let curBase='imagery';
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
+  const sources={}, baseLayers=[];
+  for(const [k,,tiles] of BASEMAPS){
+    sources['bm_'+k]={type:'raster',tiles,tileSize:256,maxzoom:19,attribution:''};
+    baseLayers.push({id:'bm_'+k,type:'raster',source:'bm_'+k,layout:{visibility:k===curBase?'visible':'none'}});
+  }
   map=new maplibregl.Map({
     container:'map',
-    style:{
-      version:8,
-      sources:{
-        carto:{type:'raster',tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-          'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-          'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
-          tileSize:256,attribution:''}
-      },
-      layers:[{id:'carto',type:'raster',source:'carto'}]
-    },
-    center:[-76.2,38.3], zoom:6, attributionControl:false
+    style:{version:8, sources, layers:baseLayers},
+    center:[-76.2,38.3], zoom:7, attributionControl:false
   });
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-  map.addControl(new maplibregl.FullscreenControl({container:document.getElementById('map')}),'top-left');
-  map.on('load',()=>{
+  map.addControl(new maplibregl.FullscreenControl({container:document.getElementById('map')}),'bottom-left');
+  // 'load' waits for every basemap tile to settle — a slow Esri response would leave the whole
+  // layer tree inert. 'styledata' fires as soon as the inline style is parsed, which is all we
+  // need to start adding sources; the guard keeps our own addSource calls from re-entering.
+  const initMap=()=>{
+    if(mapReady) return;
     mapReady=true;
     // AOI outline (dashed)
     map.addSource('aoi',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:AOI}}});
     map.addLayer({id:'aoi',type:'line',source:'aoi',paint:{'line-color':'#3987e5','line-width':1,'line-dasharray':[3,3]}});
-    // placeholders for the active raster layer + its footprint (populated by loadLayer)
+    // footprint outlines for every active layer; also the anchor every raster is inserted below
     map.addSource('foot',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    map.addLayer({id:'foot-fill',type:'fill',source:'foot',paint:{'fill-color':'#3987e5','fill-opacity':0.04}});
-    map.addLayer({id:'foot-line',type:'line',source:'foot',paint:{'line-color':'#3987e5','line-width':1.5}});
-    // show the loading badge while the TiTiler raster source has tiles in flight
-    const refreshLoading=()=>{
-      const src=map.style&&map.getSource('titiler');
-      const busy=!!src && !map.isSourceLoaded('titiler');
-      setMapLoading(busy);
-    };
-    map.on('dataloading',e=>{ if(e.sourceId==='titiler') setMapLoading(true); });
-    map.on('data',e=>{ if(e.sourceId==='titiler') refreshLoading(); });
+    // 'c' is a per-feature hex string — to-color is required, a bare ['get'] fails validation
+    const featColor=['to-color',['get','c'],'#3987e5'];
+    map.addLayer({id:'foot-fill',type:'fill',source:'foot',paint:{'fill-color':featColor,'fill-opacity':0.04}});
+    map.addLayer({id:'foot-line',type:'line',source:'foot',paint:{'line-color':featColor,'line-width':1.4}});
+    // loading badge while any TiTiler raster source has tiles in flight
+    const isRaster=id=>typeof id==='string'&&id.startsWith('r_');
+    map.on('dataloading',e=>{ if(isRaster(e.sourceId)) setMapLoading(true); });
+    map.on('data',e=>{
+      if(!isRaster(e.sourceId)) return;
+      try{ setMapLoading([...active.values()].some(r=>map.getSource(r.srcId)&&!map.isSourceLoaded(r.srcId))); }
+      catch(_){ setMapLoading(false); }
+    });
     map.on('idle',()=>setMapLoading(false));
     map.on('error',()=>setMapLoading(false));
-    if(pendingLayer){loadLayer(pendingLayer);pendingLayer=null;}
-  });
+    while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
+  };
+  map.on('styledata',initMap);
+  map.on('load',initMap);
 }catch(e){
   document.getElementById('map').innerHTML='<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:20px">Map library unavailable in this environment.<br>Layer footprints &amp; TiTiler URLs still generate below.</div>';
 }
-let pendingLayer=null;
 const mapLoadingEl=document.getElementById('mapLoading');
 let loadingTimer=null;
 function setMapLoading(on){
@@ -317,101 +433,333 @@ function setMapLoading(on){
   if(on){ mapLoadingEl.hidden=false; }
   else { loadingTimer=setTimeout(()=>{mapLoadingEl.hidden=true;},250); } // small debounce to avoid flicker
 }
-function loadLayer(d){
-  if(!map) return;
-  if(!mapReady){pendingLayer=d; return;}  // queue until style is ready
-  setMapLoading(true);   // show immediately; cleared on 'idle' / source-loaded
-  const [cmap,resc]=VIZ[d.v]||['viridis','0,1'];
-  // zero-anchored variables → custom colormap with a transparent low end (0 = no data
-  // to show); everything else → the plain named colormap.
+
+// ---------- Multi-layer registry ----------
+// Every collection the user has switched on gets its own raster source + layer, so any number
+// of them can coexist. `stack` holds the draw order (index 0 = bottom-most).
+const active=new Map();   // id -> {d,srcId,lyrId,cmap,resc,opacity,visible,deg,unit,label,maxzoom}
+const stack=[];
+const lid=id=>'r_'+String(id).replace(/[^A-Za-z0-9_]/g,'_');
+const ID_VIZ={ 'MD_GCS_3m_NAVDm':['viridis','0,300'], 'gpw_v4':['jet','0,6000'] };
+function vizFor(d){ return ID_VIZ[d.id]||VIZ[d.v]||['viridis','0,1']; }
+function bboxOf(d){
+  const bb=d.bbox;
+  // global collections render as a flat sheet over the whole world — clamp the outline to the bay
+  return (!bb||bb.length<4||(bb[2]-bb[0])>60) ? BAY_BBOX : bb;
+}
+// Some COGs carry a numeric fill value rather than a nodata mask. ChesROMS keeps the netCDF
+// 1e37 _FillValue over land; unmasked it clamps to the top of the ramp and paints the entire
+// model bbox solid dark red. Masking it lets the basemap show through.
+const NODATA=[[/^chesroms_/,'9.999999933815813e+36']];
+function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; return null; }
+function tileUrlFor(d,cmap,resc){
+  // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
+  // everything else → the plain named colormap.
   const cmapParam=ZERO_ANCHORED.has(d.v)
     ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap)))}`
     : `colormap_name=${cmap}`;
-  // @2x (512px) tiles render crisply on high-DPI displays; resampling=bilinear smooths
-  // continuous fields when overzoomed past the data's native resolution.
-  const url=`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`;
-  // (re)build the raster source + layer for the TiTiler tiles
-  if(map.getLayer('titiler')) map.removeLayer('titiler');
-  if(map.getSource('titiler')) map.removeSource('titiler');
-  // tileSize 512 matches the @2x tiles; maxzoom 18 keeps fetching sharp tiles as you zoom
-  // in (was capped at 12 → MapLibre upscaled z12 tiles → blurry).
-  map.addSource('titiler',{type:'raster',tiles:[url],tileSize:512,maxzoom:18});
-  // semi-transparent overlay so the basemap shows through — some collections (precip,
-  // what-if) are global and render as a flat near-white fill over the bay; opacity keeps
-  // them readable as an overlay rather than a solid gray sheet.
-  map.addLayer({id:'titiler',type:'raster',source:'titiler',paint:{'raster-opacity':0.65}},'foot-fill');
-  // footprint (clamp global bboxes to the bay AOI for readability)
-  let bb=d.bbox;
-  if(!bb||bb.length<4||(bb[2]-bb[0])>60){bb=[-77.6,36.8,-75.2,39.8];}
-  const col=getComputedStyle(document.documentElement).getPropertyValue(cvarFor(d.cat)).trim();
-  map.setPaintProperty('foot-fill','fill-color',col);
-  map.setPaintProperty('foot-line','line-color',col);
-  map.getSource('foot').setData({type:'Feature',geometry:{type:'Polygon',coordinates:[ringFromBbox(bb)]}});
-  map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{maxZoom:8,padding:24,duration:600});
-  renderLegend(d,cmap,resc);
+  const nd=nodataFor(d.id);
+  return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
+    +(nd?`&nodata=${encodeURIComponent(nd)}`:'');
 }
-function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
-
-// ---------- Raster colorbar legend ----------
-function renderLegend(d,cmap,resc){
-  const box=document.getElementById('rlegend'); if(!box)return;
-  const [label,unit]=VMETA[d.v]||[d.v,''];
-  let [lo,hi]=resc.split(',').map(Number);
-  let dispUnit=unit;
-  // MUR SST (and other Kelvin fields) rescale in K — show °C on the bar
-  if(unit==='K'){ lo-=273.15; hi-=273.15; dispUnit='°C'; }
-  document.getElementById('rlName').textContent=dispUnit?`${label} (${dispUnit})`:label;
-  document.getElementById('rlCmap').textContent=cmap;
-  const bar=document.getElementById('rlBar');
-  const stops=(CMAP_STOPS[cmap]||CMAP_STOPS.viridis);
-  if(ZERO_ANCHORED.has(d.v)){
-    // map fades the low end to transparent → mirror that: gradient from transparent to the
-    // colormap, laid over a checkerboard so the see-through low end reads clearly.
-    const grad=`linear-gradient(to right, transparent 0%, ${stops[0]} 14%, ${stops.slice(1).join(', ')})`;
-    const checker='repeating-conic-gradient(#888 0% 25%, #bbb 0% 50%) 50%/8px 8px';
-    bar.style.background=`${grad}, ${checker}`;
-  }else{
-    bar.style.background=cmapGradient(cmap);
+function buildSource(r){
+  // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
+  // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
+  // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
+  map.addSource(r.srcId,{type:'raster',tiles:[tileUrlFor(r.d,r.cmap,r.resc)],tileSize:256,maxzoom:r.maxzoom});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
+function rebuildSource(r){
+  if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+  if(map.getSource(r.srcId)) map.removeSource(r.srcId);
+  buildSource(r); restack();
+}
+function restack(){ // walk bottom → top, each move parks the layer directly under the footprint
+  for(const id of stack){ const r=active.get(id); if(r&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
+}
+function addLayer(d,opts={}){
+  if(!map||!d) return;
+  if(!mapReady){ pending.push([d,opts]); return; }
+  if(active.has(d.id)){ setVisible(d.id,true); if(opts.zoom!==false) zoomTo(d.id); renderTree(); return; }
+  const [cmap,resc]=vizFor(d);
+  const deg=gsdHint(d.id);
+  const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
+           opacity:0.85, visible:true, deg, unit:null, label:null, maxzoom:zoomForGsd(deg)};
+  active.set(d.id,r); stack.push(d.id);
+  const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
+  setMapLoading(true);
+  buildSource(r); restack(); syncFootprints();
+  if(opts.zoom!==false) zoomTo(d.id);
+  renderTree(); renderLegends();
+  // refine native resolution — and therefore maxzoom — from the live STAC item
+  fetchGsd(d.id).then(m=>{
+    const cur=active.get(d.id); if(!cur||!m) return;
+    if(m.unit) cur.unit=m.unit;
+    if(m.label) cur.label=m.label;
+    if(m.deg){
+      const mz=zoomForGsd(m.deg);
+      const changed=(cur.maxzoom!==mz);
+      cur.deg=m.deg; cur.maxzoom=mz;
+      if(changed) rebuildSource(cur);
+    }
+    renderTree(); renderLegends();
+  });
+}
+function setVisible(id,on){
+  const r=active.get(id); if(!r) return;
+  r.visible=on;
+  if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
+  syncFootprints(); renderLegends();
+}
+function setOpacity(id,v){
+  const r=active.get(id); if(!r) return;
+  r.opacity=v;
+  if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
+}
+function dropLayer(id){
+  const r=active.get(id); if(!r) return;
+  if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+  if(map.getSource(r.srcId)) map.removeSource(r.srcId);
+  active.delete(id);
+  const i=stack.indexOf(id); if(i>=0) stack.splice(i,1);
+  syncFootprints(); renderTree(); renderLegends();
+}
+function syncFootprints(){
+  if(!map||!map.getSource('foot')) return;
+  const features=[];
+  for(const id of stack){
+    const r=active.get(id); if(!r||!r.visible) continue;
+    features.push({type:'Feature',properties:{c:catHex(r.d.cat)},
+      geometry:{type:'Polygon',coordinates:[ringFromBbox(bboxOf(r.d))]}});
   }
-  const N=5, ticks=[], span=Math.abs(hi-lo);
+  map.getSource('foot').setData({type:'FeatureCollection',features});
+}
+function zoomTo(id){
+  const r=active.get(id); if(!r||!map) return;
+  const bb=bboxOf(r.d);
+  // pad around the floating panels so the footprint lands in the visible part of the canvas
+  map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],
+    {maxZoom:10,padding:{top:28,bottom:28,left:320,right:200},duration:600});
+}
+
+// ---------- Legend stack ----------
+const legendBox=document.getElementById('legendStack');
+const legendBody=document.getElementById('legendBody');
+function renderLegends(){
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
+  if(!vis.length){ legendBox.hidden=true; legendBody.innerHTML=''; return; }
+  legendBox.hidden=false;
+  legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
+}
+function legendHtml(r){
+  const d=r.d;
+  const [vLabel,vUnit]=VMETA[d.v]||[];
+  let label=vLabel||r.label||nameOf(d);
+  let unit=vUnit!=null?vUnit:(r.unit||'');
+  let [lo,hi]=r.resc.split(',').map(Number);
+  // MUR SST (and other Kelvin fields) rescale in K — show °C on the bar
+  if(/^k(elvin)?$/i.test(unit)){ lo-=273.15; hi-=273.15; unit='°C'; }
+  const stops=CMAP_STOPS[r.cmap]||CMAP_STOPS.viridis;
+  let bg;
+  if(ZERO_ANCHORED.has(d.v)){
+    // the tiles fade the low end to transparent → mirror that here, over a checkerboard so
+    // the see-through end reads as see-through rather than as white.
+    bg=`linear-gradient(to right, transparent 0%, ${stops[0]} 14%, ${stops.slice(1).join(', ')}),`
+      +` repeating-conic-gradient(#888 0% 25%, #bbb 0% 50%) 50%/8px 8px`;
+  }else{
+    bg=cmapGradient(r.cmap);
+  }
+  const span=Math.abs(hi-lo);
   const fmt=v=>{
-    if(span>=100)return Math.round(v);
+    if(span>=100)return String(Math.round(v));
     if(span>=10)return v.toFixed(0);
     if(span>=1)return v.toFixed(1);
     if(span>=0.01)return v.toFixed(2);
     return v===0?'0':v.toExponential(0);   // tiny fluxes (precip): 3e-4 style
   };
-  for(let i=0;i<N;i++) ticks.push(fmt(lo+(hi-lo)*i/(N-1)));
-  document.getElementById('rlTicks').innerHTML=ticks.map(t=>`<span>${t}</span>`).join('');
-  box.hidden=false;
+  const ticks=[0,1,2,3,4].map(i=>fmt(lo+(hi-lo)*i/4));
+  const res=gsdLabel(r.deg);
+  return `<div>
+    <div class="lg-t">${esc(label)}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>
+    <div class="lg-bar" style="background:${bg}"></div>
+    <div class="lg-tk">${ticks.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+    <div class="lg-f"><span>${esc(r.cmap)}</span><span>${res?esc(res)+'/px':''}</span></div>
+  </div>`;
 }
 
-// ---------- Catalog ----------
-let curCat='all';
-const cats=[['all','All'],['what-now','what-now'],['what-next','what-next'],['what-if','what-if']];
-const catTabs=document.getElementById('catTabs');
-catTabs.innerHTML=cats.map(c=>`<button class="cat-tab ${c[0]==='all'?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?DATA.length:DATA.filter(d=>d.cat===c[0]).length}</span></button>`).join('');
-catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;[...catTabs.children].forEach(x=>x.classList.toggle('on',x===b));renderList();};
-document.getElementById('catCount').textContent=`— ${DATA.length} collections`;
-function renderList(){
-  const items=DATA.filter(d=>curCat==='all'||d.cat===curCat);
-  document.getElementById('lyrList').innerHTML=items.map((d,i)=>`
-    <div class="lyr" data-id="${d.id}">
-      <div class="bar" style="background:${cc(d.cat)}"></div>
-      <div>
-        <div class="nm">${d.v}</div>
-        <div class="meta">${d.src} · ${d.t0||'?'} → ${d.t1||'?'}</div>
-      </div>
-      <span class="tag ${ctag(d.cat)}">${d.cat}</span>
-      <button class="go" data-id="${d.id}">Load ▸</button>
-    </div>`).join('');
+// ---------- Catalog / layer tree ----------
+// Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
+const GROUPS=[
+  [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
+  [/impacted_population/,                       'Assess','Impacted population'],
+  [/-nowcast-(temp|salt)$/,                     'Nowcast','Ocean'],
+  [/-nowcast-oxygen$/,                          'Nowcast','Oxygen'],
+  [/-nowcast-phytoplankton$/,                   'Nowcast','Phytoplankton'],
+  [/-forecast-(temp|salt)$/,                    'Forecast','Ocean'],
+  [/-forecast-oxygen$/,                         'Forecast','Oxygen'],
+  [/-forecast-phytoplankton$/,                  'Forecast','Phytoplankton'],
+  [/^lis_|^what_now-/,                          'Nowcast','Flooding'],
+  [/SoilMoist|TotalPrecip/,                     'Nowcast','Flooding'],
+  [/FloodedFrac|flood_prediction|flood/i,       'Forecast','Flooding'],
+  [/^C1276812838-GES_DISC-/,                    'Collections','MERRA-2'],
+  [/^C3620139643-OB_CLOUD-/,                    'Collections','PACE'],
+  [/POCLOUD-(analysed_sst|sst_anomaly)/,        'Collections','MUR'],
+  [/^C3233942278-POCLOUD-/,                     'Collections','SWOT'],
+  [/^chesroms_ECB_HR_avg-(salt|oxygen|temp)$/,  'Collections','CBEFS'],
+  [/^MD_GCS|dem|elevation/i,                    'Other','Elevation'],
+  [/^gpw|population/i,                          'Other','Population'],
+];
+const GORDER=['Nowcast','Forecast','Assess','Scenarios','Collections','Other'];
+function groupOf(id){ for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b]; return ['Other','Uncategorised']; }
+function varOf(id){ const p=String(id).split('-'); return p[p.length-1]||id; }
+function catOf(id){
+  if(/forecast|prediction/i.test(id)) return 'what-next';
+  if(/matthew|_jpl_nasa_gov|_gov-|^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)) return 'what-if';
+  return 'what-now';
 }
-document.getElementById('lyrList').onclick=e=>{
-  const id=(e.target.closest('[data-id]')||{}).dataset?.id; if(!id)return;
-  const d=DATA.find(x=>x.id===id); loadLayer(d);
-  document.getElementById('req').value=`Load the ${d.v} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
+// ChesROMS ships surface/bottom variants of the same variable — keep the qualifier visible.
+function nameOf(d){
+  const m=/^chesroms_ECB_HR_avg-(.+)$/.exec(d.id);
+  if(m){ const p=m[1].split('-'); return p.length>1?`${p[0]} ${p[p.length-1]}`:p[0]; }
+  return d.v;
+}
+// The catalog carries many runs of the same variable (daily_flood_prediction_20250825-…,
+// none-…, sarah_emergency-coastal_gov-…). The id minus the trailing variable is what
+// tells them apart, so it goes on the row's second line.
+function runOf(d){
+  const s=String(d.id), tail='-'+d.v;
+  return s.endsWith(tail)&&s.length>tail.length ? s.slice(0,-tail.length) : '';
+}
+
+let CAT=DATA.slice(), catSrc='cached', curCat='all';
+const closed=new Set(['Assess','Scenarios','Collections','Other',
+  'Forecast/Ocean','Forecast/Phytoplankton','Nowcast/Ocean','Nowcast/Phytoplankton']);
+const lyrList=document.getElementById('lyrList');
+const catTabs=document.getElementById('catTabs');
+const catCountEl=document.getElementById('catCount');
+const onCountEl=document.getElementById('onCount');
+const reqEl=document.getElementById('req');
+const isOn=id=>{const r=active.get(id);return !!(r&&r.visible);};
+
+function renderTabs(){
+  const tabs=[['all','All'],['what-now','now'],['what-next','next'],['what-if','if']];
+  catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.length:CAT.filter(d=>d.cat===c[0]).length}</span></button>`).join('');
+}
+function rowHtml(d){
+  const r=active.get(d.id);
+  const on=isOn(d.id);
+  const res=gsdLabel((r&&r.deg)||gsdHint(d.id));
+  const meta=[runOf(d)||d.src, res?res+'/px':null, d.t1?'→ '+d.t1:null].filter(Boolean).join(' · ');
+  return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}">
+      <input type="checkbox" data-act="tog" ${on?'checked':''}>
+      <div class="lbl" data-act="tog">
+        <div class="ln">${esc(nameOf(d))}</div>
+        <div class="lm">${esc(meta)}</div>
+      </div>
+      <button class="zb" data-act="zoom" title="Zoom to layer">⤢</button>
+    </div>
+    <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
+  </div>`;
+}
+function grpHtml(path,title,rows,count,sub){
+  return `<div class="grp ${sub?'sub ':''}${closed.has(path)?'closed':''}" data-g="${esc(path)}">
+    <div class="grp-h"><span class="caret">▾</span>${esc(title)}<span class="cnt">${count}</span></div>
+    <div class="grp-body">${rows}</div>
+  </div>`;
+}
+function renderTree(){
+  const items=CAT.filter(d=>curCat==='all'||d.cat===curCat);
+  const tree=new Map();
+  for(const d of items){
+    const [a,b]=groupOf(d.id);
+    if(!tree.has(a)) tree.set(a,new Map());
+    const sub=tree.get(a);
+    if(!sub.has(b)) sub.set(b,[]);
+    sub.get(b).push(d);
+  }
+  const rank=k=>{const i=GORDER.indexOf(k);return i<0?99:i;};
+  const html=[...tree.keys()].sort((x,y)=>rank(x)-rank(y)||x.localeCompare(y)).map(a=>{
+    const sub=tree.get(a);
+    const all=[...sub.values()].flat();
+    const on=all.filter(d=>isOn(d.id)).length;
+    const body=[...sub.keys()].sort().map(b=>{
+      const rows=sub.get(b).slice()
+        .sort((p,q)=>(nameOf(p)+'|'+runOf(p)).localeCompare(nameOf(q)+'|'+runOf(q)))
+        .map(rowHtml).join('');
+      return grpHtml(`${a}/${b}`,b,rows,sub.get(b).length,true);
+    }).join('');
+    return grpHtml(a,a,body,`${on?on+'/':''}${all.length}`,false);
+  }).join('');
+  lyrList.innerHTML=html||'<div class="lyr-empty">No collections match this filter.</div>';
+  onCountEl.textContent=`${stack.filter(isOn).length} on · ${stack.length} loaded`;
+}
+lyrList.onclick=e=>{
+  const gh=e.target.closest('.grp-h');
+  if(gh){ const g=gh.parentElement.dataset.g; closed.has(g)?closed.delete(g):closed.add(g); renderTree(); return; }
+  const w=e.target.closest('.lwrap'); if(!w) return;
+  const act=(e.target.closest('[data-act]')||{dataset:{}}).dataset.act;
+  if(act==='op') return;                                 // the opacity slider handles itself
+  const id=w.dataset.id, d=CAT.find(x=>x.id===id); if(!d) return;
+  if(act==='zoom'){ active.has(id)?(setVisible(id,true),zoomTo(id),renderTree()):addLayer(d); return; }
+  if(active.has(id)){ setVisible(id,!isOn(id)); renderTree(); }
+  else addLayer(d);
+  reqEl.value=`Load the ${nameOf(d)} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
 };
-renderList();
+lyrList.oninput=e=>{
+  if(!e.target.dataset||e.target.dataset.act!=='op') return;
+  const w=e.target.closest('.lwrap'); if(w) setOpacity(w.dataset.id,(+e.target.value)/100);
+};
+catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;renderTabs();renderTree();};
+document.getElementById('clearBtn').onclick=()=>{ for(const id of [...stack]) dropLayer(id); };
+
+// Collapse/expand the floating panels
+document.querySelectorAll('[data-toggle]').forEach(h=>{
+  h.onclick=()=>document.getElementById(h.dataset.toggle).classList.toggle('closed');
+});
+
+// Basemap switcher
+const baseSw=document.getElementById('baseSw');
+baseSw.innerHTML=BASEMAPS.map(b=>`<button data-b="${b[0]}" class="${b[0]===curBase?'on':''}">${b[1]}</button>`).join('');
+baseSw.onclick=e=>{
+  const b=e.target.closest('[data-b]'); if(!b||!map||!mapReady) return;
+  curBase=b.dataset.b;
+  for(const [k] of BASEMAPS) if(map.getLayer('bm_'+k)) map.setLayoutProperty('bm_'+k,'visibility',k===curBase?'visible':'none');
+  [...baseSw.children].forEach(x=>x.classList.toggle('on',x===b));
+};
+
+// Pull the real catalog; the baked-in DATA snapshot stays as the off-network fallback.
+async function loadCatalog(){
+  try{
+    const r=await withTimeout(fetch(`${STAC}/collections?limit=300`,{mode:'cors'}),8000);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const cols=(await r.json()).collections||[];
+    if(!cols.length) throw new Error('empty catalog');
+    const known=new Map(DATA.map(d=>[d.id,d]));
+    const merged=cols.map(c=>{
+      const b=known.get(c.id)||{};
+      const iv=((c.extent||{}).temporal||{}).interval;
+      const t=(iv&&iv[0])||[];
+      const bb=(((c.extent||{}).spatial||{}).bbox||[])[0];
+      return {id:c.id, v:b.v||varOf(c.id), cat:b.cat||catOf(c.id),
+              src:b.src||c.title||c.description||'CZDT collection',
+              t0:(t[0]||'').slice(0,10)||b.t0||null,
+              t1:(t[1]||'').slice(0,10)||b.t1||null,
+              bbox:bb||b.bbox||null};
+    });
+    for(const d of DATA) if(!merged.some(m=>m.id===d.id)) merged.push(d);
+    CAT=merged; catSrc='live';
+  }catch(_){ CAT=DATA.slice(); catSrc='cached'; }
+  catCountEl.textContent=`${CAT.length} · ${catSrc}`;
+  renderTabs(); renderTree();
+}
+renderTabs(); renderTree();
+catCountEl.textContent=`${CAT.length} · ${catSrc}`;
+loadCatalog();
+// debug handle — lets you poke at the map/registry from the console
+window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd};
 
 // ---------- Agent ----------
 const trace=document.getElementById('trace');
@@ -435,7 +783,8 @@ function resolve(text){
     [['phyto','plankton'],'phytoplankton'],
   ];
   let v=null; for(const [ks,vv] of kw){if(ks.some(k=>t.includes(k))){v=vv;break;}}
-  let pool=v?DATA.filter(d=>d.v===v):DATA;
+  let pool=v?CAT.filter(d=>d.v===v):CAT.slice();
+  if(!pool.length) pool=CAT.slice();
   // category preference
   let cat=t.includes('what-if')||t.includes('on-demand')||t.includes('scenario')?'what-if':
           t.includes('forecast')||t.includes('what-next')||t.includes('predict')?'what-next':
@@ -443,13 +792,12 @@ function resolve(text){
   if(cat&&pool.some(d=>d.cat===cat))pool=pool.filter(d=>d.cat===cat);
   // prefer newest end date
   pool=pool.slice().sort((a,b)=>(b.t1||'').localeCompare(a.t1||''));
-  return pool[0]||DATA[0];
+  return pool[0]||CAT[0]||DATA[0];
 }
 
 // LIVE "Discover source": query the real CZDT STAC catalog for the collection
 // and its latest granule. Returns null (with a reason) if off-network / blocked.
 async function discoverLive(id){
-  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
   try{
     const col=await withTimeout(fetch(`${STAC}/collections/${id}`,{mode:'cors'}),8000);
     if(!col.ok) throw new Error(`HTTP ${col.status}`);
@@ -482,7 +830,6 @@ async function discoverLive(id){
 
 // LIVE verification of the registered TiTiler mosaic (real pgSTAC search hash + tile URL).
 async function verifyTitiler(id,resc,cmap){
-  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
   const out={live:false};
   try{
     const info=await withTimeout(fetch(`${TITILER}/collections/${id}/info`,{mode:'cors'}),8000);
@@ -534,7 +881,7 @@ async function runAgent(){
   await sleep(420);
   const state=STAGES.map(()=>'idle');
   let disco=null, tv=null;   // live STAC discovery + TiTiler verification
-  const [cmap0,resc0]=VIZ[d.v]||['viridis','0,1'];
+  const [cmap0,resc0]=vizFor(d);
   for(let i=0;i<STAGES.length;i++){
     // decision annotations
     if(i===3){ // concat
@@ -601,10 +948,14 @@ async function runAgent(){
     line('t-ok',`  ✓ ${STAGES[i][3](d)}`);
     await sleep(140);
   }
-  loadLayer(d);  // publish to the map only after the pipeline has finished
+  // publish to the map only after the pipeline has finished — additive, so anything the
+  // user already switched on stays on
+  addLayer(d);
+  const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(d.id)}"]`);
+  if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
   line('t-ok','● DONE  layer published & selectable in MMGIS. Loop closed with zero manual steps.');
   // artifacts
-  const [cmap,resc]=VIZ[d.v]||['viridis','0,1'];
+  const [cmap,resc]=vizFor(d);
   document.getElementById('stacOut').textContent=JSON.stringify({
     type:"Feature",stac_version:"1.1.0",
     id:(disco&&disco.itemId)||`${d.id}-latest`,collection:d.id,
@@ -616,11 +967,18 @@ async function runAgent(){
     },
     links:[{rel:"collection",href:`${STAC}/collections/${d.id}`}]
   },null,1);
+  // mirrors the real MMGIS tile-layer shape (sourceType stac-collection + cogMin/Max/Colormap)
+  const [gA,gB]=groupOf(d.id);
+  const rec=active.get(d.id);
+  const [lo,hi]=resc.split(',');
   document.getElementById('mmgisOut').textContent=JSON.stringify({
-    name:d.v, group:d.cat, type:"tile", tileformat:"pbf/xyz",
-    url:`${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&resampling=nearest&rescale=${resc}&colormap_name=${cmap}`,
-    controlled:true, initialVisibility:false,
-    variable:d.v, source:d.src, time:{enabled:true, start:d.t0, end:d.t1}
+    name:d.id, group:`${gA}/${gB}`, type:"tile", tileformat:"tms",
+    sourceType:"stac-collection", url:`stac-collection:${d.id}`,
+    throughTileServer:true, tileMatrixSet:"WebMercatorQuad",
+    cogTransform:true, cogMin:+lo, cogMax:+hi, cogColormap:cmap, cogResampling:"bilinear",
+    minZoom:0, maxNativeZoom:(rec&&rec.maxzoom)||zoomForGsd(gsdHint(d.id)), maxZoom:30,
+    controlled:true, initialVisibility:false, initialOpacity:0.85,
+    variable:d.v, source:d.src, time:{enabled:true, type:"requery", start:d.t0, end:d.t1}
   },null,1);
   running=false; document.getElementById('runBtn').disabled=false;
 }
