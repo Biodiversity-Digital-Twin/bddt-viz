@@ -4,8 +4,8 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>CZDT · Agentic Ingestion Console (Prototype)</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"/>
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <style>
 :root{
   color-scheme: dark;
@@ -171,6 +171,7 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
   </div>
   <div class="spacer"></div>
   <span class="pill"><span class="dot" id="stacDot"></span><span id="stacStat">STAC catalog: live</span></span>
+  <a class="btn ghost" href="how-it-works.html" style="text-decoration:none">How it works →</a>
   <button class="btn ghost" id="themeBtn">☾ Theme</button>
 </header>
 
@@ -226,7 +227,7 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
         <div id="mapCtl">
           <span id="baseSw"></span>
           <span class="div"></span>
-          <button id="btn3d" title="3D terrain — drag with right mouse (or ctrl+drag) to rotate">3D</button>
+          <button id="btnGlobe" title="Globe view — 3D globe projection with terrain relief, like MMGIS MAP | GLOBE">Globe</button>
         </div>
         <div id="exagBox" hidden>
           <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
@@ -403,7 +404,7 @@ const TERRAIN_DEM={type:'raster-dem',
   tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
   encoding:'terrarium', tileSize:256, maxzoom:15, attribution:''};
 // The bay is flat (0-300 m over the whole AOI), so relief needs exaggerating to read at all.
-let is3D=false, exag=6;
+let isGlobe=false, exag=6, savedView=null;
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
   const sources={}, baseLayers=[];
@@ -756,36 +757,46 @@ baseSw.onclick=e=>{
   [...baseSw.children].forEach(x=>x.classList.toggle('on',x===b));
 };
 
-// 3D terrain — orthogonal to the basemap, so it's a separate toggle. Raster layers (basemap
-// and every TiTiler overlay) drape over the terrain automatically.
-const btn3d=document.getElementById('btn3d');
+// Globe view — the equivalent of MMGIS's MAP | GLOBE switch. Orthogonal to the basemap, so it's
+// its own toggle: globe projection plus terrain relief, with every raster (basemap and TiTiler
+// overlay alike) draping over the sphere.
+const btnGlobe=document.getElementById('btnGlobe');
 const exagBox=document.getElementById('exagBox');
 const exagInput=document.getElementById('exag');
 const exagVal=document.getElementById('exagVal');
-function set3D(on){
+function setGlobe(on){
   if(!map||!mapReady) return;
-  is3D=on;
+  isGlobe=on;
   // Settle any camera animation already in flight while the terrain it was written against
   // is still attached — easeTo would otherwise flush its moveend after we changed it.
   map.stop();
   if(on){
+    savedView={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};
+    map.setProjection({type:'globe'});
     if(!map.getSource('terrain-dem')) map.addSource('terrain-dem',TERRAIN_DEM);
     map.setTerrain({source:'terrain-dem',exaggeration:exag});
-    map.easeTo({pitch:60,duration:700});
+    // A globe only reads as a globe when you can see its limb; at bay zoom it is
+    // indistinguishable from mercator, so pull back — savedView puts it right back.
+    if(map.getZoom()>4) map.easeTo({zoom:2.6,pitch:0,bearing:0,duration:900});
   }else{
-    // Flatten first and drop the terrain only once the camera has settled: MapLibre reads the
-    // terrain while finishing a move, and a null one throws in recalculateZoom mid-animation.
-    map.easeTo({pitch:0,bearing:0,duration:700});
-    map.once('moveend',()=>{ if(!is3D) map.setTerrain(null); });
+    // Restore the pre-globe camera, then drop terrain and projection only once the camera has
+    // settled: MapLibre reads the terrain while finishing a move and a null one throws in
+    // recalculateZoom mid-animation.
+    map.easeTo(Object.assign({duration:900,pitch:0,bearing:0},savedView||{}));
+    map.once('moveend',()=>{
+      if(isGlobe) return;
+      map.setTerrain(null);
+      map.setProjection({type:'mercator'});
+    });
   }
-  btn3d.classList.toggle('on',on);
+  btnGlobe.classList.toggle('on',on);
   exagBox.hidden=!on;
 }
-btn3d.onclick=()=>set3D(!is3D);
+btnGlobe.onclick=()=>setGlobe(!isGlobe);
 exagInput.oninput=()=>{
   exag=+exagInput.value;
   exagVal.textContent=exag+'×';
-  if(is3D&&map) map.setTerrain({source:'terrain-dem',exaggeration:exag});
+  if(isGlobe&&map) map.setTerrain({source:'terrain-dem',exaggeration:exag});
 };
 
 // Pull the real catalog; the baked-in DATA snapshot stays as the off-network fallback.
@@ -817,7 +828,7 @@ renderTabs(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 loadCatalog();
 // debug handle — lets you poke at the map/registry from the console
-window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,set3D,get is3D(){return is3D;}};
+window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
 // ---------- Agent ----------
 const trace=document.getElementById('trace');
