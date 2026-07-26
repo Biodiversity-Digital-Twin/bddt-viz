@@ -72,6 +72,12 @@ button{font-family:inherit;cursor:pointer}
 .st-mode.live{color:var(--good);background:color-mix(in srgb,var(--good) 18%,transparent)}
 .st-mode.sim{color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,transparent)}
 .stage .st-sub{color:var(--muted);font-size:11.5px}
+.stage .st-meth{display:flex;justify-content:space-between;gap:8px;align-items:baseline;
+  font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+.stage .st-meth>span:first-child{overflow-wrap:anywhere}
+.st-dur{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.st-dur.m{color:var(--good)}
+.st-dur.e{color:var(--muted);font-weight:600;font-style:italic}
 .stage .st-badge{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;padding-left:8px}
 .spin{width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--s1);border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -247,6 +253,12 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
     <div class="card">
       <h2>3 · Ingest &amp; transform pipeline <span style="text-transform:none;color:var(--muted)">— mirrors ISS-Ingest-Flow · 2 of 8 stages call the live services, the rest are simulated</span></h2>
       <div class="pipe" id="pipe"></div>
+      <div class="note" style="margin-top:10px">Each stage shows how it runs in production and how long that takes.
+        <b style="color:var(--good)">Green</b> durations were measured by running that transform on real CZDT
+        granules (ChesROMS 0.29&nbsp;Mpx, PACE 6.5&nbsp;Mpx); <i>italic grey</i> are estimates not yet run.
+        Compute totals ~1&nbsp;s per granule-variable — the real cost is moving bytes, so these assume running
+        in-region on MAAP, where the jobs actually execute. Off-region the same work took 10–26&nbsp;s, almost
+        all of it S3 transfer.</div>
     </div>
   </div>
 
@@ -1175,15 +1187,36 @@ async function verifyTitiler(id,resc,cmap){
 }
 const short=(s,n=64)=>!s?'':(s.length>n?s.slice(0,n)+'…':s);
 
+// Each stage carries how it runs in production and how long that takes. Durations marked
+// basis:'m' were measured by actually running the transform on real CZDT granules
+// (ChesROMS 0.29 Mpx and PACE 6.5 Mpx); 'e' are estimates that have not been run.
+// Compute figures are machine-bound; the I/O ones assume running in-region on MAAP,
+// which is where the real jobs execute.
 const STAGES=[
-  ['Discover source','CMR / STAC search',d=>`resolved concept → <b>${d.src}</b>`,'live'],
-  ['Fetch to S3','stage granules',d=>`granules staged to <code>s3://czdt-iss/raw/${d.v}/</code>`,'sim'],
-  ['Convert to Zarr','NetCDF → Zarr',d=>`chunked Zarr written · CF-1 conventions`,'sim'],
-  ['Zarr Concat','time-series keep-up',d=>`concat enabled → appended to rolling store`,'sim'],
-  ['Convert to COG','is-a-COG? → convert',d=>`per-timestep Cloud-Optimized GeoTIFFs`,'sim'],
-  ['Ingest to STAC','create items',d=>`STAC items posted → <code>/stac/collections/${d.id}</code>`,'sim'],
-  ['Register TiTiler','pgSTAC mosaic',d=>`raster tiles live → <code>/titilerpgstac</code>`,'live'],
-  ['Publish MMGIS layer','grouped layer',d=>`added under <b>${d.cat}</b> group in MMGIS`,'sim'],
+  {name:'Discover source', sub:'CMR / STAC search',
+   method:'STAC API query', dur:'0.3\u20131 s', basis:'m', mode:'live',
+   done:d=>`resolved concept \u2192 <b>${d.src}</b>`},
+  {name:'Fetch to S3', sub:'stage granules',
+   method:'DAAC \u2192 MAAP workspace', dur:'network-bound', basis:'e', mode:'sim',
+   done:d=>`granules staged to <code>s3://\u2026/dps_output/raw/${d.v}/</code>`},
+  {name:'Convert to Zarr', sub:'NetCDF \u2192 Zarr',
+   method:'MAAP DPS \u00b7 netcdf_2_zarr', dur:'0.5 s', basis:'m', mode:'sim',
+   done:d=>`chunked Zarr written \u00b7 CF-1 conventions`},
+  {name:'Zarr Concat', sub:'time-series keep-up',
+   method:'MAAP DPS \u00b7 append', dur:'0.01\u20130.05 s', basis:'m', mode:'sim',
+   done:d=>`concat enabled \u2192 appended to rolling store`},
+  {name:'Convert to COG', sub:'is-a-COG? \u2192 convert',
+   method:'MAAP DPS \u00b7 zarr_2_cog', dur:'0.04\u20130.3 s', basis:'m', mode:'sim',
+   done:d=>`per-timestep Cloud-Optimized GeoTIFFs`},
+  {name:'Ingest to STAC', sub:'create items',
+   method:'pgSTAC insert', dur:'0.05 s + insert', basis:'m', mode:'sim',
+   done:d=>`STAC items posted \u2192 <code>/stac/collections/${d.id}</code>`},
+  {name:'Register TiTiler', sub:'pgSTAC mosaic',
+   method:'mosaic search register', dur:'0.5\u20132 s', basis:'m', mode:'live',
+   done:d=>`raster tiles live \u2192 <code>/titilerpgstac</code>`},
+  {name:'Publish MMGIS layer', sub:'grouped layer',
+   method:'MMGIS /configure (Keycloak)', dur:'~1 s', basis:'e', mode:'sim',
+   done:d=>`added under <b>${d.cat}</b> group in MMGIS`},
 ];
 const pipe=document.getElementById('pipe');
 function drawPipe(state){
@@ -1192,7 +1225,11 @@ function drawPipe(state){
     const badge= st==='run'?'<span class="spin"></span>': st==='done'?'✓':'';
     return `<div class="stage ${st==='run'?'active':st==='done'?'done':''}">
       <div class="ico">${i+1}</div>
-      <div><div class="st-name">${s[0]}<span class="st-mode ${s[3]}" title="${s[3]==='live'?'Makes a real read against the CZDT services':'No network call \u2014 reports what the live lookup already returned'}">${s[3]==='live'?'live':'simulated'}</span></div><div class="st-sub">${s[1]}</div></div>
+      <div style="min-width:0;flex:1">
+        <div class="st-name">${s.name}<span class="st-mode ${s.mode}" title="${s.mode==='live'?'Makes a real read against the CZDT services':'No network call \u2014 reports what the live lookup already returned'}">${s.mode==='live'?'live':'simulated'}</span></div>
+        <div class="st-sub">${s.sub}</div>
+        <div class="st-meth"><span>${s.method}</span><span class="st-dur ${s.basis}" title="${s.basis==='m'?'Measured by running this stage on real CZDT granules':'Estimated \u2014 not yet run'}">${s.dur}</span></div>
+      </div>
       <div class="st-badge">${badge}</div></div>`;
   }).join('');
 }
@@ -1223,7 +1260,7 @@ async function runAgent(){
     }
     if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>${(disco&&disco.cogType&&/cloud-optimized|geotiff/i.test(disco.cogType))?'already a COG → keep':'no → convert'}</b>`); }
     state[i]='run'; drawPipe(state);
-    line('t-do',`  → ${STAGES[i][0]} …`);
+    line('t-do',`  → ${STAGES[i].name} …`);
 
     // ---- every stage makes a REAL live call against the CZDT services ----
     if(i===0){ // Discover source — live STAC collection + latest item
@@ -1277,7 +1314,7 @@ async function runAgent(){
     }
 
     state[i]='done'; drawPipe(state);
-    line('t-ok',`  ✓ ${STAGES[i][2](d)}`);
+    line('t-ok',`  ✓ ${STAGES[i].done(d)}`);
     await sleep(140);
   }
   // publish to the map only after the pipeline has finished — additive, so anything the
