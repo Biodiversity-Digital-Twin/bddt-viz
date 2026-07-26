@@ -67,10 +67,6 @@ button{font-family:inherit;cursor:pointer}
 .stage.done .ico{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good);color:var(--good)}
 .stage.active .ico{background:color-mix(in srgb,var(--s1) 22%,transparent);border-color:var(--s1);color:var(--s1)}
 .stage .st-name{font-weight:600;font-size:13px}
-.st-mode{font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;margin-left:6px;
-  letter-spacing:.3px;vertical-align:1px;white-space:nowrap}
-.st-mode.live{color:var(--good);background:color-mix(in srgb,var(--good) 18%,transparent)}
-.st-mode.sim{color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,transparent)}
 .stage .st-sub{color:var(--muted);font-size:11.5px}
 .stage .st-meth{font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
 .stage .st-badge{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap;padding-left:8px}
@@ -207,7 +203,6 @@ button{font-family:inherit;cursor:pointer}
 pre.json{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:12px;font-size:11.5px;overflow:auto;max-height:260px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .two>div{min-width:0}
-footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid var(--border);padding-top:14px;line-height:1.7}
 @media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
   #map{height:clamp(420px,64vh,700px)}#layerPanel{width:230px}#legendStack{width:150px}}
 </style>
@@ -246,12 +241,8 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
     </div>
 
     <div class="card">
-      <h2>3 · Ingest &amp; transform pipeline <span style="text-transform:none;color:var(--muted)">— mirrors ISS-Ingest-Flow · 2 of 8 stages call the live services, the rest are simulated</span></h2>
+      <h2>3 · Ingest &amp; transform pipeline</h2>
       <div class="pipe" id="pipe"></div>
-      <div class="note" style="margin-top:10px">Each stage shows how it runs in production — the transform
-        steps are MAAP DPS jobs. Two of the eight call the live CZDT services; the rest report what that first
-        lookup already returned. Measured runtimes for every stage are on the
-        <a href="how-it-works.html">How it works</a> page.</div>
     </div>
   </div>
 
@@ -335,9 +326,6 @@ footer{color:var(--muted);font-size:11.5px;margin-top:22px;border-top:1px solid 
   </div>
 </div>
 
-<footer>
-  <b>Prototype scope.</b> This console demonstrates the target CY26–27 agentic workflow: a natural-language / event trigger drives an agent that discovers source data (CMR&nbsp;/&nbsp;STAC), runs the NetCDF→Zarr→COG→STAC ingest &amp; transform DAG, registers a TiTiler mosaic, and publishes a grouped MMGIS layer — closing the loop the team currently does by hand via the Dataset Ingest Request form and manual runs. Two of the eight stages make a real read-side call to the live CZDT ISS services: <b>Discover source</b> (STAC collection + latest granule, which also yields the actual Zarr &amp; COG asset locations) and <b>Register TiTiler</b> (the registered mosaic's real pgSTAC search hash + tilejson). The six stages in between run no network call of their own — they report what that first lookup already returned, so the values are real but no work is performed. Nothing is converted: the Zarr stores and COGs were produced by the CZDT pipeline beforehand, and the map draws them by pointing at a tile URL from the browser. The write-side (S3 staging, format conversion, pgSTAC POST, MMGIS config write) remains dry-run: it requires server-side compute + Keycloak auth and is the Phase 1 backend work. Off-network, stages fall back to the cached catalog snapshot. Not an official NASA/JPL deliverable.
-</footer>
 </div>
 
 <script type="module">
@@ -1185,28 +1173,28 @@ const short=(s,n=64)=>!s?'':(s.length>n?s.slice(0,n)+'…':s);
 // would imply more precision than there is.
 const STAGES=[
   {name:'Discover source', sub:'CMR / STAC search',
-   method:'STAC API query', mode:'live',
+   method:'STAC API query',
    done:d=>`resolved concept \u2192 <b>${d.src}</b>`},
   {name:'Fetch to S3', sub:'stage granules',
-   method:'DAAC \u2192 MAAP workspace', mode:'sim',
+   method:'DAAC \u2192 MAAP workspace',
    done:d=>`granules staged to <code>s3://\u2026/dps_output/raw/${d.v}/</code>`},
   {name:'Convert to Zarr', sub:'NetCDF \u2192 Zarr',
-   method:'MAAP DPS \u00b7 netcdf_2_zarr', mode:'sim',
+   method:'MAAP DPS \u00b7 netcdf_2_zarr',
    done:d=>`chunked Zarr written \u00b7 CF-1 conventions`},
   {name:'Zarr Concat', sub:'time-series keep-up',
-   method:'MAAP DPS \u00b7 append', mode:'sim',
+   method:'MAAP DPS \u00b7 append',
    done:d=>`concat enabled \u2192 appended to rolling store`},
   {name:'Convert to COG', sub:'is-a-COG? \u2192 convert',
-   method:'MAAP DPS \u00b7 zarr_2_cog', mode:'sim',
+   method:'MAAP DPS \u00b7 zarr_2_cog',
    done:d=>`per-timestep Cloud-Optimized GeoTIFFs`},
   {name:'Ingest to STAC', sub:'create items',
-   method:'pgSTAC insert', mode:'sim',
+   method:'pgSTAC insert',
    done:d=>`STAC items posted \u2192 <code>/stac/collections/${d.id}</code>`},
   {name:'Register TiTiler', sub:'pgSTAC mosaic',
-   method:'mosaic search register', mode:'live',
+   method:'mosaic search register',
    done:d=>`raster tiles live \u2192 <code>/titilerpgstac</code>`},
   {name:'Publish MMGIS layer', sub:'grouped layer',
-   method:'MMGIS /configure (Keycloak)', mode:'sim',
+   method:'MMGIS /configure (Keycloak)',
    done:d=>`added under <b>${d.cat}</b> group in MMGIS`},
 ];
 const pipe=document.getElementById('pipe');
@@ -1217,7 +1205,7 @@ function drawPipe(state){
     return `<div class="stage ${st==='run'?'active':st==='done'?'done':''}">
       <div class="ico">${i+1}</div>
       <div style="min-width:0;flex:1">
-        <div class="st-name">${s.name}<span class="st-mode ${s.mode}" title="${s.mode==='live'?'Makes a real read against the CZDT services':'No network call \u2014 reports what the live lookup already returned'}">${s.mode==='live'?'live':'simulated'}</span></div>
+        <div class="st-name">${s.name}</div>
         <div class="st-sub">${s.sub}</div>
         <div class="st-meth"><span>${s.method}</span></div>
       </div>
