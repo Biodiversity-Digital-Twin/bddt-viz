@@ -195,6 +195,13 @@ button{font-family:inherit;cursor:pointer}
 .tb-scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
 .tb-scrub input[type=range]::-moz-range-thumb{width:2px;height:40px;border:none;background:transparent}
 .lrow .out{color:var(--warn)}
+/* planned-but-not-yet-ingested layers: visible in the tree so the plan is legible,
+   but not switchable — the collection does not exist in pgSTAC yet. */
+.lwrap.pend{opacity:.55}
+.lwrap.pend .lrow{cursor:not-allowed}
+.lwrap.pend input[type=checkbox]{pointer-events:none}
+.lrow .pend-tag{color:var(--s1);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);
+  border-radius:3px;padding:0 3px;font-size:8.5px;letter-spacing:.02em;white-space:nowrap}
 @media(max-width:900px){.tb-ctl{display:none}.tb-now{min-width:0}.tb-lbl{display:none}}
 .tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
 .tag.now{color:var(--now);background:color-mix(in srgb,var(--now) 16%,transparent)}
@@ -330,6 +337,29 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 
 <script type="module">
 const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOT", "v": "PRECTOT", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-SoilMoist_tavg_0", "v": "SoilMoist_tavg_0", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-TotalPrecip_tavg", "v": "TotalPrecip_tavg", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-05", "t1": "2016-10-19", "bbox": [-77.7, 36.41, -75.19, 39.91]}, {"id": "2016_hurricane_matthew_forecast-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-17", "t1": "2016-10-20", "bbox": [-77.7, 36.4, -75.19, 39.91]}, {"id": "6001ebc1-cf1d-4c29-8df6-04099f63aa16-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "C1276812838-GES_DISC-PRECCON", "v": "PRECCON", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-07-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOT", "v": "PRECTOT", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1996881146-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C1996881146-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C2036880657-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C2036880657-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin", "v": "ssh_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin_2", "v": "ssh_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin", "v": "ssha_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin_2", "v": "ssha_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-carbon_phyto", "v": "carbon_phyto", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-chlor_a", "v": "chlor_a", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-poc", "v": "poc", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "bennett_w_huffman_jpl_nasa_gov-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "c96d55b6-2340-41c2-aeb8-b35cd18ee273-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "daily_flood_prediction-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "CZDT Daily Flood Prediction", "t0": "2016-09-01", "t1": "2026-06-03", "bbox": [-77.7, 36.4, -75.19, 39.91]}];
+
+// Hurricane Florence (2018) case study — PLANNED, not yet ingested.
+// `pend:1` marks a collection the backfill plan would create but that does not exist
+// in pgSTAC yet, so the row is shown but not switchable. Run
+//   python czdt-ingest-agent.py --event florence
+// for the dry-run plan; drop `pend` once the collections are actually ingested.
+//
+// Sensor note: PACE OCI (2024-03), SWOT (2022-12) and Sentinel-6 MF (2020-11) all
+// postdate Florence, so the 2018 panel uses the heritage sensors that flew at the time.
+const FLORENCE_BBOX=[-79.5,32.5,-75.0,36.5];   // Cape Fear / Neuse / Pamlico + shelf
+const FLORENCE=[
+  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
+  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
+  ["ssha","what-now","Gridded L4 SSHA (Jason-3 + Sentinel-3A)"],
+  ["chlor_a","what-now","MODIS Aqua ocean color (OB.DAAC)"],
+  ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC)"],
+  ["Rrs_645","what-now","MODIS Aqua ocean color (OB.DAAC)"],
+  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
+  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+].map(([v,cat,src])=>({id:`2018_hurricane_florence-${v}`,v,cat,src,
+  t0:"2018-09-01",t1:"2018-10-31",bbox:FLORENCE_BBOX,pend:1}));
+DATA.push(...FLORENCE);
 const STAC="https://iss.czdt.smce.nasa.gov/stac";
 const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
 
@@ -353,7 +383,14 @@ const VIZ={
   impacted_population:['viridis','0,4500'],
   // MERRA-2 / GES DISC precip is a mass flux in kg m⁻² s⁻¹, not mm
   PRECCON:['viridis','0,0.001'], PRECTOT:['viridis','0,0.001'], PRECTOTCORR:['viridis','0,0.001'],
-  TotalPrecip_tavg:['viridis','0,0.001']
+  TotalPrecip_tavg:['viridis','0,0.001'],
+  // Florence water-quality set. Coastal-plume ranges, not open-ocean defaults:
+  // Kd_490 saturates its usual 0–0.5 scale inside a river plume, and chlorophyll
+  // retrieval is unreliable in Case-2 water, which is why Kd carries the story.
+  Kd_490:['turbo','0.02,4'], Kd_490_8day:['turbo','0.02,4'],
+  chlor_a_8day:['turbo','0,10'],
+  Rrs_645:['greys','0,0.02'], tsm_nechad:['turbo','0,100'],
+  ssha:['rdbu_r','-0.3,0.3']
 };
 // CSS-gradient approximations of the matplotlib/TiTiler colormaps used above
 const CMAP_STOPS={
@@ -374,7 +411,7 @@ function cmapGradient(name){
 // near-zero values over the bay drop out instead of painting a flat opaque sheet.
 const ZERO_ANCHORED=new Set(['FloodedFrac_tavg','PRECCON','PRECTOT','PRECTOTCORR',
   'TotalPrecip_tavg','SoilMoist_tavg_0','chlor_a','carbon_phyto','poc','phytoplankton',
-  'impacted_population']);
+  'impacted_population','chlor_a_8day','tsm_nechad','Rrs_645']);
 const hex2rgb=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
 // Build a 256-entry TiTiler RGBA colormap from CMAP_STOPS, with an alpha ramp on the
 // bottom of the range (transparent below `t0`, fading to opaque by `t1`).
@@ -400,7 +437,11 @@ const VMETA={
   FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
   PRECCON:['Convective precip','kg m⁻² s⁻¹'], PRECTOT:['Total precip','kg m⁻² s⁻¹'], PRECTOTCORR:['Corrected precip','kg m⁻² s⁻¹'],
   TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1'],
-  MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²']
+  MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²'],
+  Kd_490:['Diffuse attenuation K_d(490)','m⁻¹'], Kd_490_8day:['K_d(490), 8-day composite','m⁻¹'],
+  chlor_a_8day:['Chlorophyll-a, 8-day composite','mg m⁻³'],
+  Rrs_645:['Remote-sensing reflectance 645 nm','sr⁻¹'],
+  tsm_nechad:['Total suspended matter (derived)','g m⁻³'], ssha:['SSH anomaly','m']
 };
 function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
 function catHex(cat){return getComputedStyle(document.documentElement).getPropertyValue(cvarFor(cat)).trim()||'#3987e5';}
@@ -412,6 +453,9 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(ne
 // items' proj:transform. Refined per collection from STAC the moment a layer is switched on.
 const GSD_HINT=[
   [/^MD_GCS/,                                            2.695e-5],  // NOAA Maryland DEM ~3 m
+  [/^2018_hurricane_florence-ssha$/,                     0.1667],    // gridded L4 SSHA 1/6°
+  [/^2018_hurricane_florence-(analysed_sst|sst_anomaly)/, 0.01],     // MUR L4 ~1 km
+  [/^2018_hurricane_florence-/,                          0.0417],    // MODIS Aqua L3m 4 km
   [/^C3233942278-POCLOUD-/,                              9.306e-4],  // SWOT KaRIn ~100 m
   [/^C3620139643-OB_CLOUD-/,                             3.389e-3],  // PACE ocean color ~380 m
   [/^chesroms_/,                                         5.000e-3],  // ChesROMS-ECB ~500 m
@@ -734,6 +778,7 @@ function legendHtml(r){
 // Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
 const GROUPS=[
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
+  [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/impacted_population/,                       'Assess','Impacted population'],
   [/-nowcast-(temp|salt)$/,                     'Nowcast','Ocean'],
   [/-nowcast-oxygen$/,                          'Nowcast','Oxygen'],
@@ -794,6 +839,17 @@ function rowHtml(d){
   const res=gsdLabel((r&&r.deg)||gsdHint(d.id));
   const meta=[runOf(d)||d.src, res?res+'/px':null, d.t1?'→ '+d.t1:null].filter(Boolean).join(' · ');
   const outTag=outsideWindow(d)?' · <span class="out">no data on this date</span>':'';
+  // A planned collection has no pgSTAC items and no tiles — say so instead of
+  // offering a checkbox that would switch on an empty layer.
+  if(d.pend) return `<div class="lwrap pend" data-id="${esc(d.id)}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;Planned by the Florence backfill; not yet ingested.">
+      <input type="checkbox" disabled>
+      <div class="lbl">
+        <div class="ln">${esc(nameOf(d))}</div>
+        <div class="lm">${esc(d.src)} · <span class="pend-tag">PLANNED</span></div>
+      </div>
+    </div>
+  </div>`;
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}">
     <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}">
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
