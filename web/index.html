@@ -320,6 +320,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <b>Globe relief</b> — <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>
         (SRTM, USGS 3DEP, GMTED2010).
         <b>Coastal layers</b> — NASA CZDT Information Subsystem; source data from PO.DAAC, OB.DAAC, GES DISC and NOAA.
+        <b>Hurricane Florence 2018</b> — backfilled here, not from the CZDT catalog: MODIS-Aqua ocean color and
+        GHRSST MUR SST via <a href="https://coastwatch.pfeg.noaa.gov/erddap" target="_blank" rel="noopener">NOAA CoastWatch ERDDAP</a>,
+        reflectance from ESA Ocean Colour CCI v6.0. Suspended matter is derived (Nechad et al. 2010), not a NASA product.
       </div>
     </div>
 
@@ -338,16 +341,23 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 <script type="module">
 const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOT", "v": "PRECTOT", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-SoilMoist_tavg_0", "v": "SoilMoist_tavg_0", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-TotalPrecip_tavg", "v": "TotalPrecip_tavg", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-05", "t1": "2016-10-19", "bbox": [-77.7, 36.41, -75.19, 39.91]}, {"id": "2016_hurricane_matthew_forecast-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-17", "t1": "2016-10-20", "bbox": [-77.7, 36.4, -75.19, 39.91]}, {"id": "6001ebc1-cf1d-4c29-8df6-04099f63aa16-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "C1276812838-GES_DISC-PRECCON", "v": "PRECCON", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-07-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOT", "v": "PRECTOT", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2025-04-01", "t1": "2025-07-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1996881146-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C1996881146-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C2036880657-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C2036880657-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin", "v": "ssh_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin_2", "v": "ssh_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin", "v": "ssha_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin_2", "v": "ssha_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-carbon_phyto", "v": "carbon_phyto", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-chlor_a", "v": "chlor_a", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-poc", "v": "poc", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "bennett_w_huffman_jpl_nasa_gov-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "c96d55b6-2340-41c2-aeb8-b35cd18ee273-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "daily_flood_prediction-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "CZDT Daily Flood Prediction", "t0": "2016-09-01", "t1": "2026-06-03", "bbox": [-77.7, 36.4, -75.19, 39.91]}];
 
-// Hurricane Florence (2018) case study — PLANNED, not yet ingested.
-// `pend:1` marks a collection the backfill plan would create but that does not exist
-// in pgSTAC yet, so the row is shown but not switchable. Run
-//   python czdt-ingest-agent.py --event florence
-// for the dry-run plan; drop `pend` once the collections are actually ingested.
+// Hurricane Florence (2018) case study.
+//
+// These collections are NOT in pgSTAC — they were backfilled by
+//   python czdt-ingest-agent.py --event florence     (the plan)
+//   python florence-backfill.py                      (the run)
+// which publishes to data/florence/ instead, because the plan's write target is
+// NASA production and read-only to us. Each layer is one PNG filmstrip of real
+// 2018 measurements; see loadFlorence() and the baked-raster block further down.
+//
+// The list below is the fallback for when that manifest cannot be read (opening
+// this file over file:// blocks the fetch, for one). Rows then render as PLANNED
+// rather than disappearing.
 //
 // Sensor note: PACE OCI (2024-03), SWOT (2022-12) and Sentinel-6 MF (2020-11) all
 // postdate Florence, so the 2018 panel uses the heritage sensors that flew at the time.
 const FLORENCE_BBOX=[-79.5,32.5,-75.0,36.5];   // Cape Fear / Neuse / Pamlico + shelf
-const FLORENCE=[
+const FLORENCE_PLANNED=[
   ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
   ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
   ["ssha","what-now","Gridded L4 SSHA (Jason-3 + Sentinel-3A)"],
@@ -359,7 +369,29 @@ const FLORENCE=[
   ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
 ].map(([v,cat,src])=>({id:`2018_hurricane_florence-${v}`,v,cat,src,
   t0:"2018-09-01",t1:"2018-10-31",bbox:FLORENCE_BBOX,pend:1}));
-DATA.push(...FLORENCE);
+
+const FLORENCE_ROOT='data/florence';
+async function loadFlorence(){
+  let rows=FLORENCE_PLANNED;
+  try{
+    const r=await withTimeout(fetch(`${FLORENCE_ROOT}/manifest.json`),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    rows=m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+      // `home` is picked by the backfill, which can see the pixels: the best-observed
+      // frame in the fortnight after landfall. With the playhead on "all time" that is
+      // the frame worth opening on.
+      baked:{...L, homeFrame:L.home||0}}));
+    // A planned layer with no open source (the gridded L4 SSHA) keeps its PLANNED row,
+    // carrying the reason it is missing rather than vanishing from the tree.
+    for(const u of (m.unbuilt||[]))
+      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
+                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
+  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
+  DATA.push(...rows);
+}
 const STAC="https://iss.czdt.smce.nasa.gov/stac";
 const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
 
@@ -384,13 +416,11 @@ const VIZ={
   // MERRA-2 / GES DISC precip is a mass flux in kg m⁻² s⁻¹, not mm
   PRECCON:['viridis','0,0.001'], PRECTOT:['viridis','0,0.001'], PRECTOTCORR:['viridis','0,0.001'],
   TotalPrecip_tavg:['viridis','0,0.001'],
-  // Florence water-quality set. Coastal-plume ranges, not open-ocean defaults:
-  // Kd_490 saturates its usual 0–0.5 scale inside a river plume, and chlorophyll
-  // retrieval is unreliable in Case-2 water, which is why Kd carries the story.
-  Kd_490:['turbo','0.02,4'], Kd_490_8day:['turbo','0.02,4'],
-  chlor_a_8day:['turbo','0,10'],
-  Rrs_645:['greys','0,0.02'], tsm_nechad:['turbo','0,100'],
-  ssha:['rdbu_r','-0.3,0.3']
+  // The Florence layers are deliberately absent: they are baked, not tiled, so their
+  // colormap and range travel with the data in data/florence/manifest.json. Restating
+  // them here would just be a second copy to keep in sync — and the copy that used to
+  // live here was already wrong twice over (Rrs_645 before the 665 nm substitution,
+  // and linear ranges for fields the backfill encodes on a log ramp).
 };
 // CSS-gradient approximations of the matplotlib/TiTiler colormaps used above
 const CMAP_STOPS={
@@ -411,7 +441,7 @@ function cmapGradient(name){
 // near-zero values over the bay drop out instead of painting a flat opaque sheet.
 const ZERO_ANCHORED=new Set(['FloodedFrac_tavg','PRECCON','PRECTOT','PRECTOTCORR',
   'TotalPrecip_tavg','SoilMoist_tavg_0','chlor_a','carbon_phyto','poc','phytoplankton',
-  'impacted_population','chlor_a_8day','tsm_nechad','Rrs_645']);
+  'impacted_population']);
 const hex2rgb=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
 // Build a 256-entry TiTiler RGBA colormap from CMAP_STOPS, with an alpha ramp on the
 // bottom of the range (transparent below `t0`, fading to opaque by `t1`).
@@ -437,15 +467,17 @@ const VMETA={
   FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
   PRECCON:['Convective precip','kg m⁻² s⁻¹'], PRECTOT:['Total precip','kg m⁻² s⁻¹'], PRECTOTCORR:['Corrected precip','kg m⁻² s⁻¹'],
   TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1'],
-  MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²'],
-  Kd_490:['Diffuse attenuation K_d(490)','m⁻¹'], Kd_490_8day:['K_d(490), 8-day composite','m⁻¹'],
-  chlor_a_8day:['Chlorophyll-a, 8-day composite','mg m⁻³'],
-  Rrs_645:['Remote-sensing reflectance 645 nm','sr⁻¹'],
-  tsm_nechad:['Total suspended matter (derived)','g m⁻³'], ssha:['SSH anomaly','m']
+  MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²']
+  // (baked event layers carry their own label and unit — see VIZ above)
 };
 function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
 function catHex(cat){return getComputedStyle(document.documentElement).getPropertyValue(cvarFor(cat)).trim()||'#3987e5';}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// CF-style unit strings ('mg m-3') as they should read on a legend ('mg m⁻³')
+const SUP={'-1':'⁻¹','-2':'⁻²','-3':'⁻³'};
+const prettyUnit=u=>!u?'':(u==='degree_C'?'°C':u.replace(/-([123])\b/g,(_,n)=>SUP['-'+n]));
+// Two significant figures without trailing-zero noise: 0.02, 0.28, 4, 30
+const sig2=v=>{const s=v.toPrecision(2);return s.includes('.')?s.replace(/0+$/,'').replace(/\.$/,''):s;};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
 
 // ---------- Native resolution ----------
@@ -453,9 +485,8 @@ const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(ne
 // items' proj:transform. Refined per collection from STAC the moment a layer is switched on.
 const GSD_HINT=[
   [/^MD_GCS/,                                            2.695e-5],  // NOAA Maryland DEM ~3 m
-  [/^2018_hurricane_florence-ssha$/,                     0.1667],    // gridded L4 SSHA 1/6°
-  [/^2018_hurricane_florence-(analysed_sst|sst_anomaly)/, 0.01],     // MUR L4 ~1 km
-  [/^2018_hurricane_florence-/,                          0.0417],    // MODIS Aqua L3m 4 km
+  // (no 2018_hurricane_florence entry — a baked layer reports its own grid spacing
+  //  in the manifest, which beats guessing from the id)
   [/^C3233942278-POCLOUD-/,                              9.306e-4],  // SWOT KaRIn ~100 m
   [/^C3620139643-OB_CLOUD-/,                             3.389e-3],  // PACE ocean color ~380 m
   [/^chesroms_/,                                         5.000e-3],  // ChesROMS-ECB ~500 m
@@ -642,7 +673,106 @@ function datetimeParam(){
 const DAY=86400000;
 const isoZ=(ms,endOfDay)=>new Date(ms).toISOString().slice(0,10)+(endOfDay?'T23:59:59Z':'T00:00:00Z');
 const fmtDay=ms=>new Date(ms).toISOString().slice(0,10);
+// ---------- Baked event rasters ----------
+// The Florence layers have no pgSTAC collection behind them, so there are no TiTiler
+// tiles to ask for. Each is one PNG filmstrip written by florence-backfill.py: every
+// timestep stacked vertically, gray = the value under the manifest's encoding, alpha 0
+// = no retrieval (cloud, land, no overpass that day). Colormapping happens here rather
+// than server-side, which is what lets a baked layer share the colormaps, the opacity
+// slider and the legend format with the tiled ones.
+const BLANK_PX='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+const bakedPng=new Map();   // file -> Promise<{px}>, so a re-added layer decodes once
+function loadBakedPng(file){
+  if(bakedPng.has(file)) return bakedPng.get(file);
+  const p=(async()=>{
+    const img=new Image();
+    img.src=`${FLORENCE_ROOT}/${file}`;
+    await img.decode();
+    const c=document.createElement('canvas');
+    c.width=img.naturalWidth; c.height=img.naturalHeight;
+    const g=c.getContext('2d',{willReadFrequently:true});
+    g.drawImage(img,0,0);
+    // grayscale+alpha decodes to RGBA with R=G=B=the value byte, A=the validity mask
+    return {px:g.getImageData(0,0,c.width,c.height).data};
+  })();
+  bakedPng.set(file,p);
+  return p;
+}
+// 256-entry RGB ramp from the same CMAP_STOPS the legends draw
+const cmapLut=new Map();
+function lutFor(name){
+  if(cmapLut.has(name)) return cmapLut.get(name);
+  const s=(CMAP_STOPS[name]||CMAP_STOPS.viridis).map(hex2rgb), a=new Uint8Array(768);
+  for(let i=0;i<256;i++){
+    const seg=(i/255)*(s.length-1), k=Math.min(Math.floor(seg),s.length-2), t=seg-k;
+    for(let c=0;c<3;c++) a[i*3+c]=Math.round(s[k][c]+(s[k+1][c]-s[k][c])*t);
+  }
+  cmapLut.set(name,a); return a;
+}
+// A MapLibre image source stretches its image linearly between the four corners in
+// Mercator, but the data sits on an equirectangular grid. Across 4° of latitude that
+// walks the coastline off by about a pixel, so resample into Mercator rows here.
+const mercY=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+const mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
+function paintFrame(r,frame){
+  const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=lutFor(b.cmap);
+  const yT=mercY(bbox[3]), yB=mercY(bbox[1]), Ho=H*2;   // 2x rows so no source row is skipped
+  const cv=r.canvas; cv.width=W; cv.height=Ho;
+  const ctx=cv.getContext('2d');
+  const out=ctx.createImageData(W,Ho), o=out.data;
+  const dLat=(bbox[3]-bbox[1])/H;
+  for(let j=0;j<Ho;j++){
+    const lat=mercLat(yT+(yB-yT)*(j+0.5)/Ho);
+    const sy=Math.min(H-1,Math.max(0,Math.floor((bbox[3]-lat)/dLat)));
+    const si=(frame*H+sy)*W*4, di=j*W*4;
+    for(let i=0;i<W;i++){
+      const k=si+i*4, d=di+i*4;
+      if(!px[k+3]){ o[d+3]=0; continue; }
+      const c=px[k]*3;
+      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=255;
+    }
+  }
+  ctx.putImageData(out,0,0);
+  return cv.toDataURL('image/png');
+}
+// Which frame the playhead sits on. A daily frame covers its own day; an 8-day
+// composite covers the window opening on its stamp. -1 means nothing to draw, which is
+// the honest answer for a date this event does not reach.
+function frameFor(r){
+  const t=r.baked.times;
+  if(!tWin) return r.baked.homeFrame;
+  const day=fmtDay(tWin.a);
+  let f=-1;
+  for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
+  if(f<0) return -1;
+  return (Date.parse(day)-Date.parse(t[f]))/DAY < (r.baked.cadence==='8-day'?8:1) ? f : -1;
+}
+function buildBakedSource(r){
+  const bb=r.baked.grid.bbox;
+  map.addSource(r.srcId,{type:'image',url:BLANK_PX,
+    coordinates:[[bb[0],bb[3]],[bb[2],bb[3]],[bb[2],bb[1]],[bb[0],bb[1]]]});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':0}},'foot-fill');
+  refreshBaked(r,true);
+}
+// Scrubbing a baked layer repaints one canvas — no source teardown, no network — so
+// unlike the tiled path it can keep up with the playhead.
+async function refreshBaked(r,force){
+  const f=frameFor(r);
+  if(!force && f===r.frame) return;
+  r.frame=f;
+  if(!r.baked.png){
+    try{ r.baked.png=await loadBakedPng(r.baked.file); }
+    catch(_){ return; }                       // manifest present but PNG missing
+    if(!active.has(r.d.id)) return;           // dropped while decoding
+  }
+  const src=map.getSource(r.srcId); if(!src) return;
+  src.updateImage({url: f<0 ? BLANK_PX : paintFrame(r,f)});
+}
+
 function buildSource(r){
+  if(r.baked) return buildBakedSource(r);
   // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
   // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
@@ -652,6 +782,7 @@ function buildSource(r){
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
 }
 function rebuildSource(r){
+  if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   buildSource(r); restack();
@@ -663,16 +794,24 @@ function addLayer(d,opts={}){
   if(!map||!d) return;
   if(!mapReady){ pending.push([d,opts]); return; }
   if(active.has(d.id)){ setVisible(d.id,true); if(opts.zoom!==false) zoomTo(d.id); renderTree(); return; }
-  const [cmap,resc]=vizFor(d);
-  const deg=gsdHint(d.id);
+  // A baked layer carries its own render spec in the manifest, so none of the
+  // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies.
+  const b=d.baked;
+  const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]:vizFor(d);
+  const deg=b?b.grid.deg:gsdHint(d.id);
   const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
-           opacity:0.85, visible:true, deg, unit:null, label:null, maxzoom:zoomForGsd(deg)};
+           opacity:0.85, visible:true, deg, unit:b?b.unit:null, label:b?b.label:null,
+           maxzoom:zoomForGsd(deg),
+           baked:b?{...b,png:null}:null, enc:b?b.enc:null, frame:null,
+           canvas:b?document.createElement('canvas'):null,
+           span:b?[Date.parse(b.times[0]),Date.parse(b.times[b.times.length-1])]:null};
   active.set(d.id,r); stack.push(d.id);
   const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends();
+  if(b) return;   // no collection to probe — the manifest already said everything
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
@@ -739,16 +878,19 @@ function renderLegends(){
   legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
 }
 function legendHtml(r){
-  const d=r.d;
-  const [vLabel,vUnit]=VMETA[d.v]||[];
-  let label=vLabel||r.label||nameOf(d);
-  let unit=vUnit!=null?vUnit:(r.unit||'');
+  const d=r.d, b=r.baked;
+  // A baked layer's label and unit come from its manifest, not from VMETA — VMETA
+  // describes the TiTiler collections, whose analysed_sst is in Kelvin while ERDDAP
+  // hands back °C. Taking VMETA's word for it would rescale 22..30 °C to −251..−243.
+  const [vLabel,vUnit]=(b?[]:(VMETA[d.v]||[]));
+  let label=(b&&b.label)||vLabel||r.label||nameOf(d);
+  let unit=b?prettyUnit(b.unit):(vUnit!=null?vUnit:(r.unit||''));
   let [lo,hi]=r.resc.split(',').map(Number);
   // MUR SST (and other Kelvin fields) rescale in K — show °C on the bar
-  if(/^k(elvin)?$/i.test(unit)){ lo-=273.15; hi-=273.15; unit='°C'; }
+  if(!b&&/^k(elvin)?$/i.test(unit)){ lo-=273.15; hi-=273.15; unit='°C'; }
   const stops=CMAP_STOPS[r.cmap]||CMAP_STOPS.viridis;
   let bg;
-  if(ZERO_ANCHORED.has(d.v)){
+  if(!b&&ZERO_ANCHORED.has(d.v)){
     // the tiles fade the low end to transparent → mirror that here, over a checkerboard so
     // the see-through end reads as see-through rather than as white.
     bg=`linear-gradient(to right, transparent 0%, ${stops[0]} 14%, ${stops.slice(1).join(', ')}),`
@@ -764,7 +906,13 @@ function legendHtml(r){
     if(span>=0.01)return v.toFixed(2);
     return v===0?'0':v.toExponential(0);   // tiny fluxes (precip): 3e-4 style
   };
-  const ticks=[0,1,2,3,4].map(i=>fmt(lo+(hi-lo)*i/4));
+  // Kd, chlorophyll and TSM are encoded on a log ramp — a river plume spans two or
+  // three decades, and linear ticks would put four of the five labels inside the top
+  // decade while the whole shelf background sits under the first one.
+  const isLog=!!(r.enc&&r.enc.scale==='log');
+  const ticks=[0,1,2,3,4].map(i=>isLog
+    ? sig2(Math.exp(Math.log(lo)+(Math.log(hi)-Math.log(lo))*i/4))
+    : fmt(lo+(hi-lo)*i/4));
   const res=gsdLabel(r.deg);
   return `<div>
     <div class="lg-t">${esc(label)}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>
@@ -842,7 +990,7 @@ function rowHtml(d){
   // A planned collection has no pgSTAC items and no tiles — say so instead of
   // offering a checkbox that would switch on an empty layer.
   if(d.pend) return `<div class="lwrap pend" data-id="${esc(d.id)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;Planned by the Florence backfill; not yet ingested.">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;${esc(d.why||'Planned by the Florence backfill; not yet ingested.')}">
       <input type="checkbox" disabled>
       <div class="lbl">
         <div class="ln">${esc(nameOf(d))}</div>
@@ -1138,7 +1286,9 @@ async function loadCatalog(){
 }
 renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
-loadCatalog();
+// Florence first: its rows go into DATA, which loadCatalog then merges with the live
+// catalog. The other order would build the tree before the event layers exist.
+loadFlorence().then(loadCatalog);
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
