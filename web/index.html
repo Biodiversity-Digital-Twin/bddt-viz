@@ -109,6 +109,15 @@ button{font-family:inherit;cursor:pointer}
 #layerPanel{top:10px;left:10px;width:296px;max-height:min(calc(100% - 82px),470px)}
 #layerPanel .mp-body{padding:7px 8px}
 #layerPanel .mp-foot{padding:6px 8px;border-top:1px solid var(--border);display:flex;gap:6px;align-items:center}
+/* keep-up status: freshness, then the model's read of the newest data */
+#liveStrip{margin:0 0 7px;padding:7px 8px;border:1px solid var(--border);border-radius:7px;
+  background:color-mix(in srgb,var(--now) 7%,transparent);font-size:10.5px;line-height:1.45}
+#liveStrip[hidden]{display:none}
+#liveStrip .ls-t{display:flex;align-items:center;gap:6px;color:var(--now);font-weight:600;
+  text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
+#liveStrip .ls-t .dot{width:6px;height:6px;border-radius:50%;background:var(--now)}
+#liveStrip .ls-head{color:var(--ink);margin-top:4px}
+#liveStrip .ls-sub{color:var(--muted);margin-top:3px}
 #legendStack{right:10px;bottom:72px;width:178px;max-height:calc(100% - 152px)}
 #legendStack .mp-body{padding:9px;display:flex;flex-direction:column;gap:11px}
 #legendStack[hidden]{display:none}
@@ -263,6 +272,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <div class="mpanel" id="layerPanel">
           <div class="mp-head" data-toggle="layerPanel"><span class="caret">▾</span>Layers<span class="cnt" id="catCount"></span></div>
           <div class="mp-body">
+            <div id="liveStrip" hidden></div>
             <div class="cat-tabs" id="catTabs"></div>
             <div id="lyrList"></div>
           </div>
@@ -383,7 +393,7 @@ async function loadFlorence(){
       // `home` is picked by the backfill, which can see the pixels: the best-observed
       // frame in the fortnight after landfall. With the playhead on "all time" that is
       // the frame worth opening on.
-      baked:{...L, homeFrame:L.home||0}}));
+      baked:{...L, homeFrame:L.home||0, root:FLORENCE_ROOT}}));
     // A planned layer with no open source (the gridded L4 SSHA) keeps its PLANNED row,
     // carrying the reason it is missing rather than vanishing from the tree.
     for(const u of (m.unbuilt||[]))
@@ -391,6 +401,46 @@ async function loadFlorence(){
                  t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
   }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
   DATA.push(...rows);
+}
+
+// The keep-up store: the same baked-filmstrip shape as Florence, but a rolling
+// window that czdt-keepup-crawler.py extends instead of a closed event. Absent
+// until the crawler has run at least once, which is why nothing here is a
+// hard dependency — no manifest simply means no live rows.
+const LIVE_ROOT='data/live';
+let LIVE_META=null;
+async function loadLive(){
+  try{
+    const r=await withTimeout(fetch(`${LIVE_ROOT}/manifest.json`),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    LIVE_META=m;
+    DATA.push(...m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox, live:1,
+      // `home` here is the newest frame that actually has pixels, not simply the
+      // newest one — an optical layer clouded out today would otherwise open on
+      // an empty map and read as broken.
+      baked:{...L, homeFrame:L.home||0, root:LIVE_ROOT}})));
+    renderLive(m);
+  }catch(_){ /* crawler has not run, or is not published — no live rows */ }
+}
+// Freshness first, then the model's reading of it. The two are deliberately
+// separated: how old the data is, is a fact off the manifest; what it means is
+// generated, can be wrong, and is labelled as such.
+function renderLive(m){
+  const el=document.getElementById('liveStrip'); if(!el||!m.layers?.length) return;
+  const newest=m.layers.map(L=>L.latest).sort().pop();
+  const days=Math.round((Date.now()-Date.parse(newest+'T00:00:00Z'))/DAY);
+  const age=days<=0?'today':days===1?'1 day behind':`${days} days behind`;
+  const a=m.assessment;
+  el.innerHTML=
+    `<div class="ls-t"><span class="dot"></span>Keep-up · ${esc(String(m.layers.length))} layers</div>`+
+    `<div class="ls-sub">Newest data ${esc(newest)} (${esc(age)}) · rolling ${esc(String(m.retention_days))} days`+
+    `${m.generated?` · last crawl ${esc(m.generated.slice(0,10))}`:''}</div>`+
+    // The watch note rides along as the tooltip rather than a second line of text.
+    (a?`<div class="ls-head" title="${esc(a.watch||'')}">${esc(a.headline)}</div>`:'');
+  el.hidden=false;
 }
 const STAC="https://iss.czdt.smce.nasa.gov/stac";
 const TITILER="https://iss.czdt.smce.nasa.gov/titilerpgstac";
@@ -682,11 +732,15 @@ const fmtDay=ms=>new Date(ms).toISOString().slice(0,10);
 // slider and the legend format with the tiled ones.
 const BLANK_PX='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const bakedPng=new Map();   // file -> Promise<{px}>, so a re-added layer decodes once
-function loadBakedPng(file){
-  if(bakedPng.has(file)) return bakedPng.get(file);
+// Keyed on the full path, not the bare filename: there are two baked stores now
+// (the Florence event and the live keep-up), and they share variable names — a
+// cache keyed on "…-Kd_490.png" alone would serve 2018 pixels for the live layer.
+function loadBakedPng(root,file){
+  const key=`${root}/${file}`;
+  if(bakedPng.has(key)) return bakedPng.get(key);
   const p=(async()=>{
     const img=new Image();
-    img.src=`${FLORENCE_ROOT}/${file}`;
+    img.src=key;
     await img.decode();
     const c=document.createElement('canvas');
     c.width=img.naturalWidth; c.height=img.naturalHeight;
@@ -695,7 +749,7 @@ function loadBakedPng(file){
     // grayscale+alpha decodes to RGBA with R=G=B=the value byte, A=the validity mask
     return {px:g.getImageData(0,0,c.width,c.height).data};
   })();
-  bakedPng.set(file,p);
+  bakedPng.set(key,p);
   return p;
 }
 // 256-entry RGB ramp from the same CMAP_STOPS the legends draw
@@ -763,7 +817,7 @@ async function refreshBaked(r,force){
   if(!force && f===r.frame) return;
   r.frame=f;
   if(!r.baked.png){
-    try{ r.baked.png=await loadBakedPng(r.baked.file); }
+    try{ r.baked.png=await loadBakedPng(r.baked.root||FLORENCE_ROOT,r.baked.file); }
     catch(_){ return; }                       // manifest present but PNG missing
     if(!active.has(r.d.id)) return;           // dropped while decoding
   }
@@ -925,6 +979,8 @@ function legendHtml(r){
 // ---------- Catalog / layer tree ----------
 // Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
 const GROUPS=[
+  // first: the keep-up ids carry variable names that later patterns also match
+  [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/impacted_population/,                       'Assess','Impacted population'],
@@ -1288,7 +1344,7 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-loadFlorence().then(loadCatalog);
+Promise.all([loadFlorence(),loadLive()]).then(loadCatalog);
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
