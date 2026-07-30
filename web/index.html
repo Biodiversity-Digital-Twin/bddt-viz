@@ -57,6 +57,17 @@ button{font-family:inherit;cursor:pointer}
 .trace{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:12px;max-height:230px;overflow:auto;line-height:1.65}
 .trace .t-plan{color:var(--s7)} .trace .t-do{color:var(--ink-2)} .trace .t-ok{color:var(--good)} .trace .t-msg{color:var(--s4)} .trace .t-dec{color:var(--s1)}
 .trace .muted{color:var(--muted)}
+/* Enlarged trace. The panel is 230px tall in the column, which is about ten
+   lines — a full run writes forty. Rather than making the column taller for
+   everyone, the card lifts out over the page on demand. */
+#traceCard h2{display:flex;align-items:center;gap:8px}
+#traceZoom{margin-left:auto;padding:3px 8px;font-size:10.5px;text-transform:none;letter-spacing:0}
+#traceCard.zoomed{position:fixed;inset:3vh 4vw;z-index:1200;margin:0;display:flex;
+  flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#traceCard.zoomed .trace{flex:1;max-height:none;font-size:13px;line-height:1.75}
+#traceBackdrop{position:fixed;inset:0;z-index:1199;background:rgba(0,0,0,.5);
+  backdrop-filter:blur(2px)}
+#traceBackdrop[hidden]{display:none}
 /* pipeline */
 .pipe{display:flex;flex-direction:column;gap:8px}
 .stage{display:flex;gap:11px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);opacity:.55;transition:.25s}
@@ -253,10 +264,13 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
       </div>
     </div>
 
-    <div class="card">
-      <h2>2 · Agent reasoning trace</h2>
+    <div class="card" id="traceCard">
+      <h2>2 · Agent reasoning trace
+        <button class="btn ghost" id="traceZoom" title="Enlarge the trace (Esc to close)">⤢ Enlarge</button>
+      </h2>
       <div class="trace" id="trace"><span class="muted">Idle. Enter a request and run the agent — it will resolve the source, plan the ingest DAG, and orchestrate each stage.</span></div>
     </div>
+    <div id="traceBackdrop" hidden></div>
 
     <div class="card">
       <h2>3 · Ingest &amp; transform pipeline</h2>
@@ -1599,6 +1613,25 @@ async function runAgent(){
 }
 document.getElementById('runBtn').onclick=runAgent;
 document.getElementById('resetBtn').onclick=()=>{trace.innerHTML='<span class="muted">Idle.</span>';drawPipe([]);document.getElementById('stacOut').textContent='—';document.getElementById('mmgisOut').textContent='—';};
+
+// ---------- Enlarge the trace ----------
+// A full run writes about forty lines into a panel that shows ten, so the
+// interesting part scrolls past while you are reading the top of it. Lifting the
+// card over the page is cheaper than making the column permanently taller.
+const traceCard=document.getElementById('traceCard');
+const traceZoomBtn=document.getElementById('traceZoom');
+const traceBackdrop=document.getElementById('traceBackdrop');
+function setTraceZoom(on){
+  traceCard.classList.toggle('zoomed',on);
+  traceBackdrop.hidden=!on;
+  traceZoomBtn.textContent=on?'⤡ Close':'⤢ Enlarge';
+  traceZoomBtn.title=on?'Close (Esc)':'Enlarge the trace (Esc to close)';
+  // Reading resumes where the run left it, not at the top of the scrollback.
+  if(on) trace.scrollTop=trace.scrollHeight;
+}
+traceZoomBtn.onclick=()=>setTraceZoom(!traceCard.classList.contains('zoomed'));
+traceBackdrop.onclick=()=>setTraceZoom(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&traceCard.classList.contains('zoomed'))setTraceZoom(false);});
 
 // examples
 const EX=[
