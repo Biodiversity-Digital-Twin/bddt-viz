@@ -489,6 +489,24 @@ async function loadLive(){
     renderLive(m);
   }catch(_){ /* crawler has not run, or is not published — no live rows */ }
 }
+
+// PACE OCI Kd(490), full mission. A baked filmstrip like Florence/Helene, but
+// not a storm scenario — it's a standalone climatology from data/pace-kd490/
+// (built by pace-kd490.py against OB.DAAC, the one PACE source, behind Earthdata
+// Login). Same baked-raster render path; grouped under Collections/PACE.
+const PACE_ROOT='data/pace-kd490';
+async function loadPace(){
+  try{
+    const r=await withTimeout(fetch(`${PACE_ROOT}/manifest.json`),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    DATA.push(...m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+      baked:{...L, homeFrame:L.home||0, root:PACE_ROOT}})));
+  }catch(_){ /* not built yet — no PACE row, nothing else depends on it */ }
+}
+
 // Freshness first, then the model's reading of it. The two are deliberately
 // separated: how old the data is, is a fact off the manifest; what it means is
 // generated, can be wrong, and is labelled as such.
@@ -1313,6 +1331,7 @@ const GROUPS=[
   [/FloodedFrac|flood_prediction|flood/i,       'Forecast','Flooding'],
   [/^C1276812838-GES_DISC-/,                    'Collections','MERRA-2'],
   [/^C3620139643-OB_CLOUD-/,                    'Collections','PACE'],
+  [/^pace_oci-/,                                'Collections','PACE'],
   [/POCLOUD-(analysed_sst|sst_anomaly)/,        'Collections','MUR'],
   [/^C3233942278-POCLOUD-/,                     'Collections','SWOT'],
   [/^chesroms_ECB_HR_avg-(salt|oxygen|temp)$/,  'Collections','CBEFS'],
@@ -1663,7 +1682,7 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-Promise.all([loadFlorence(),loadHelene(),loadLive()]).then(loadCatalog);
+Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace()]).then(loadCatalog);
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
