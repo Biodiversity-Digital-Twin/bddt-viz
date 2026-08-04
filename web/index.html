@@ -419,6 +419,54 @@ async function loadFlorence(){
   DATA.push(...rows);
 }
 
+// Hurricane Helene (2024) over the Chesapeake / Virginia Beach — a second event
+// scenario, same baked-filmstrip shape as Florence plus one new kind of row: the
+// animated NOAA GFS wind field (data/helene/wind/, rendered by WindOverlay).
+const HELENE_BBOX=[-77.6,36.8,-75.2,39.8];      // Chesapeake mouth + Virginia Beach + shelf
+const HELENE_PLANNED=[
+  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2024 NRT"],
+  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2024 NRT"],
+  ["ssha","what-now","Gridded L4 SSHA (Jason-3 + Sentinel-3A)"],
+  ["chlor_a","what-now","MODIS Aqua ocean color (NRT)"],
+  ["Kd_490","what-now","MODIS Aqua ocean color (NRT)"],
+  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
+  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
+  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+].map(([v,cat,src])=>({id:`2024_hurricane_helene-${v}`,v,cat,src,
+  t0:"2024-09-15",t1:"2024-10-15",bbox:HELENE_BBOX,pend:1}));
+
+const HELENE_ROOT='data/helene';
+async function loadHelene(){
+  let rows=HELENE_PLANNED;
+  try{
+    const r=await withTimeout(fetch(`${HELENE_ROOT}/manifest.json`),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    rows=m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+      baked:{...L, homeFrame:L.home||0, root:HELENE_ROOT}}));
+    // The animated wind row: not a baked PNG but a per-frame u/v grid JSON series
+    // (data/helene/wind/), advertised by helene-wind.py in manifest.wind.
+    const wm=m.wind;
+    if(wm){
+      const idx=await withTimeout(fetch(`${HELENE_ROOT}/${wm.root}/${wm.index}`),8000)
+        .then(x=>x.ok?x.json():null).catch(()=>null);
+      const frames=(idx&&idx.frames)?idx.frames.map(f=>f.file):[];
+      if(frames.length) rows.push({
+        id:wm.id, v:wm.var, cat:wm.cat, src:wm.src,
+        t0:wm.times[0], t1:wm.times[wm.times.length-1], bbox:wm.aoi,
+        wind:{label:wm.label, unit:wm.unit, cadence:wm.cadence, times:wm.times,
+              root:`${HELENE_ROOT}/${wm.root}`, frames, homeFrame:0}});
+    }
+    for(const u of (m.unbuilt||[]))
+      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
+                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
+  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
+  DATA.push(...rows);
+}
+
 // The keep-up store: the same baked-filmstrip shape as Florence, but a rolling
 // window that czdt-keepup-crawler.py extends instead of a closed event. Absent
 // until the crawler has run at least once, which is why nothing here is a
@@ -841,7 +889,245 @@ async function refreshBaked(r,force){
   src.updateImage({url: f<0 ? BLANK_PX : paintFrame(r,f)});
 }
 
+// ---------- Animated wind overlay ----------
+// Ported from ~/Downloads/JPL/WFDT/src/wind.js — a Leaflet L.Layer there, here a
+// pair of <canvas> elements pinned over the MapLibre canvas. The math is
+// unchanged; only the projection calls move from Leaflet
+// (containerPointToLatLng / latLngToContainerPoint) to MapLibre
+// (map.unproject / map.project). Two passes, Windy-style: a smooth speed raster
+// that only redraws when the view changes, and pale animated particles on top.
+const WIND_RAMP=[
+  [0,[40,48,120]],[2,[52,76,160]],[4,[60,120,190]],[6,[70,168,190]],
+  [8,[88,190,150]],[11,[130,205,95]],[14,[205,215,80]],[17,[230,165,70]],
+  [21,[222,95,70]],[26,[190,70,150]],[33,[235,220,240]],
+];
+const WIND_RAMP_MAX=WIND_RAMP[WIND_RAMP.length-1][0];
+function windRgb(s){
+  if(!(s>=0)) return [255,255,255];
+  let i=0; while(i<WIND_RAMP.length-2 && s>WIND_RAMP[i+1][0]) i++;
+  const [s0,c0]=WIND_RAMP[i], [s1,c1]=WIND_RAMP[i+1];
+  const t=Math.min(1,Math.max(0,(s-s0)/(s1-s0)));
+  return [Math.round(c0[0]+(c1[0]-c0[0])*t),Math.round(c0[1]+(c1[1]-c0[1])*t),
+          Math.round(c0[2]+(c1[2]-c0[2])*t)];
+}
+const windColor=s=>{const c=windRgb(s);return `rgb(${c[0]},${c[1]},${c[2]})`;};
+const WIND_LEGEND_CSS=`linear-gradient(90deg, ${WIND_RAMP.map(
+  r=>`${windColor(r[0])} ${(r[0]/WIND_RAMP_MAX)*100}%`).join(', ')})`;
+
+// Grid holder with bilinear sampling in geographic space (WindGrid in wind.js).
+class WindField{
+  constructor(json){
+    Object.assign(this,json);
+    this.absDLat=Math.abs(this.dlat); this.absDLon=Math.abs(this.dlon);
+    this.latMin=this.lat0+this.dlat*(this.ny-1);
+  }
+  sample(lat,lon){
+    if(lat>this.lat0+0.5 || lat<this.latMin-0.5) return null;
+    let lng=((lon-this.lon0)%360+360)%360;
+    const fx=lng/this.absDLon;
+    if(fx>this.nx-1+1e-6) return null;   // AOI-limited grid: no dateline wrap
+    const fy=Math.min((this.lat0-lat)/this.absDLat,this.ny-1.0001);
+    const j=Math.floor(fy), i=Math.floor(fx);
+    const ty=fy-j, tx=fx-i;
+    const nx=this.nx;
+    const i0=Math.min(i,nx-1), i1=Math.min(i+1,nx-1);
+    const r0=j*nx, r1=Math.min(j+1,this.ny-1)*nx;
+    const u=this.u, v=this.v;
+    const w00=(1-tx)*(1-ty), w10=tx*(1-ty), w01=(1-tx)*ty, w11=tx*ty;
+    return [
+      u[r0+i0]*w00+u[r0+i1]*w10+u[r1+i0]*w01+u[r1+i1]*w11,
+      v[r0+i0]*w00+v[r0+i1]*w10+v[r1+i0]*w01+v[r1+i1]*w11,
+    ];
+  }
+}
+
+const W_CELL=16, W_EPS=0.05, W_GAIN=3.0, W_CALM=0.5, W_MAX_AGE=140, W_TRAIL=0.965;
+const W_PARTICLE='rgba(255,255,255,0.75)', W_PARTICLE_WIDTH=1.1;
+
+class WindOverlay{
+  constructor(map,opts={}){
+    this._map=map; this._grid=null; this._particles=[]; this._raf=null;
+    this._field=null; this._paused=false; this._visible=opts.visible!==false;
+    this._opacity=opts.opacity??0.85;
+    const host=map.getCanvasContainer();
+    const mk=cls=>{ const c=document.createElement('canvas'); c.className=cls;
+      c.style.position='absolute'; c.style.top='0'; c.style.left='0';
+      c.style.pointerEvents='none'; host.appendChild(c); return c; };
+    this._raster=mk('wind-raster'); this._rctx=this._raster.getContext('2d');
+    this._canvas=mk('wind-canvas'); this._canvas.style.willChange='transform';
+    this._ctx=this._canvas.getContext('2d',{alpha:true,desynchronized:true});
+    this._buf=document.createElement('canvas'); this._bctx=this._buf.getContext('2d');
+    this._reset=this._reset.bind(this); this._hide=this._hide.bind(this);
+    map.on('moveend',this._reset); map.on('zoomend',this._reset); map.on('resize',this._reset);
+    map.on('movestart',this._hide); map.on('zoomstart',this._hide);
+    this.setVisible(this._visible); this.setOpacity(this._opacity);
+    this._reset(); this._start();
+  }
+  destroy(){
+    this._stop();
+    const m=this._map;
+    m.off('moveend',this._reset); m.off('zoomend',this._reset); m.off('resize',this._reset);
+    m.off('movestart',this._hide); m.off('zoomstart',this._hide);
+    this._canvas.remove(); this._raster.remove();
+  }
+  setData(json){ this._grid=json?new WindField(json):null; this._reset(); }
+  hasData(){ return !!this._grid; }
+  setVisible(on){
+    this._visible=on;
+    const d=on?'block':'none';
+    this._canvas.style.display=d; this._raster.style.display=d;
+    if(on){ this._reset(); if(!this._raf) this._start(); }
+  }
+  setOpacity(v){
+    this._opacity=v;
+    this._canvas.style.opacity=String(v);
+    this._raster.style.opacity=String(v*0.5);   // raster is the quiet backdrop
+  }
+  setPaused(p){ this._paused=p; if(!p && !this._raf && this._visible) this._start(); }
+  _hide(){ if(this._ctx) this._ctx.clearRect(0,0,this._canvas.width,this._canvas.height); }
+  _reset(){
+    const map=this._map; if(!map||!this._canvas||!this._visible) return;
+    const cv=map.getCanvas();
+    const w=cv.clientWidth, h=cv.clientHeight;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    this._w=w; this._h=h; this._dpr=dpr;
+    for(const c of [this._canvas,this._raster]){
+      c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+      c.style.width=w+'px'; c.style.height=h+'px';
+    }
+    this._ctx.setTransform(dpr,0,0,dpr,0,0); this._ctx.clearRect(0,0,w,h);
+    this._rctx.setTransform(dpr,0,0,dpr,0,0); this._rctx.clearRect(0,0,w,h);
+    this._buildField(); this._drawRaster(); this._seed();
+  }
+  _drawRaster(){
+    const f=this._field, rctx=this._rctx; if(!rctx) return;
+    rctx.clearRect(0,0,this._w,this._h); if(!f) return;
+    const {cols,rows,sp}=f;
+    this._buf.width=cols; this._buf.height=rows;
+    const img=this._bctx.createImageData(cols,rows), d=img.data;
+    for(let i=0;i<sp.length;i++){
+      const o=i*4, s=sp[i];
+      if(Number.isNaN(s)){ d[o+3]=0; continue; }
+      const c=windRgb(s); d[o]=c[0]; d[o+1]=c[1]; d[o+2]=c[2]; d[o+3]=255;
+    }
+    this._bctx.putImageData(img,0,0);
+    rctx.imageSmoothingEnabled=true; rctx.imageSmoothingQuality='high';
+    rctx.drawImage(this._buf,-W_CELL/2,-W_CELL/2,cols*W_CELL,rows*W_CELL);
+  }
+  _buildField(){
+    const map=this._map, grid=this._grid;
+    if(!map||!grid){ this._field=null; return; }
+    const cols=Math.ceil(this._w/W_CELL)+1, rows=Math.ceil(this._h/W_CELL)+1;
+    const vx=new Float32Array(cols*rows), vy=new Float32Array(cols*rows), sp=new Float32Array(cols*rows);
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      const k=r*cols+c, px=c*W_CELL, py=r*W_CELL;
+      let ll; try{ ll=map.unproject([px,py]); }catch(_){ sp[k]=NaN; continue; }
+      const lat=Math.max(-89.9,Math.min(89.9,ll.lat));
+      const wind=grid.sample(lat,ll.lng);
+      if(!wind){ sp[k]=NaN; continue; }
+      const pC=map.project([ll.lng,lat]);
+      const pN=map.project([ll.lng,lat+W_EPS]);
+      const pE=map.project([ll.lng+W_EPS,lat]);
+      let nxv=pN.x-pC.x, nyv=pN.y-pC.y, exv=pE.x-pC.x, eyv=pE.y-pC.y;
+      const nl=Math.hypot(nxv,nyv)||1, el=Math.hypot(exv,eyv)||1;
+      nxv/=nl; nyv/=nl; exv/=el; eyv/=el;
+      const [u,v]=wind;
+      vx[k]=(u*exv+v*nxv)*W_GAIN; vy[k]=(u*eyv+v*nyv)*W_GAIN;
+      sp[k]=Math.hypot(u,v);
+    }
+    this._field={cols,rows,vx,vy,sp};
+  }
+  _lookup(x,y,out){
+    const f=this._field; if(!f) return false;
+    const fx=x/W_CELL, fy=y/W_CELL, c=fx|0, r=fy|0;
+    if(c<0||r<0||c>=f.cols-1||r>=f.rows-1) return false;
+    const tx=fx-c, ty=fy-r;
+    const k00=r*f.cols+c, k10=k00+1, k01=k00+f.cols, k11=k01+1;
+    if(Number.isNaN(f.sp[k00])||Number.isNaN(f.sp[k10])||Number.isNaN(f.sp[k01])||Number.isNaN(f.sp[k11])) return false;
+    const w00=(1-tx)*(1-ty), w10=tx*(1-ty), w01=(1-tx)*ty, w11=tx*ty;
+    out.vx=f.vx[k00]*w00+f.vx[k10]*w10+f.vx[k01]*w01+f.vx[k11]*w11;
+    out.vy=f.vy[k00]*w00+f.vy[k10]*w10+f.vy[k01]*w01+f.vy[k11]*w11;
+    out.sp=f.sp[k00]*w00+f.sp[k10]*w10+f.sp[k01]*w01+f.sp[k11]*w11;
+    return true;
+  }
+  _seed(){
+    const area=this._w*this._h;
+    const n=Math.max(600,Math.min(6000,Math.round(area/620)));
+    const parts=this._particles=new Array(n);
+    for(let i=0;i<n;i++){ parts[i]={x:0,y:0,age:(Math.random()*W_MAX_AGE)|0,sp:0}; this._respawn(parts[i]); }
+  }
+  _respawn(p){ p.x=Math.random()*this._w; p.y=Math.random()*this._h; p.age=(Math.random()*W_MAX_AGE)|0; }
+  _start(){
+    if(this._raf) return;
+    let last=performance.now();
+    const probe={vx:0,vy:0,sp:0};
+    const tick=now=>{
+      this._raf=requestAnimationFrame(tick);
+      const dt=Math.min((now-last)/1000,0.1); last=now;
+      if(this._paused||!this._visible||!this._field||!this._particles.length) return;
+      const ctx=this._ctx, w=this._w, h=this._h;
+      ctx.globalCompositeOperation='destination-in';
+      ctx.fillStyle=`rgba(0,0,0,${W_TRAIL})`; ctx.fillRect(0,0,w,h);
+      ctx.globalCompositeOperation='source-over';
+      ctx.lineCap='round'; ctx.strokeStyle=W_PARTICLE; ctx.lineWidth=W_PARTICLE_WIDTH;
+      ctx.beginPath();
+      for(let i=0;i<this._particles.length;i++){
+        const p=this._particles[i];
+        if(++p.age>W_MAX_AGE||!this._lookup(p.x,p.y,probe)){ this._respawn(p); continue; }
+        const nx=p.x+probe.vx*dt, ny=p.y+probe.vy*dt;
+        if(nx<0||ny<0||nx>=w||ny>=h){ this._respawn(p); continue; }
+        if(probe.sp<W_CALM){ p.x=nx; p.y=ny; continue; }
+        ctx.moveTo(p.x,p.y); ctx.lineTo(nx,ny);
+        p.x=nx; p.y=ny; p.sp=probe.sp;
+      }
+      ctx.stroke();
+    };
+    this._raf=requestAnimationFrame(tick);
+  }
+  _stop(){ if(this._raf) cancelAnimationFrame(this._raf); this._raf=null; }
+}
+// A backgrounded tab should not burn a rAF loop; pause every live overlay on hide.
+document.addEventListener('visibilitychange',()=>{
+  for(const r of active.values()) if(r.windOverlay) r.windOverlay.setPaused(document.hidden);
+});
+
+// The wind row carries a frame list (daily, like the baked layers), so it follows
+// the same playhead. frameFor works on r.baked; wind keeps its own tiny twin.
+function windFrameFor(r){
+  const t=r.wind.times;
+  if(!tWin) return r.wind.homeFrame;
+  const day=fmtDay(tWin.a);
+  let f=-1; for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
+  if(f<0) return -1;
+  return (Date.parse(day)-Date.parse(t[f]))/DAY < 1 ? f : -1;
+}
+const windFrameCache=new Map();   // url -> Promise<grid json>
+function loadWindFrame(root,file){
+  const key=`${root}/${file}`;
+  if(windFrameCache.has(key)) return windFrameCache.get(key);
+  const p=withTimeout(fetch(key),8000).then(r=>{ if(!r.ok) throw 0; return r.json(); });
+  windFrameCache.set(key,p);
+  return p;
+}
+function buildWindSource(r){
+  r.windOverlay=new WindOverlay(map,{opacity:r.opacity,visible:r.visible});
+  refreshWind(r,true);
+}
+async function refreshWind(r,force){
+  if(!r.windOverlay) return;
+  const f=windFrameFor(r);
+  if(!force && f===r.frame) return;
+  r.frame=f;
+  if(f<0){ r.windOverlay.setData(null); return; }
+  try{
+    const grid=await loadWindFrame(r.wind.root,r.wind.frames[f]);
+    if(!active.has(r.d.id)||r.frame!==f) return;   // dropped or scrubbed on while loading
+    r.windOverlay.setData(grid);
+  }catch(_){ r.windOverlay.setData(null); }
+}
+
 function buildSource(r){
+  if(r.wind) return buildWindSource(r);
   if(r.baked) return buildBakedSource(r);
   // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
@@ -852,6 +1138,7 @@ function buildSource(r){
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
 }
 function rebuildSource(r){
+  if(r.wind) return refreshWind(r);     // swap the overlay's frame in place
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
@@ -865,23 +1152,25 @@ function addLayer(d,opts={}){
   if(!mapReady){ pending.push([d,opts]); return; }
   if(active.has(d.id)){ setVisible(d.id,true); if(opts.zoom!==false) zoomTo(d.id); renderTree(); return; }
   // A baked layer carries its own render spec in the manifest, so none of the
-  // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies.
-  const b=d.baked;
-  const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]:vizFor(d);
+  // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies. The
+  // wind layer is a third kind: a canvas overlay, not a MapLibre source at all.
+  const b=d.baked, wnd=d.wind;
+  const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]:(wnd?['wind',`0,${WIND_RAMP_MAX}`]:vizFor(d));
   const deg=b?b.grid.deg:gsdHint(d.id);
   const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
-           opacity:0.85, visible:true, deg, unit:b?b.unit:null, label:b?b.label:null,
+           opacity:0.85, visible:true, deg, unit:(b||wnd)?(b||wnd).unit:null, label:(b||wnd)?(b||wnd).label:null,
            maxzoom:zoomForGsd(deg),
            baked:b?{...b,png:null}:null, enc:b?b.enc:null, frame:null,
+           wind:wnd?{...wnd}:null, windOverlay:null,
            canvas:b?document.createElement('canvas'):null,
-           span:b?[Date.parse(b.times[0]),Date.parse(b.times[b.times.length-1])]:null};
+           span:(b||wnd)?[Date.parse((b||wnd).times[0]),Date.parse((b||wnd).times[(b||wnd).times.length-1])]:null};
   active.set(d.id,r); stack.push(d.id);
   const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends();
-  if(b) return;   // no collection to probe — the manifest already said everything
+  if(b||wnd) return;   // no collection to probe — the manifest already said everything
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
@@ -904,16 +1193,19 @@ function addLayer(d,opts={}){
 function setVisible(id,on){
   const r=active.get(id); if(!r) return;
   r.visible=on;
-  if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
+  if(r.windOverlay) r.windOverlay.setVisible(on);
+  else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
   syncFootprints(); renderLegends();
 }
 function setOpacity(id,v){
   const r=active.get(id); if(!r) return;
   r.opacity=v;
-  if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
+  if(r.windOverlay) r.windOverlay.setOpacity(v);
+  else if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
 }
 function dropLayer(id){
   const r=active.get(id); if(!r) return;
+  if(r.windOverlay){ r.windOverlay.destroy(); r.windOverlay=null; }
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
@@ -949,6 +1241,15 @@ function renderLegends(){
 }
 function legendHtml(r){
   const d=r.d, b=r.baked;
+  // Wind is its own ramp (m/s), not a CMAP_STOPS colormap — render it directly.
+  if(r.wind){
+    return `<div>
+      <div class="lg-t">${esc(r.wind.label||'10 m wind')} <span style="font-weight:500;color:var(--muted)">(m/s)</span></div>
+      <div class="lg-bar" style="background:${WIND_LEGEND_CSS}"></div>
+      <div class="lg-tk">${['0','11','22','33+'].map(t=>`<span>${t}</span>`).join('')}</div>
+      <div class="lg-f"><span>animated particles + speed</span><span>NOAA GFS</span></div>
+    </div>`;
+  }
   // A baked layer's label and unit come from its manifest, not from VMETA — VMETA
   // describes the TiTiler collections, whose analysed_sst is in Kelvin while ERDDAP
   // hands back °C. Taking VMETA's word for it would rescale 22..30 °C to −251..−243.
@@ -999,6 +1300,7 @@ const GROUPS=[
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
+  [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
   [/impacted_population/,                       'Assess','Impacted population'],
   [/-nowcast-(temp|salt)$/,                     'Nowcast','Ocean'],
   [/-nowcast-oxygen$/,                          'Nowcast','Oxygen'],
@@ -1027,6 +1329,7 @@ function catOf(id){
 }
 // ChesROMS ships surface/bottom variants of the same variable — keep the qualifier visible.
 function nameOf(d){
+  if(d.v==='wind10m') return '10 m wind (animated)';
   const m=/^chesroms_ECB_HR_avg-(.+)$/.exec(d.id);
   if(m){ const p=m[1].split('-'); return p.length>1?`${p[0]} ${p[p.length-1]}`:p[0]; }
   return d.v;
@@ -1360,7 +1663,7 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-Promise.all([loadFlorence(),loadLive()]).then(loadCatalog);
+Promise.all([loadFlorence(),loadHelene(),loadLive()]).then(loadCatalog);
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
