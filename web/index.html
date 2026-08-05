@@ -6,6 +6,9 @@
 <title>CZDT · Agentic Ingestion Console (Prototype)</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"/>
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
+     global PACE Kd(490) layer. Only loads if that manifest is present. -->
+<script src="https://unpkg.com/pmtiles@3.0.6/dist/pmtiles.js"></script>
 <style>
 :root{
   color-scheme: dark;
@@ -507,6 +510,28 @@ async function loadPace(){
   }catch(_){ /* not built yet — no PACE row, nothing else depends on it */ }
 }
 
+// Global PACE Kd(490) as PMTiles. Global coverage can't be a filmstrip PNG
+// (gigapixel) or loose XYZ tiles (half a million files), so each 8-day composite
+// ships as one PMTiles archive of pre-coloured WebP tiles that MapLibre reads by
+// range request through the pmtiles:// protocol. Built by pace-kd490-global.py;
+// served over any range-capable host (GitHub Pages included).
+const PACE_GLOBAL_ROOT='data/pace-kd490-global';
+async function loadPaceGlobal(){
+  try{
+    const r=await withTimeout(fetch(`${PACE_GLOBAL_ROOT}/manifest.json`),5000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    if(!m.frames||!m.frames.length) return;
+    DATA.push({
+      id:'pace_oci_global-Kd_490_8day', v:m.var, cat:m.cat,
+      src:'PACE OCI — Kd@490nm, 8-day, global',
+      t0:m.times[0], t1:m.times[m.times.length-1], bbox:[-180,-85.05,180,85.05],
+      pmt:{label:'PACE Kd490 — global', unit:m.unit, cmap:m.cmap,
+           enc:m.enc, cadence:m.cadence, zmax:m.zmax, times:m.times,
+           root:PACE_GLOBAL_ROOT, frames:m.frames.map(f=>f.file), homeFrame:m.times.length-1}});
+  }catch(_){ /* not built yet — no global row, nothing else depends on it */ }
+}
+
 // Freshness first, then the model's reading of it. The two are deliberately
 // separated: how old the data is, is a fact off the manifest; what it means is
 // generated, can be wrong, and is labelled as such.
@@ -693,6 +718,13 @@ let isGlobe=false, exag=6, savedView=null;
 let tDomain=null, tWin=null;
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
+  // Register the pmtiles:// protocol so MapLibre can read single-file tile
+  // archives by range request (the global PACE Kd490 layer). If the library
+  // failed to load (offline), that layer just won't build.
+  if(typeof pmtiles!=='undefined' && !window._pmtilesRegistered){
+    maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
+    window._pmtilesRegistered=true;
+  }
   const sources={}, baseLayers=[];
   for(const [k,,tiles,attr] of BASEMAPS){
     sources['bm_'+k]={type:'raster',tiles,tileSize:256,maxzoom:19,attribution:attr||''};
@@ -1144,8 +1176,43 @@ async function refreshWind(r,force){
   }catch(_){ r.windOverlay.setData(null); }
 }
 
+// ---------- Global PMTiles layer ----------
+// Global coverage can't be a filmstrip PNG (gigapixel) or loose XYZ tiles (half a
+// million files). It ships as one PMTiles archive per 8-day composite — a whole
+// pre-coloured WebMercator pyramid MapLibre reads through the pmtiles:// protocol
+// via HTTP range requests. Tiles are already turbo-coloured, so this rides the
+// plain raster path (no client-side LUT). Scrubbing swaps the archive URL, which
+// means a source teardown per frame — fine at 8-day cadence.
+function pmtFrameFor(r){
+  const t=r.pmt.times;
+  if(!tWin) return r.pmt.homeFrame;
+  const day=fmtDay(tWin.a);
+  let f=-1; for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
+  if(f<0) return -1;
+  return (Date.parse(day)-Date.parse(t[f]))/DAY < (r.pmt.cadence==='8-day'?8:1) ? f : -1;
+}
+function pmtUrl(r,f){ return `pmtiles://${r.pmt.root}/${r.pmt.frames[f]}`; }
+function addPmtLayer(r){
+  const f=r.frame;
+  if(f<0) return;                    // playhead outside coverage — nothing to draw
+  map.addSource(r.srcId,{type:'raster',url:pmtUrl(r,f),tileSize:256,maxzoom:r.pmt.zmax});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
+function buildPmtSource(r){ r.frame=pmtFrameFor(r); addPmtLayer(r); }
+function refreshPmt(r){
+  const f=pmtFrameFor(r);
+  if(f===r.frame && (f<0 || map.getLayer(r.lyrId))) return;
+  r.frame=f;
+  if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+  if(map.getSource(r.srcId)) map.removeSource(r.srcId);
+  addPmtLayer(r); restack();
+}
+
 function buildSource(r){
   if(r.wind) return buildWindSource(r);
+  if(r.pmt) return buildPmtSource(r);
   if(r.baked) return buildBakedSource(r);
   // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
@@ -1157,6 +1224,7 @@ function buildSource(r){
 }
 function rebuildSource(r){
   if(r.wind) return refreshWind(r);     // swap the overlay's frame in place
+  if(r.pmt) return refreshPmt(r);       // swap the pmtiles archive for this frame
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
@@ -1172,23 +1240,27 @@ function addLayer(d,opts={}){
   // A baked layer carries its own render spec in the manifest, so none of the
   // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies. The
   // wind layer is a third kind: a canvas overlay, not a MapLibre source at all.
-  const b=d.baked, wnd=d.wind;
-  const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]:(wnd?['wind',`0,${WIND_RAMP_MAX}`]:vizFor(d));
+  const b=d.baked, wnd=d.wind, pmt=d.pmt;
+  const meta=b||wnd||pmt;
+  const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]
+    :(wnd?['wind',`0,${WIND_RAMP_MAX}`]
+    :(pmt?[pmt.cmap,`${pmt.enc.vmin},${pmt.enc.vmax}`]:vizFor(d)));
   const deg=b?b.grid.deg:gsdHint(d.id);
   const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
-           opacity:0.85, visible:true, deg, unit:(b||wnd)?(b||wnd).unit:null, label:(b||wnd)?(b||wnd).label:null,
+           opacity:0.85, visible:true, deg, unit:meta?meta.unit:null, label:meta?meta.label:null,
            maxzoom:zoomForGsd(deg),
-           baked:b?{...b,png:null}:null, enc:b?b.enc:null, frame:null,
+           baked:b?{...b,png:null}:null, enc:b?b.enc:(pmt?pmt.enc:null), frame:null,
            wind:wnd?{...wnd}:null, windOverlay:null,
+           pmt:pmt?{...pmt}:null,
            canvas:b?document.createElement('canvas'):null,
-           span:(b||wnd)?[Date.parse((b||wnd).times[0]),Date.parse((b||wnd).times[(b||wnd).times.length-1])]:null};
+           span:meta?[Date.parse(meta.times[0]),Date.parse(meta.times[meta.times.length-1])]:null};
   active.set(d.id,r); stack.push(d.id);
   const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends();
-  if(b||wnd) return;   // no collection to probe — the manifest already said everything
+  if(meta) return;   // no collection to probe — the manifest already said everything
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
@@ -1331,6 +1403,7 @@ const GROUPS=[
   [/FloodedFrac|flood_prediction|flood/i,       'Forecast','Flooding'],
   [/^C1276812838-GES_DISC-/,                    'Collections','MERRA-2'],
   [/^C3620139643-OB_CLOUD-/,                    'Collections','PACE'],
+  [/^pace_oci_global-/,                         'Collections','PACE global'],
   [/^pace_oci-/,                                'Collections','PACE'],
   [/POCLOUD-(analysed_sst|sst_anomaly)/,        'Collections','MUR'],
   [/^C3233942278-POCLOUD-/,                     'Collections','SWOT'],
@@ -1682,7 +1755,7 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace()]).then(loadCatalog);
+Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),loadPaceGlobal()]).then(loadCatalog);
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
