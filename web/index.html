@@ -522,11 +522,13 @@ async function loadPaceGlobal(){
     if(!r.ok) throw 0;
     const m=await r.json();
     if(!m.frames||!m.frames.length) return;
+    const res=m.res_label||m.res||'';                 // e.g. "4 km"
+    const label=`PACE Kd490 — global${res?` (${res})`:''}`;
     DATA.push({
       id:'pace_oci_global-Kd_490_8day', v:m.var, cat:m.cat,
-      src:'PACE OCI — Kd@490nm, 8-day, global',
+      src:`PACE OCI — Kd@490nm, 8-day${res?`, ${res}`:''}, global`,
       t0:m.times[0], t1:m.times[m.times.length-1], bbox:[-180,-85.05,180,85.05],
-      pmt:{label:'PACE Kd490 — global', unit:m.unit, cmap:m.cmap,
+      pmt:{label, unit:m.unit, cmap:m.cmap,
            enc:m.enc, cadence:m.cadence, zmax:m.zmax, times:m.times,
            root:PACE_GLOBAL_ROOT, frames:m.frames.map(f=>f.file), homeFrame:m.times.length-1}});
   }catch(_){ /* not built yet — no global row, nothing else depends on it */ }
