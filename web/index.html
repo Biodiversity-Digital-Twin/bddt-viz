@@ -250,8 +250,24 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <!-- How it works lives in the repository but is excluded from the published
        site (see _config.yml), so there is no link here — it would 404 on Pages. -->
 
+  <!-- The MCP Inspector is the local backend view: the same six ingest tools this
+       console fakes client-side, served for real by czdt_mcp_server.py. It is a
+       localhost dev tool, so the link is hidden unless this page is itself being
+       served locally (the reveal script below) — on Pages it would never connect. -->
+  <a class="btn ghost" id="mcpLink" href="http://localhost:6274" target="_blank"
+     rel="noopener" hidden style="text-decoration:none"
+     title="MCP tool inspector for czdt_mcp_server.py — start it with:  mcp dev czdt_mcp_server.py">⚙ MCP tools</a>
   <button class="btn ghost" id="themeBtn">☾ Theme</button>
 </header>
+<script>
+  // Only surface the MCP Inspector link when this page is served from localhost;
+  // it points at a local process (port 6274) that does not exist on the published
+  // site, so showing it there would just be a link that can't connect.
+  if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+    var _mcp = document.getElementById('mcpLink');
+    if (_mcp) _mcp.hidden = false;
+  }
+</script>
 
 <div class="cols">
   <!-- LEFT: agent + pipeline -->
