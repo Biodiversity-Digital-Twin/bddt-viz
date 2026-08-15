@@ -279,9 +279,46 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
       <div class="row">
         <button class="btn" id="runBtn">▸ Run ingest agent</button>
         <button class="btn ghost" id="resetBtn">Reset</button>
+        <!-- The console fakes the plan→run loop client-side. LibreChat is where it
+             runs for real: a CZDT agent wired to the czdt-ingest MCP tools (see
+             librechat.yaml). This static page can't host LibreChat, so we link out
+             to a deployment instead of pretending — hidden unless one is configured,
+             so nothing dead ships to Pages (same discipline as the ⚙ MCP link). -->
+        <a class="btn ghost" id="lcLink" href="#" target="_blank" rel="noopener"
+           hidden style="text-decoration:none"
+           title="Open this request in LibreChat — a CZDT agent wired to the czdt-ingest MCP tools (see librechat.yaml). Configure the URL with window.CZDT_LIBRECHAT_URL or localStorage 'czdt.librechatUrl'.">⬈ Open in LibreChat</a>
         <span class="st-sub" id="planHint" style="color:var(--muted)"></span>
       </div>
     </div>
+    <script>
+      // Reveal + wire the "Open in LibreChat" link. Resolve the target in priority
+      // order:
+      //   window.CZDT_LIBRECHAT_URL          (set before this script)
+      //   localStorage 'czdt.librechatUrl'   (set once in the browser console)
+      //   http://localhost:3080              (LibreChat's default port — only when
+      //                                       this page is itself served locally)
+      // If none resolves, the link stays hidden (Pages gets no dead button). When
+      // the configured URL contains "{q}", the current request text is URL-encoded
+      // in its place — for LibreChat builds that accept a seeded prompt; otherwise
+      // the base URL opens as-is and the request is pasted into the chat.
+      (function(){
+        var isLocal = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+        var stored = null;
+        try { stored = localStorage.getItem('czdt.librechatUrl'); } catch(e){}
+        var base = window.CZDT_LIBRECHAT_URL || stored || (isLocal ? 'http://localhost:3080' : null);
+        var link = document.getElementById('lcLink');
+        if (!link || !base) return;                 // no host configured → stay hidden
+        function target(){
+          if (base.indexOf('{q}') === -1) return base;
+          var box = document.getElementById('req');
+          return base.replace('{q}', encodeURIComponent(box ? box.value : ''));
+        }
+        link.href = target();
+        var box = document.getElementById('req');
+        if (box) box.addEventListener('input', function(){ link.href = target(); });
+        link.hidden = false;
+      })();
+    </script>
 
     <div class="card" id="traceCard">
       <h2>2 · Agent reasoning trace
@@ -2072,6 +2109,53 @@ document.getElementById('themeBtn').onclick=()=>{
   const r=document.documentElement;
   r.setAttribute('data-theme', r.getAttribute('data-theme')==='dark'?'light':'dark');
 };
+
+// ---------- Deep-link bridge ----------
+// The reverse of the ⬈ Open in LibreChat button: it lets an agent hand a URL back
+// to this console so an ingested layer shows up on the map. A LibreChat agent
+// running the czdt-ingest MCP tools returns a link like
+//   index.html?layer=C2036880657-POCLOUD-analysed_sst
+// and clicking it opens the console with that collection already switched on.
+// Params (all optional, combinable):
+//   layer=<id>[,<id2>…]  turn these collections on (the agent→map bridge)
+//   q=<text>             seed the request box only
+//   run=<text>           seed the request box AND run the client-side agent sim
+// A layer id resolves against the known catalog (DATA/CAT) first, then the live
+// STAC catalog via discoverLive — so ids that exist only in pgSTAC still render.
+// A well-formed id the catalog can't confirm falls back to a best-effort layer
+// (varOf/catOf); the map still shows the footprint + metadata even off-network.
+async function openFromLink(){
+  const p=new URLSearchParams(location.search);
+  const seed=p.get('run')||p.get('q');
+  if(seed){ const el=document.getElementById('req'); if(el) el.value=seed; }
+
+  const ids=(p.get('layer')||p.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const resolved=[];
+  for(const id of ids){
+    let d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
+    if(!d){
+      const disco=await discoverLive(id);
+      if(disco&&disco.live){
+        d={id, v:varOf(id), cat:catOf(id), src:disco.title||'Live CZDT catalog',
+           t0:disco.t0, t1:disco.t1, bbox:disco.itemBbox||disco.bbox};
+      }else{
+        // unreachable/unknown — still show it, using whatever the id implies
+        d={id, v:varOf(id), cat:catOf(id), src:'Requested via deep link', t0:null, t1:null, bbox:null};
+      }
+    }
+    resolved.push(d);
+  }
+  // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
+  resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  if(resolved.length){
+    const last=resolved[resolved.length-1];
+    const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(last.id)}"]`);
+    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+
+  if(p.get('run')) runAgent();
+}
+openFromLink();
 </script>
 </body>
 </html>
