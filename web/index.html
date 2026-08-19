@@ -9,6 +9,14 @@
 <!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
      global PACE Kd(490) layer. Only loads if that manifest is present. -->
 <script src="https://unpkg.com/pmtiles@3.0.6/dist/pmtiles.js"></script>
+<!-- ?embed=1 — set the flag before styles/map build so the console renders
+     chrome-free at full iframe size from the first paint (used to embed this
+     console inside LibreChat as an HTML artifact). See the embed CSS below and
+     openFromLink() at the end of the module. -->
+<script>
+  try{ if(new URLSearchParams(location.search).get('embed')==='1')
+    document.documentElement.setAttribute('data-embed','1'); }catch(e){}
+</script>
 <style>
 :root{
   color-scheme: dark;
@@ -106,6 +114,26 @@ button{font-family:inherit;cursor:pointer}
 .credit b{color:var(--ink-2);font-weight:650}
 .credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .credit a:hover{color:var(--ink-2)}
+/* Embed mode (?embed=1): strip the console to just the map + its overlay controls,
+   sized to fill an iframe — this is how the console is embedded inside LibreChat as
+   an HTML artifact. The layer tree, time slider and basemap switcher are all children
+   of #map, so hiding the surrounding chrome keeps every interactive control. The
+   basemap attribution (.credit) must stay visible, so it floats over the map bottom
+   rather than being hidden. Toggled by data-embed on <html> (set in <head>). */
+html[data-embed],html[data-embed] body{height:100%}
+html[data-embed] body{overflow:hidden}
+html[data-embed] .wrap{max-width:none;padding:0;height:100dvh}
+html[data-embed] header.top{display:none}
+html[data-embed] .cols{grid-template-columns:1fr;gap:0;height:100dvh}
+html[data-embed] .cols>div:first-child{display:none}                    /* agent + pipeline chrome */
+html[data-embed] .cols>div:last-child{height:100dvh}
+html[data-embed] .cols>div:last-child .card:last-child{display:none}    /* "agent output artifacts" card */
+html[data-embed] .card{margin:0;padding:0;border:0;border-radius:0;background:none;height:100dvh}
+html[data-embed] .card>h2,html[data-embed] .legend,html[data-embed] #mapNote{display:none}
+html[data-embed] #map{height:100dvh;border:0;border-radius:0}
+html[data-embed] .credit{position:fixed;bottom:0;left:0;right:0;z-index:400;margin:0;padding:4px 11px;
+  max-height:32%;overflow:auto;border-top:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface-1) 82%,transparent);backdrop-filter:blur(3px)}
 /* floating overlay panels inside the map (MMGIS-style layer tree + legend stack) */
 .mpanel{position:absolute;z-index:500;background:color-mix(in srgb,var(--surface-1) 94%,transparent);
   backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:10px;
@@ -818,6 +846,19 @@ try{
     });
     map.on('idle',()=>setMapLoading(false));
     map.on('error',()=>setMapLoading(false));
+    // ?bridge=<url> (embed mode): POST each map click to the MCP host so an agent
+    // (LibreChat / ADK) can read what the user clicked back through a tool. This is
+    // the map→chat direction as shared state — the click lands in MCP instantly; the
+    // agent reads it on its next turn (LibreChat can't inject it into chat directly).
+    const bridge=new URLSearchParams(location.search).get('bridge');
+    if(bridge){
+      map.on('click',e=>{
+        const top=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).pop()||null; // topmost visible
+        fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({lon:+e.lngLat.lng.toFixed(5),lat:+e.lngLat.lat.toFixed(5),
+            layer:top,t:new Date().toISOString()})}).catch(()=>{});
+      });
+    }
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
   };
   map.on('styledata',initMap);
