@@ -78,6 +78,33 @@ Any A2A client (another ADK agent via `RemoteA2aAgent`, or any A2A-speaking stac
 then discover and call this agent. That is the Phase-3 "let agents coordinate over A2A"
 surface, over the same MCP tools MMGIS and the chat-first stacks share.
 
+### Agent-to-agent demo (the consumer side)
+
+`czdt-a2a-orchestrator.py` is a second ADK agent that **consumes** the ingest agent over
+A2A — the concrete "agents coordinate over A2A" loop. It owns no ingest logic; it holds
+the ingest agent as a `RemoteA2aAgent` (reached only by its agent card) and delegates any
+ingest/catalog/map request to it, then relays the answer.
+
+```
+czdt_orchestrator (local) ── sub_agent ── RemoteA2aAgent ──A2A──► czdt_ingest_agent (:8001)
+                                                                     └── MCP (:8765) ──► ingest DAG
+```
+
+```bash
+# terminal 1 — expose the ingest agent:
+python3 czdt-adk-agent.py --serve
+# terminal 2 — drive it through the orchestrator:
+python3 czdt-a2a-orchestrator.py --request "Plan an ingest of the latest MUR SST for Chesapeake Bay."
+python3 czdt-a2a-orchestrator.py          # interactive REPL
+```
+
+The orchestrator prints `→ A2A delegate: transfer_to_agent(czdt_ingest_agent)` and then
+the remote agent's reply. The **review gate holds across the boundary**: the remote agent
+still returns a `plan_hash` for review and refuses to write without the matching hash +
+`confirm=true` — because the gate lives with the MCP tools, not with either agent. Env:
+`CZDT_INGEST_A2A_CARD` (default `http://localhost:8001/.well-known/agent-card.json`) plus
+the same LiteLLM knobs.
+
 ## Config (env, all `CZDT_`-prefixed)
 
 | var | default | meaning |
