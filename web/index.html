@@ -860,6 +860,7 @@ try{
       });
     }
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
+    postMapState();   // report the restored layer set once the map is ready
   };
   map.on('styledata',initMap);
   map.on('load',initMap);
@@ -1329,6 +1330,21 @@ function rebuildSource(r){
 function restack(){ // walk bottom → top, each move parks the layer directly under the footprint
   for(const id of stack){ const r=active.get(id); if(r&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
 }
+// Embed bridge (?bridge=): report the current active-visible layer set to the MCP host
+// whenever it changes, so an agent can render/read WHAT IS ACTUALLY ON THE MAP rather than
+// the layer it remembers. Sibling of the /map-click click reporter; no-ops off embed mode.
+function postMapState(){
+  const bridge=new URLSearchParams(location.search).get('bridge');
+  if(!bridge) return;
+  const stateUrl=bridge.replace(/\/map-click$/,'/map-state');
+  // Report each visible layer WITH the colormap+rescale the console is actually using,
+  // so a server-side snapshot (render_map) matches what the user sees for any layer —
+  // no duplicated color table to drift. Order is bottom→top; `top` is the topmost.
+  const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible;})
+    .map(id=>{const r=active.get(id);return {id, cmap:r.cmap, rescale:r.resc};});
+  fetch(stateUrl,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString()})}).catch(()=>{});
+}
 function addLayer(d,opts={}){
   if(!map||!d) return;
   if(!mapReady){ pending.push([d,opts]); return; }
@@ -1355,7 +1371,7 @@ function addLayer(d,opts={}){
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
-  renderTree(); renderLegends();
+  renderTree(); renderLegends(); postMapState();
   if(meta) return;   // no collection to probe — the manifest already said everything
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
@@ -1381,7 +1397,7 @@ function setVisible(id,on){
   r.visible=on;
   if(r.windOverlay) r.windOverlay.setVisible(on);
   else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
-  syncFootprints(); renderLegends();
+  syncFootprints(); renderLegends(); postMapState();
 }
 function setOpacity(id,v){
   const r=active.get(id); if(!r) return;
@@ -1396,7 +1412,7 @@ function dropLayer(id){
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
   const i=stack.indexOf(id); if(i>=0) stack.splice(i,1);
-  syncFootprints(); renderTree(); renderLegends();
+  syncFootprints(); renderTree(); renderLegends(); postMapState();
 }
 function syncFootprints(){
   if(!map||!map.getSource('foot')) return;
