@@ -861,6 +861,17 @@ try{
     }
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
     postMapState();   // report the restored layer set once the map is ready
+    // MapLibre sizes its GL canvas to the container at init; inside a Sandpack artifact
+    // the pane can still be growing then, so the map renders small in a full-size
+    // container (tiles fill only the top-left). Re-assert the size: a few nudges right
+    // after load, plus a ResizeObserver so any later container change (pane expand,
+    // fullscreen, window resize) re-fits the canvas.
+    const fit=()=>{ try{ map.resize(); }catch(_){} };
+    [0,120,400,1000].forEach(ms=>setTimeout(fit,ms));
+    if(window.ResizeObserver){
+      const mapEl=document.getElementById('map');
+      if(mapEl){ let raf=0; new ResizeObserver(()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(fit); }).observe(mapEl); }
+    }
   };
   map.on('styledata',initMap);
   map.on('load',initMap);
