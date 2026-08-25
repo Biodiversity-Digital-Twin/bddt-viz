@@ -63,6 +63,24 @@ intent, DAG and `plan_hash`. To actually run, the agent must call `run_ingest` w
 same `plan_hash` **and** `confirm=true` — which it only does after you approve; even then
 the write path is dry-stubbed (production pgSTAC is read-only to this demo).
 
+### Visualize it — `adk web` (browser UI)
+
+The CLI/REPL are headless. For a **visual** demo, ADK ships a dev UI that shows the live
+event stream — every tool call with its arguments, the returned content (**including the
+`render_map` PNGs, rendered inline**), and the agent's reasoning. It's the terminal trace,
+in a browser, and it's the best way to show the perception loop to an audience.
+
+The UI discovers agents from a directory of packages; `adk_agents/czdt_ingest/` is a thin
+shim that re-exports the same `root_agent` (no duplicate agent logic).
+
+```bash
+adk web adk_agents            # then open http://localhost:8000/dev-ui/ and pick "czdt_ingest"
+```
+
+Ask it *"Show bottom dissolved oxygen for the Chesapeake and tell me what you see"* and the
+UI shows it call `open_map` → `render_map` (image appears) → `sample_point`, with the model
+describing the layer it can see. (MCP :8765 and LiteLLM :4000 must be up.)
+
 ### A2A
 
 `--serve` wraps the agent with ADK's `to_a2a()`, which auto-generates an
