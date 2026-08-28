@@ -9,6 +9,7 @@
 # google-adk brings the agent runtime + McpToolset; the [a2a] extra adds the A2A SDK
 # and the ASGI serving path used by --serve. litellm is the model bridge the LiteLlm
 # wrapper drives (OpenAI-compatible -> the LiteLLM proxy -> Bedrock).
-google-adk[a2a]>=1.0
+google-adk[a2a]>=1.0,<2      # pin to the 1.x API czdt-adk-agent.py targets:
+                             # 2.x moved McpToolset / LiteLlm / to_a2a imports.
 litellm>=1.40
 uvicorn>=0.30
