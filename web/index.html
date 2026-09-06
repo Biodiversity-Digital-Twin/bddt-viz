@@ -209,6 +209,26 @@ html[data-embed] .credit{position:fixed;bottom:0;left:0;right:0;z-index:400;marg
 .lg-bar{height:9px;border-radius:2px;border:1px solid var(--border)}
 .lg-tk{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .lg-f{display:flex;justify-content:space-between;gap:6px;font-size:9px;color:var(--muted);margin-top:3px}
+/* click-to-value popup — one row per visible layer at the clicked pixel */
+/* above the floating panels (500-520) — the legend otherwise sits over the values */
+.maplibregl-popup.pxpop{max-width:300px!important;z-index:700}
+.maplibregl-popup.pxpop .maplibregl-popup-content{padding:8px 22px 8px 10px;border-radius:8px;
+  border:1px solid var(--border);color:var(--ink);min-width:176px;
+  background:color-mix(in srgb,var(--surface-1) 95%,transparent);backdrop-filter:blur(8px);
+  box-shadow:0 6px 24px rgba(0,0,0,.30)}
+.maplibregl-popup.pxpop .maplibregl-popup-tip{display:none}
+.maplibregl-popup.pxpop .maplibregl-popup-close-button{color:var(--muted);font-size:15px;
+  line-height:1;padding:2px 5px;background:none;border:none}
+.px-h{font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:5px}
+.px-r{display:flex;align-items:center;gap:8px;padding:3px 0}
+.px-r+.px-r{border-top:1px solid var(--border)}
+.px-sw{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.px-n{font-size:10.5px;color:var(--ink-2);min-width:0;flex:1;line-height:1.3;overflow-wrap:anywhere}
+.px-v{font-size:11.5px;font-weight:650;color:var(--ink);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.px-v.dim{font-weight:500;color:var(--muted)}
+.px-u{font-size:9px;color:var(--muted);font-weight:500}
 /* time slider — pinned along the bottom edge of the map, as MMGIS does it */
 .timebar{position:absolute;left:0;right:0;bottom:0;z-index:520;display:flex;align-items:center;gap:14px;
   padding:7px 12px 8px;border-top:1px solid var(--border);
@@ -859,14 +879,18 @@ try{
     // the map→chat direction as shared state — the click lands in MCP instantly; the
     // agent reads it on its next turn (LibreChat can't inject it into chat directly).
     const bridge=new URLSearchParams(location.search).get('bridge');
-    if(bridge){
-      map.on('click',e=>{
+    map.on('click',e=>{
+      if(bridge){
         const top=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).pop()||null; // topmost visible
         fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({lon:+e.lngLat.lng.toFixed(5),lat:+e.lngLat.lat.toFixed(5),
             layer:top,t:new Date().toISOString()})}).catch(()=>{});
-      });
-    }
+      }
+      // ...and read the value out of every visible layer, right here on the map. The
+      // bridge POST above is the agent's copy of the same click; this one is the human's,
+      // and it does not need a chat round-trip.
+      showPixelValues(e.lngLat);
+    });
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
     postMapState();   // report the restored layer set once the map is ready
     // MapLibre sizes its GL canvas to the container at init; inside a Sandpack artifact
@@ -1460,6 +1484,21 @@ function renderLegends(){
   legendBox.hidden=false;
   legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
 }
+// Display name + unit for a layer, shared by the legend and the click-to-value popup.
+// A baked layer's label and unit come from its manifest, not from VMETA — VMETA describes
+// the TiTiler collections, whose analysed_sst is in Kelvin while ERDDAP hands back °C.
+// Taking VMETA's word for it would rescale 22..30 °C to −251..−243. `kShift` is the offset
+// to apply to a value that arrives in the rescale's units (K) to print it in `unit` (°C),
+// so the legend ticks and a sampled pixel agree.
+function labelUnitFor(r){
+  const d=r.d, b=r.baked;
+  if(r.wind) return {label:r.wind.label||'10 m wind', unit:'m/s', kShift:0};
+  const [vLabel,vUnit]=(b?[]:(VMETA[d.v]||[]));
+  const label=(b&&b.label)||vLabel||r.label||nameOf(d);
+  const unit=b?prettyUnit(b.unit):(vUnit!=null?vUnit:(r.unit||''));
+  if(!b&&/^k(elvin)?$/i.test(unit)) return {label, unit:'°C', kShift:-273.15};
+  return {label, unit, kShift:0};
+}
 function legendHtml(r){
   const d=r.d, b=r.baked;
   // Wind is its own ramp (m/s), not a CMAP_STOPS colormap — render it directly.
@@ -1471,15 +1510,10 @@ function legendHtml(r){
       <div class="lg-f"><span>animated particles + speed</span><span>NOAA GFS</span></div>
     </div>`;
   }
-  // A baked layer's label and unit come from its manifest, not from VMETA — VMETA
-  // describes the TiTiler collections, whose analysed_sst is in Kelvin while ERDDAP
-  // hands back °C. Taking VMETA's word for it would rescale 22..30 °C to −251..−243.
-  const [vLabel,vUnit]=(b?[]:(VMETA[d.v]||[]));
-  let label=(b&&b.label)||vLabel||r.label||nameOf(d);
-  let unit=b?prettyUnit(b.unit):(vUnit!=null?vUnit:(r.unit||''));
+  const {label,unit,kShift}=labelUnitFor(r);
   let [lo,hi]=r.resc.split(',').map(Number);
   // MUR SST (and other Kelvin fields) rescale in K — show °C on the bar
-  if(!b&&/^k(elvin)?$/i.test(unit)){ lo-=273.15; hi-=273.15; unit='°C'; }
+  lo+=kShift; hi+=kShift;
   const stops=CMAP_STOPS[r.cmap]||CMAP_STOPS.viridis;
   let bg;
   if(!b&&ZERO_ANCHORED.has(d.v)){
@@ -1512,6 +1546,148 @@ function legendHtml(r){
     <div class="lg-tk">${ticks.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
     <div class="lg-f"><span>${esc(r.cmap)}</span><span>${res?esc(res)+'/px':''}</span></div>
   </div>`;
+}
+
+// ---------- Click-to-value ----------
+// Clicking a pixel reads it out of EVERY visible layer, topmost first, in a popup on the
+// map. Reading one is per-layer-kind and there is no shared shortcut: a tiled layer asks
+// TiTiler's /point endpoint over the network, a baked filmstrip already has its bytes
+// decoded in this tab, wind carries its own u/v grid, and a PMTiles archive ships
+// pre-coloured — the number is gone before the browser ever sees it, so that one abstains
+// rather than inventing a value by inverting a colormap.
+
+// Enough digits to tell neighbouring pixels apart without printing float noise. The fields
+// here span 1e-4 (precip flux) to 4500 (population), so the precision has to follow the
+// magnitude; the legend's own fmt() can't be reused since it keys off the ramp's span.
+function fmtVal(v){
+  if(v==null||!isFinite(v)) return null;
+  const a=Math.abs(v);
+  if(a===0) return '0';
+  if(a<1e-3||a>=1e6) return v.toExponential(2);
+  return v.toFixed(a<1?4:a<10?2:a<1000?1:0).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+}
+// Some COGs carry a numeric fill instead of a nodata mask (ChesROMS keeps netCDF's 1e37
+// over land). The tiles mask it by value; a point query returns it raw, so catch it here
+// too or the popup reports 9.9e36 mmol m⁻³ for every click over Delaware.
+const isFill=v=>v==null||!isFinite(v)||Math.abs(v)>1e30;
+
+const pointCache=new Map();   // point URL -> Promise<value|null>
+function titilerPoint(r,lon,lat,signal){
+  // Scope to ONE time slice. Unscoped, TiTiler mosaics the point across every date in the
+  // collection — seconds today, worse as the archive grows. The slider's window is the
+  // honest scope while it is set; at full range the map draws the newest slice, so match it.
+  let dt=datetimeParam().replace(/^&datetime=/,'');
+  if(!dt){
+    const sp=spanFor(r);
+    if(sp) dt=encodeURIComponent(isoZ(sp[1])+'/'+isoZ(sp[1],true));
+  }
+  const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}`
+    +`?assets=asset`+(dt?`&datetime=${dt}`:'');
+  if(pointCache.has(url)) return pointCache.get(url);
+  const p=(async()=>{
+    // Two allowances for the fact that this shares an origin with the tiles. `priority`
+    // jumps the browser's per-host queue, which raster tiles otherwise own — measured 16
+    // tile requests still in flight when a click lands, and Chromium only opens 6
+    // connections per host, so an unprioritised point query waited ~12 s behind them. The
+    // long timeout is the backstop for when it queues anyway: a value that arrives late
+    // still beats a row that gave up two seconds before the answer.
+    const res=await withTimeout(fetch(url,{mode:'cors',priority:'high',signal}),25000);
+    if(!res.ok) throw new Error(res.status===204?'no data':`HTTP ${res.status}`);
+    const data=await res.json();
+    // pgSTAC mosaic answers [[item_id,[value,…],[band,…]], …] newest-first; plain TiTiler
+    // answers {values:[value,…]}. Lift the first band of the first slice either way.
+    const vals=(data&&data.values!=null)?data.values:data;
+    if(!Array.isArray(vals)||!vals.length) return null;
+    const v0=vals[0];
+    if(Array.isArray(v0)) return Array.isArray(v0[1])?v0[1][0]:(typeof v0[1]==='number'?v0[1]:null);
+    return typeof v0==='number'?v0:null;
+  })();
+  pointCache.set(url,p);
+  p.catch(()=>pointCache.delete(url));   // don't cache a transient failure
+  return p;
+}
+// The filmstrip is 8-bit: alpha 0 = no retrieval (cloud, land, no overpass), and the byte
+// is the value's position on the manifest's ramp, linear or log. A byte of 0 or 255 means
+// the true value was clipped there, so report it as a bound rather than as the endpoint.
+async function bakedPoint(r,lon,lat){
+  const b=r.baked, f=r.frame;
+  if(f==null||f<0) return {note:'no frame at this date'};
+  if(!b.png){
+    try{ b.png=await loadBakedPng(b.root||FLORENCE_ROOT,b.file); }
+    catch(_){ return {note:'image unavailable'}; }
+  }
+  const {w:W,h:H,bbox}=b.grid;
+  const ix=Math.floor((lon-bbox[0])/(bbox[2]-bbox[0])*W);
+  const iy=Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*H);
+  if(ix<0||iy<0||ix>=W||iy>=H) return {note:'outside footprint'};
+  const k=((f*H+iy)*W+ix)*4;
+  if(!b.png.px[k+3]) return {note:'no retrieval'};
+  const e=b.enc; if(!e) return {note:'no encoding'};
+  const t=b.png.px[k]/255;
+  const value=e.scale==='log'
+    ? Math.exp(Math.log(e.vmin)+(Math.log(e.vmax)-Math.log(e.vmin))*t)
+    : e.vmin+(e.vmax-e.vmin)*t;
+  return {value, bound:t===0?'≤':t===1?'≥':''};
+}
+// One layer's reading at a point: {value?, bound?, note?}. `note` is why there is no
+// number — never a stand-in for one.
+async function samplePoint(r,lon,lat,signal){
+  if(r.wind){
+    const g=r.windOverlay&&r.windOverlay._grid;
+    if(!g) return {note:'no frame at this date'};
+    const uv=g.sample(lat,lon);
+    return uv?{value:Math.hypot(uv[0],uv[1])}:{note:'outside grid'};
+  }
+  if(r.baked) return bakedPoint(r,lon,lat);
+  if(r.pmt) return {note:'pre-coloured tiles'};
+  try{
+    const v=await titilerPoint(r,lon,lat,signal);
+    return isFill(v)?{note:'no data'}:{value:v};
+  }catch(err){
+    if(err.name==='AbortError') return {note:''};   // superseded; its row is gone anyway
+    return {note:err.message==='timeout'?'timed out':String(err.message||err)};
+  }
+}
+
+let pxPopup=null, pxSeq=0, pxAbort=null;
+function showPixelValues(lngLat){
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
+  if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
+  const lon=+lngLat.lng.toFixed(5), lat=+lngLat.lat.toFixed(5);
+  const seq=++pxSeq;   // a second click while the first is in flight wins
+  // ...and gets the connections, too. Dropping the old queries rather than just ignoring
+  // their answers is what makes a second click fast while tiles hold the per-host pool.
+  if(pxAbort) pxAbort.abort();
+  pxAbort=new AbortController();
+  const signal=pxAbort.signal;
+  const rows=vis.map(id=>{
+    const r=active.get(id), {label}=labelUnitFor(r);
+    return `<div class="px-r">
+      <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
+      <span class="px-n">${esc(label)}</span>
+      <span class="px-v dim" data-px="${esc(id)}">…</span>
+    </div>`;
+  }).join('');
+  const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
+  if(!pxPopup){
+    pxPopup=new maplibregl.Popup({className:'pxpop',closeButton:true,closeOnClick:false,
+      offset:10,maxWidth:'300px'});
+  }
+  pxPopup.setLngLat([lon,lat]).setHTML(html).addTo(map);
+  const el=pxPopup.getElement();
+  for(const id of vis){
+    const r=active.get(id), {unit,kShift}=labelUnitFor(r);
+    samplePoint(r,lon,lat,signal).then(({value,bound,note})=>{
+      // The popup may have been re-clicked, closed, or the layer switched off meanwhile.
+      if(seq!==pxSeq||!el.isConnected) return;
+      const cell=el.querySelector(`[data-px="${CSS.escape(id)}"]`); if(!cell) return;
+      const txt=value==null?null:fmtVal(value+kShift);
+      cell.classList.toggle('dim',txt==null);
+      cell.innerHTML=txt==null
+        ? esc(note||'no data')
+        : `${esc((bound||'')+txt)}${unit?` <span class="px-u">${esc(unit)}</span>`:''}`;
+    });
+  }
 }
 
 // ---------- Catalog / layer tree ----------
@@ -1886,7 +2062,8 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),loadPaceGlobal()]).then(loadCatalog);
+const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),loadPaceGlobal()])
+  .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
 
@@ -2231,7 +2408,12 @@ async function openFromLink(){
 
   if(p.get('run')) runAgent();
 }
-openFromLink();
+// Wait for the catalog. Firing this immediately races the baked manifests: a deep-linked
+// event layer whose manifest had not landed yet fell through to the "unknown id" branch
+// above, which builds a `d` with no `baked` — so a Florence filmstrip was rendered down
+// the TiTiler path, asked iss.czdt for a collection that does not exist, and drew nothing.
+// Which layers lost the race depended on how many awaits ran before them.
+catalogReady.then(openFromLink);
 </script>
 </body>
 </html>
