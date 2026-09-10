@@ -611,6 +611,58 @@ async function loadPace(){
   }catch(_){ /* not built yet — no PACE row, nothing else depends on it */ }
 }
 
+// MERRA-2 + IMERG daily precipitation over an event window (precip-merra2-imerg.py):
+// the reanalysis field that forces the plan's LIS run and the satellite observation of
+// the same quantity, both baked to mm/day on one ramp. Unlike the event backfills this
+// root holds one subdirectory per built event, listed in index.json — so building a
+// second event adds rows here instead of replacing them.
+const PRECIP_ROOT='data/precip';
+async function loadPrecip(){
+  try{
+    const ix=await withTimeout(fetch(`${PRECIP_ROOT}/index.json`),8000);
+    if(!ix.ok) throw 0;
+    for(const ev of ((await ix.json()).events||[])){
+      const root=`${PRECIP_ROOT}/${ev}`;
+      const r=await withTimeout(fetch(`${root}/manifest.json`),8000);
+      if(!r.ok) continue;                       // listed but half-written — skip it
+      const m=await r.json();
+      DATA.push(...m.layers.map(L=>({
+        id:L.id, v:L.var, cat:L.cat, src:L.src,
+        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+        baked:{...L, homeFrame:L.home||0, root}})));
+    }
+  }catch(_){ /* not built yet — no precip rows, nothing else depends on them */ }
+}
+
+// Ephemeral layers: data the MCP server fetched ON DEMAND (ingest_ephemeral) and is
+// holding in memory. Same baked-raster path as everything above — the server's three
+// /ephemeral routes deliberately mirror the static store's shape (index.json ->
+// manifest.json -> filmstrip PNG) so this loader is the only new code the console needs.
+//
+// The base comes from ?eph= (open_map puts it there), never a default: the console is
+// often served from GitHub Pages, where nothing is listening on localhost, and probing
+// for it on every load would just cost a failed fetch. Absolute http/https only.
+//
+// These rows are gone on the next reload once the layer expires or the server restarts.
+async function loadEphemeral(){
+  const base=(new URLSearchParams(location.search).get('eph')||'').trim().replace(/\/+$/,'');
+  if(!/^https?:\/\//i.test(base)) return;
+  try{
+    const ix=await withTimeout(fetch(`${base}/index.json`),8000);
+    if(!ix.ok) throw 0;
+    for(const L0 of ((await ix.json()).layers||[])){
+      const root=L0.root||`${base}/${L0.id}`;
+      const r=await withTimeout(fetch(`${root}/manifest.json`),8000);
+      if(!r.ok) continue;                       // expired between the two fetches
+      const m=await r.json();
+      DATA.push(...(m.layers||[]).map(L=>({
+        id:L.id, v:L.var, cat:L.cat, src:L.src, eph:1, expires:m.expires,
+        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+        baked:{...L, homeFrame:L.home||0, root}})));
+    }
+  }catch(_){ /* no server, or nothing ingested — no rows, nothing depends on them */ }
+}
+
 // Global PACE Kd(490) as PMTiles. Global coverage can't be a filmstrip PNG
 // (gigapixel) or loose XYZ tiles (half a million files), so each 8-day composite
 // ships as one PMTiles archive of pre-coloured WebP tiles that MapLibre reads by
@@ -994,6 +1046,12 @@ function loadBakedPng(root,file){
   if(bakedPng.has(key)) return bakedPng.get(key);
   const p=(async()=>{
     const img=new Image();
+    // Ephemeral layers are served from the MCP server, a different origin. Reading a
+    // cross-origin image back out of a canvas taints it and getImageData throws
+    // SecurityError — so ask for it with CORS. Needs the server to send
+    // Access-Control-Allow-Origin too; either half alone gives a silently blank layer.
+    // Gated on an absolute URL so every same-origin store here is unaffected.
+    if(/^https?:\/\//i.test(key)) img.crossOrigin='anonymous';
     img.src=key;
     await img.decode();
     const c=document.createElement('canvas');
@@ -1071,8 +1129,10 @@ async function refreshBaked(r,force){
   if(!force && f===r.frame) return;
   r.frame=f;
   if(!r.baked.png){
+    // A missing PNG, an expired ephemeral layer, or a CORS/taint failure all land
+    // here; warn rather than swallow, or the layer just goes blank with no clue why.
     try{ r.baked.png=await loadBakedPng(r.baked.root||FLORENCE_ROOT,r.baked.file); }
-    catch(_){ return; }                       // manifest present but PNG missing
+    catch(err){ console.warn('baked PNG failed',r.baked.root,r.baked.file,err); return; }
     if(!active.has(r.d.id)) return;           // dropped while decoding
   }
   const src=map.getSource(r.srcId); if(!src) return;
@@ -1390,6 +1450,13 @@ function postMapState(){
 }
 function addLayer(d,opts={}){
   if(!map||!d) return;
+  // A `pend` row is one we know of but cannot draw: a planned event layer, or an
+  // ephemeral id whose in-memory layer has expired. There is no source for it
+  // anywhere, so building one asks TiTiler for a collection that has never existed
+  // and leaves an empty phantom on the map. The tree row (greyed, with the reason) is
+  // the whole of the UI for these. The tree's own checkbox is already inert; this
+  // guard covers the other caller, openFromLink with a deep-linked id.
+  if(d.pend){ renderTree(); return; }
   if(!mapReady){ pending.push([d,opts]); return; }
   if(active.has(d.id)){ setVisible(d.id,true); if(opts.zoom!==false) zoomTo(d.id); renderTree(); return; }
   // A baked layer carries its own render spec in the manifest, so none of the
@@ -1693,7 +1760,10 @@ function showPixelValues(lngLat){
 // ---------- Catalog / layer tree ----------
 // Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
 const GROUPS=[
-  // first: the keep-up ids carry variable names that later patterns also match
+  // first, ahead of even the keep-up rows: an ephemeral id ends in the variable name
+  // it was ingested for, so /SoilMoist|TotalPrecip/ below would otherwise swallow it
+  [/^eph_/,                                     'Nowcast','Ephemeral (in memory)'],
+  // then: the keep-up ids carry variable names that later patterns also match
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
@@ -1768,7 +1838,7 @@ function rowHtml(d){
       <input type="checkbox" disabled>
       <div class="lbl">
         <div class="ln">${esc(nameOf(d))}</div>
-        <div class="lm">${esc(d.src)} · <span class="pend-tag">PLANNED</span></div>
+        <div class="lm">${esc(d.src)} · <span class="pend-tag">${esc(d.tag||'PLANNED')}</span></div>
       </div>
     </div>
   </div>`;
@@ -2062,7 +2132,8 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
-const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),loadPaceGlobal()])
+const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),
+                                loadPaceGlobal(),loadPrecip(),loadEphemeral()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
 window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
@@ -2386,6 +2457,25 @@ async function openFromLink(){
   const resolved=[];
   for(const id of ids){
     let d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
+    // An ephemeral id that loadEphemeral did not produce is an expired (or restarted-
+    // away) in-memory layer. It must not fall through to the probes below: nothing in
+    // pgSTAC has ever heard of it, so it would be rendered down the TiTiler path as a
+    // phantom layer. `pend` is the existing "known of, not built" state — greyed in the
+    // tree, never sourced. The id is a hash of the request, so re-running the same
+    // ingest_ephemeral brings this very URL back to life.
+    if(!d && /^eph_/.test(id)){
+      d={id, v:varOf(id), cat:catOf(id), pend:1, tag:'EXPIRED',
+         src:'Ephemeral layer (in memory)',
+         why:'expired, or the MCP server restarted — ask the assistant to re-ingest it. '
+            +'The id is a hash of the request, so the same ask restores this same link.',
+         t0:null, t1:null, bbox:null};
+      // into CAT as well, or the tree has no row at all for it: renderTree draws from
+      // CAT, which loadCatalog has already built by the time a deep link is resolved.
+      // A link to a lapsed layer that shows nothing anywhere reads as a broken page
+      // rather than an expired one.
+      DATA.push(d);
+      if(!CAT.some(x=>x.id===id)) CAT.push(d);
+    }
     if(!d){
       const disco=await discoverLive(id);
       if(disco&&disco.live){
