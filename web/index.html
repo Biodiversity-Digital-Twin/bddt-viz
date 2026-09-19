@@ -99,6 +99,9 @@ button{font-family:inherit;cursor:pointer}
   background:color-mix(in srgb,var(--surface-1) 92%,transparent);backdrop-filter:blur(4px);
   border:1px solid var(--border);border-radius:20px;padding:5px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .map-loading[hidden]{display:none}
+/* Why an on-demand layer named in the URL is not on the map. Sits below #p3dMsg so the
+   two never overlap when a 3D message is also up. */
+#ephMsg{top:82px;max-width:86%;text-align:center}
 /* map */
 #map{position:relative;height:clamp(520px,72vh,900px);border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
 .maplibregl-map{background:#0a0a0a;font-family:inherit}
@@ -388,6 +391,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
       <h2>4 · MMGIS map preview <span style="text-transform:none;color:var(--muted)">— toggle any number of layers</span></h2>
       <div id="map">
         <div class="map-loading" id="mapLoading" hidden><span class="spin"></span> loading tiles…</div>
+        <div class="map-loading" id="ephMsg" hidden></div>
 
         <div class="mpanel" id="layerPanel">
           <div class="mp-head" data-toggle="layerPanel"><span class="caret">▾</span>Layers<span class="cnt" id="catCount"></span></div>
@@ -644,23 +648,65 @@ async function loadPrecip(){
 // for it on every load would just cost a failed fetch. Absolute http/https only.
 //
 // These rows are gone on the next reload once the layer expires or the server restarts.
+//
+// Callable more than once, and deliberately so: the store is live, so what it holds can
+// change under a page that is already open (a layer ingested after load, or one that
+// idled out). Rows are UPSERTED by id rather than pushed — a blind push duplicated every
+// row on the second call, and `loadCatalog`'s id-keyed merge keeps whichever DATA row it
+// meets first, so a duplicate is not harmless. Returns the set of ids now live, which is
+// what ephSettle and the poller below compare against.
+const EPH_BASE=(new URLSearchParams(location.search).get('eph')||'').trim().replace(/\/+$/,'');
+const ephBaseOk=()=>/^https?:\/\//i.test(EPH_BASE);
+function upsertRow(arr,row){
+  const i=arr.findIndex(x=>x.id===row.id);
+  if(i<0) arr.push(row); else arr[i]=row;
+}
 async function loadEphemeral(){
-  const base=(new URLSearchParams(location.search).get('eph')||'').trim().replace(/\/+$/,'');
-  if(!/^https?:\/\//i.test(base)) return;
+  const live=new Set();
+  if(!ephBaseOk()) return live;
   try{
-    const ix=await withTimeout(fetch(`${base}/index.json`),8000);
+    const ix=await withTimeout(fetch(`${EPH_BASE}/index.json`,{cache:'no-store'}),8000);
     if(!ix.ok) throw 0;
     for(const L0 of ((await ix.json()).layers||[])){
-      const root=L0.root||`${base}/${L0.id}`;
-      const r=await withTimeout(fetch(`${root}/manifest.json`),8000);
+      const root=L0.root||`${EPH_BASE}/${L0.id}`;
+      const r=await withTimeout(fetch(`${root}/manifest.json`,{cache:'no-store'}),8000);
       if(!r.ok) continue;                       // expired between the two fetches
       const m=await r.json();
-      DATA.push(...(m.layers||[]).map(L=>({
-        id:L.id, v:L.var, cat:L.cat, src:L.src, eph:1, expires:m.expires,
-        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-        baked:{...L, homeFrame:L.home||0, root}})));
+      for(const L of (m.layers||[])){
+        const row={id:L.id, v:L.var, cat:L.cat, src:L.src, eph:1, expires:m.expires,
+                   t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+                   baked:{...L, homeFrame:L.home||0, root}};
+        upsertRow(DATA,row);
+        // CAT only exists after loadCatalog has run; before that, leaving it alone is
+        // right — loadCatalog will pick the row up out of DATA.
+        if(CAT.length) upsertRow(CAT,row);
+        live.add(L.id);
+      }
     }
-  }catch(_){ /* no server, or nothing ingested — no rows, nothing depends on them */ }
+  }catch(_){ /* no server, unreachable, or nothing ingested — caller sees an empty set */ }
+  return live;
+}
+
+// Re-poll the store for specific ids before concluding they are gone. Two ordinary races
+// produce a miss that fixes itself in seconds: the console can be opened while the layer
+// is still baking, and an ingest can land moments after the page loaded. Without this the
+// console declared them expired on the first look and never checked again.
+//
+// ~12 s of patience, not the 6 s this first had: a cold 3-day IMERG ingest measured 6.4 s
+// end to end (CMR search + OPeNDAP subsetting per day), so a 6 s window lost the very
+// race it existed to cover. Anything slower than this is caught by the poller at the
+// bottom of the file, which also retracts the toast — so this bound only decides how
+// long the map stays quiet before it admits the layer is missing.
+async function ephSettle(ids,tries=5,gap=3000){
+  const want=ids.filter(id=>/^eph_/.test(id));
+  if(!want.length||!ephBaseOk()) return new Set();
+  let live=new Set();
+  for(let i=0;i<tries;i++){
+    live=await loadEphemeral();
+    if(want.every(id=>live.has(id))) break;
+    if(i<tries-1) await sleep(gap);
+  }
+  return live;
 }
 
 // Global PACE Kd(490) as PMTiles. Global coverage can't be a filmstrip PNG
@@ -1062,6 +1108,13 @@ function loadBakedPng(root,file){
     return {px:g.getImageData(0,0,c.width,c.height).data};
   })();
   bakedPng.set(key,p);
+  // Never cache a failure. This memoises the PROMISE, so a fetch that failed once — an
+  // ephemeral store that was briefly unreachable, a layer still baking, a cert the
+  // browser refused — used to be remembered as a rejected promise for the life of the
+  // page, and every later attempt at that exact URL replayed the old rejection instead
+  // of retrying. Evicting on rejection is what lets a re-ingested layer draw without a
+  // reload. Callers still handle `p` themselves; this only prunes the cache.
+  p.catch(()=>{ if(bakedPng.get(key)===p) bakedPng.delete(key); });
   return p;
 }
 // 256-entry RGB ramp from the same CMAP_STOPS the legends draw
@@ -2454,28 +2507,24 @@ async function openFromLink(){
   if(seed){ const el=document.getElementById('req'); if(el) el.value=seed; }
 
   const ids=(p.get('layer')||p.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const resolved=[];
+  const resolved=[], missingEph=[];
+  // An ephemeral id the first pass did not resolve is worth a second look before it is
+  // written off: the console is routinely opened while the layer is still baking, or an
+  // ingest lands a moment after this page loaded. ephSettle re-reads the store a few
+  // times over ~6 s and upserts whatever it finds into DATA/CAT.
+  if(ids.some(id=>/^eph_/.test(id)&&!CAT.some(x=>x.id===id&&!x.pend)))
+    await ephSettle(ids);
   for(const id of ids){
     let d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
-    // An ephemeral id that loadEphemeral did not produce is an expired (or restarted-
-    // away) in-memory layer. It must not fall through to the probes below: nothing in
-    // pgSTAC has ever heard of it, so it would be rendered down the TiTiler path as a
-    // phantom layer. `pend` is the existing "known of, not built" state — greyed in the
-    // tree, never sourced. The id is a hash of the request, so re-running the same
-    // ingest_ephemeral brings this very URL back to life.
-    if(!d && /^eph_/.test(id)){
-      d={id, v:varOf(id), cat:catOf(id), pend:1, tag:'EXPIRED',
-         src:'Ephemeral layer (in memory)',
-         why:'expired, or the MCP server restarted — ask the assistant to re-ingest it. '
-            +'The id is a hash of the request, so the same ask restores this same link.',
-         t0:null, t1:null, bbox:null};
-      // into CAT as well, or the tree has no row at all for it: renderTree draws from
-      // CAT, which loadCatalog has already built by the time a deep link is resolved.
-      // A link to a lapsed layer that shows nothing anywhere reads as a broken page
-      // rather than an expired one.
-      DATA.push(d);
-      if(!CAT.some(x=>x.id===id)) CAT.push(d);
-    }
+    // Still nothing: the layer really is gone from the server's memory (TTL, LRU
+    // eviction or a restart), or the store is unreachable. Do NOT invent a row. This
+    // used to mint a greyed `pend` placeholder tagged EXPIRED, which was worse than
+    // showing nothing: addLayer hard no-ops on `pend`, and loadCatalog's id-keyed merge
+    // keeps the first DATA row it meets — so the placeholder permanently shadowed the
+    // real layer, and a later re-ingest of the SAME id could never displace it. The
+    // dead row outlived the condition it described. A transient toast says the same
+    // thing without poisoning the registry.
+    if(!d && /^eph_/.test(id)){ missingEph.push(id); ephWanted.add(id); continue; }
     if(!d){
       const disco=await discoverLive(id);
       if(disco&&disco.live){
@@ -2488,6 +2537,10 @@ async function openFromLink(){
     }
     resolved.push(d);
   }
+  // ephSettle may have added rows to CAT, so redraw before anything reads the tree.
+  // Same trio loadCatalog ends with — initTime included, because the timebar domain is
+  // recomputed from CAT and a new layer can widen it.
+  renderTabs(); initTime(); renderTree();
   // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
   resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
   if(resolved.length){
@@ -2495,15 +2548,69 @@ async function openFromLink(){
     const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(last.id)}"]`);
     if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
   }
+  if(missingEph.length) ephGoneToast(missingEph);
 
   if(p.get('run')) runAgent();
 }
+
+// Said once, briefly, instead of leaving a dead row on the map. Distinguishes the two
+// causes, because they need different fixes and the old EXPIRED row conflated them: a
+// store that answers but has forgotten the layer (re-ask the assistant) versus one the
+// browser cannot reach at all (mixed content, or an untrusted cert on the MCP host —
+// both hard-block a subresource with no interstitial, so the fetch just fails).
+// Ids this page was asked to show but the store did not have. The poller watches these so
+// a layer that lands late still gets drawn, and the toast is retracted rather than left
+// contradicting the map.
+const ephWanted=new Set();
+async function ephGoneToast(ids){
+  const el=document.getElementById('ephMsg'); if(!el) return;
+  let reachable=false;
+  try{ reachable=(await withTimeout(fetch(`${EPH_BASE}/index.json`,{cache:'no-store'}),5000)).ok; }
+  catch(_){}
+  el.textContent=reachable
+    ? `On-demand layer no longer in the server's memory — ask the assistant to ingest it again.`
+    : `Can't reach the on-demand layer store — check that ${EPH_BASE||'?eph='} is reachable from this browser (scheme and certificate included).`;
+  el.hidden=false;
+  clearTimeout(ephMsgTimer);
+  ephMsgTimer=setTimeout(()=>{ el.hidden=true; },12000);
+}
+let ephMsgTimer=0;
 // Wait for the catalog. Firing this immediately races the baked manifests: a deep-linked
 // event layer whose manifest had not landed yet fell through to the "unknown id" branch
 // above, which builds a `d` with no `baked` — so a Florence filmstrip was rendered down
 // the TiTiler path, asked iss.czdt for a collection that does not exist, and drew nothing.
 // Which layers lost the race depended on how many awaits ran before them.
 catalogReady.then(openFromLink);
+
+// Keep the tree honest about a store that changes underneath us. The in-chat map gets a
+// fresh frame per ingest (the &fresh= stamp on the embed URL), but a console opened in
+// its own tab has no such signal — before this, a layer ingested after the page loaded
+// simply never appeared, and one that idled out stayed listed. Cheap: one small
+// index.json every 30 s, only when ?eph= was given, and only while the tab is visible.
+if(ephBaseOk()) setInterval(async()=>{
+  if(document.visibilityState!=='visible') return;
+  const before=new Set(CAT.filter(d=>d.eph).map(d=>d.id));
+  const live=await loadEphemeral();
+  // Drop rows for layers the store no longer has, so the tree never offers a layer that
+  // cannot draw. Anything currently on the map goes through dropLayer, which tears down
+  // the MapLibre source and re-syncs the legend, footprints and map-state.
+  for(const id of before) if(!live.has(id)){
+    if(active.has(id)) dropLayer(id);
+    for(const arr of [DATA,CAT]){ const i=arr.findIndex(x=>x.id===id); if(i>=0) arr.splice(i,1); }
+  }
+  const changed=before.size!==live.size||[...live].some(id=>!before.has(id));
+  if(changed){ renderTabs(); initTime(); renderTree(); }
+  // A layer this page was asked for that has now turned up: draw it, and retract the
+  // toast that said it was missing. Without this the tree would list it while the map
+  // stayed empty and the message kept contradicting both.
+  for(const id of [...ephWanted]) if(live.has(id)){
+    ephWanted.delete(id);
+    const d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
+    if(d) addLayer(d,{zoom:true});
+    const el=document.getElementById('ephMsg');
+    if(el&&!ephWanted.size){ clearTimeout(ephMsgTimer); el.hidden=true; }
+  }
+},30000);
 </script>
 </body>
 </html>
