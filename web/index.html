@@ -9,6 +9,10 @@
 <!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
      global PACE Kd(490) layer. Only loads if that manifest is present. -->
 <script src="https://unpkg.com/pmtiles@3.0.6/dist/pmtiles.js"></script>
+<!-- Photoreal 3D: the Cesium ion token. cesium-token.js is gitignored and generated from
+     .env.cesiumion; where it is absent (Pages) the 404 is harmless and the token comes from
+     ?ionToken=… (remembered in localStorage) instead. CesiumJS itself loads on first use. -->
+<script src="cesium-token.js"></script>
 <!-- ?embed=1 — set the flag before styles/map build so the console renders
      chrome-free at full iframe size from the first paint (used to embed this
      console inside LibreChat as an HTML artifact). See the embed CSS below and
@@ -99,6 +103,14 @@ button{font-family:inherit;cursor:pointer}
   background:color-mix(in srgb,var(--surface-1) 92%,transparent);backdrop-filter:blur(4px);
   border:1px solid var(--border);border-radius:20px;padding:5px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .map-loading[hidden]{display:none}
+/* Photoreal 3D (CesiumJS) covers the MapLibre canvas but stays under #mapCtl, so the same
+   switch turns it back off. The layer tree, legend and time slider sit above it (z 500+) and
+   drive both views; only the relief slider and MapLibre's nav buttons are 2D-only. */
+#cesium{position:absolute;inset:0;z-index:490;background:#000}
+#cesium[hidden]{display:none}
+#map.photoreal #exagBox,#map.photoreal .maplibregl-ctrl-top-right,
+#map.photoreal .maplibregl-popup{display:none!important}   /* pixel readouts point into the 2D canvas */
+#p3dMsg{top:46px;max-width:86%}
 /* Why an on-demand layer named in the URL is not on the map. Sits below #p3dMsg so the
    two never overlap when a 3D message is also up. */
 #ephMsg{top:82px;max-width:86%;text-align:center}
@@ -166,7 +178,7 @@ html[data-embed] .credit{position:fixed;bottom:0;left:0;right:0;z-index:400;marg
 #legendStack{right:10px;bottom:72px;width:178px;max-height:calc(100% - 152px)}
 #legendStack .mp-body{padding:9px;display:flex;flex-direction:column;gap:11px}
 #legendStack[hidden]{display:none}
-#mapCtl{position:absolute;top:10px;right:52px;z-index:500;display:flex;align-items:stretch;gap:2px;padding:2px;
+#mapCtl{position:absolute;top:10px;right:52px;z-index:530;display:flex;align-items:stretch;gap:2px;padding:2px;
   background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(6px);
   border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #mapCtl #baseSw{display:flex;gap:2px}
@@ -391,6 +403,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
       <h2>4 · MMGIS map preview <span style="text-transform:none;color:var(--muted)">— toggle any number of layers</span></h2>
       <div id="map">
         <div class="map-loading" id="mapLoading" hidden><span class="spin"></span> loading tiles…</div>
+        <div id="cesium" hidden></div>
+        <div class="map-loading" id="p3dMsg" hidden></div>
         <div class="map-loading" id="ephMsg" hidden></div>
 
         <div class="mpanel" id="layerPanel">
@@ -435,6 +449,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <span id="baseSw"></span>
           <span class="div"></span>
           <button id="btnGlobe" title="Globe view — 3D globe projection with terrain relief, like MMGIS MAP | GLOBE">Globe</button>
+          <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view.">3D</button>
         </div>
         <div id="exagBox" hidden>
           <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
@@ -453,6 +468,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
         <b>Globe relief</b> — <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>
         (SRTM, USGS 3DEP, GMTED2010).
+        <b>Photoreal 3D</b> — Google Photorealistic 3D Tiles served through
+        <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a>, rendered with CesiumJS
+        (Google and Cesium credits appear inside the 3D view).
         <b>Coastal layers</b> — NASA CZDT Information Subsystem; source data from PO.DAAC, OB.DAAC, GES DISC and NOAA.
         <b>Hurricane Florence 2018</b> — backfilled here, not from the CZDT catalog: MODIS-Aqua ocean color and
         GHRSST MUR SST via <a href="https://coastwatch.pfeg.noaa.gov/erddap" target="_blank" rel="noopener">NOAA CoastWatch ERDDAP</a>,
@@ -922,6 +940,10 @@ const TERRAIN_DEM={type:'raster-dem',
   attribution:'AWS Terrain Tiles \u2014 SRTM, USGS 3DEP, GMTED2010'};
 // The bay is flat (0-300 m over the whole AOI), so relief needs exaggerating to read at all.
 let isGlobe=false, exag=6, savedView=null;
+// Photoreal 3D state. Declared up here, not with the 3D code, because the layer functions below
+// (restack, setVisible, …) consult it and can run before the module reaches that section.
+let is3d=false, viewer=null, tileset3d=null;
+const layers3d=new Map();   // layer id -> {key, layer}: what is currently draped in 3D
 // Time window applied to every raster layer, MMGIS-style: one slider drives them all.
 // tDomain/tWin are epoch-ms; null until the catalog has been read.
 let tDomain=null, tWin=null;
@@ -1190,6 +1212,7 @@ async function refreshBaked(r,force){
   }
   const src=map.getSource(r.srcId); if(!src) return;
   src.updateImage({url: f<0 ? BLANK_PX : paintFrame(r,f)});
+  sync3dLayers();
 }
 
 // ---------- Animated wind overlay ----------
@@ -1485,6 +1508,7 @@ function rebuildSource(r){
 }
 function restack(){ // walk bottom → top, each move parks the layer directly under the footprint
   for(const id of stack){ const r=active.get(id); if(r&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
+  sync3dLayers();   // every build, rebuild and time step ends here
 }
 // Embed bridge (?bridge=): report the current active-visible layer set to the MCP host
 // whenever it changes, so an agent can render/read WHAT IS ACTUALLY ON THE MAP rather than
@@ -1560,13 +1584,14 @@ function setVisible(id,on){
   r.visible=on;
   if(r.windOverlay) r.windOverlay.setVisible(on);
   else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
-  syncFootprints(); renderLegends(); postMapState();
+  syncFootprints(); renderLegends(); postMapState(); sync3dLayers();
 }
 function setOpacity(id,v){
   const r=active.get(id); if(!r) return;
   r.opacity=v;
   if(r.windOverlay) r.windOverlay.setOpacity(v);
   else if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
+  sync3dLayers();
 }
 function dropLayer(id){
   const r=active.get(id); if(!r) return;
@@ -1575,7 +1600,7 @@ function dropLayer(id){
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
   const i=stack.indexOf(id); if(i>=0) stack.splice(i,1);
-  syncFootprints(); renderTree(); renderLegends(); postMapState();
+  syncFootprints(); renderTree(); renderLegends(); postMapState(); sync3dLayers();
 }
 function syncFootprints(){
   if(!map||!map.getSource('foot')) return;
@@ -1590,6 +1615,7 @@ function syncFootprints(){
 function zoomTo(id){
   const r=active.get(id); if(!r||!map) return;
   const bb=bboxOf(r.d);
+  if(is3d&&viewer) viewer.camera.flyTo({destination:rect3d(bb),duration:1.2});
   // pad around the floating panels so the footprint lands in the visible part of the canvas
   map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],
     {maxZoom:10,padding:{top:28,bottom:88,left:320,right:200},duration:600});
@@ -2023,6 +2049,290 @@ exagInput.oninput=()=>{
   exagVal.textContent=exag+'×';
   if(isGlobe&&map) map.setTerrain({source:'terrain-dem',exaggeration:exag});
 };
+
+// ---------- Photoreal 3D: CesiumJS + Google Photorealistic 3D Tiles via Cesium ion ----------
+// A second engine, not a MapLibre layer: MapLibre can't draw 3D Tiles. The Cesium viewer sits
+// over the map inside #map (so fullscreen and ?embed=1 carry it) and trades the camera with
+// MapLibre on each switch, so 3D opens where 2D was and 2D returns where 3D left off.
+const CESIUM_BASE='https://cdn.jsdelivr.net/npm/cesium@1.145.0/Build/Cesium/';
+const btn3d=document.getElementById('btn3d');
+const cesiumEl=document.getElementById('cesium');
+const p3dMsg=document.getElementById('p3dMsg');
+const ION_TOKEN=(()=>{
+  let t=null;
+  try{ t=new URLSearchParams(location.search).get('ionToken'); }catch(e){}
+  if(t){
+    try{ localStorage.setItem('czdt.cesiumIonToken',t); }catch(e){}
+    // Remembered now — don't leave it in the address bar, history, or a copied link.
+    try{ const u=new URL(location.href); u.searchParams.delete('ionToken'); history.replaceState(null,'',u); }catch(e){}
+    return t;
+  }
+  if(window.CESIUM_ION_TOKEN) return window.CESIUM_ION_TOKEN;
+  try{ return localStorage.getItem('czdt.cesiumIonToken'); }catch(e){ return null; }
+})();
+let cesiumLoading=null, p3dTimer=null;
+
+function show3dMsg(html,ms){
+  clearTimeout(p3dTimer);
+  p3dMsg.innerHTML=html||'';
+  p3dMsg.hidden=!html;
+  if(html&&ms) p3dTimer=setTimeout(()=>{p3dMsg.hidden=true;},ms);
+}
+function loadCesium(){
+  if(window.Cesium) return Promise.resolve();
+  if(!cesiumLoading){
+    window.CESIUM_BASE_URL=CESIUM_BASE;   // Workers, Assets and Widgets resolve against this
+    if(!document.getElementById('cesiumCss')){
+      const css=document.createElement('link');
+      css.id='cesiumCss'; css.rel='stylesheet'; css.href=CESIUM_BASE+'Widgets/widgets.css';
+      document.head.appendChild(css);
+    }
+    cesiumLoading=new Promise((res,rej)=>{
+      const s=document.createElement('script');
+      s.src=CESIUM_BASE+'Cesium.js';
+      s.onload=res;
+      s.onerror=()=>{ cesiumLoading=null; s.remove(); rej(new Error('CesiumJS failed to load')); };
+      document.head.appendChild(s);
+    });
+  }
+  return cesiumLoading;
+}
+async function buildViewer(){
+  Cesium.Ion.defaultAccessToken=ION_TOKEN;
+  const v=new Cesium.Viewer(cesiumEl,{
+    baseLayer:false, geocoder:false, animation:false, timeline:false, baseLayerPicker:false,
+    homeButton:false, sceneModePicker:false, navigationHelpButton:false, fullscreenButton:false,
+    infoBox:false, selectionIndicator:false,
+    // Continuous rendering, not requestRenderMode: draped imagery advances its load one step per
+    // rendered frame and never asks for a frame itself, so on-demand rendering left tiles stuck.
+    requestRenderMode:false
+  });
+  try{
+    // Google's tiles are the whole scene — terrain, imagery and buildings in one mesh — so the
+    // WGS84 globe underneath would only z-fight with them.
+    v.scene.globe.show=false;
+    // There is no geocoder at all, which satisfies Google's "only the Google geocoder" term.
+    const ts=await Cesium.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true});
+    v.scene.primitives.add(ts);
+    tileset3d=ts;   // CZDT layers drape onto this tileset's imageryLayers
+    // 1.145 calls this loadProgress (pending requests, tiles processing); older builds called it
+    // tileLoadProgressEvent. It only drives the "streaming" pill, so a rename must not break 3D.
+    (ts.loadProgress||ts.tileLoadProgressEvent)?.addEventListener((pending,processing)=>{
+      if(is3d) show3dMsg(pending||processing?'<span class="spin"></span> streaming photoreal tiles…':null);
+    });
+  }catch(e){ v.destroy(); throw e; }
+  return v;
+}
+
+// Camera exchange. MapLibre's zoom is 512 px tiles on web mercator; Cesium's is a camera range
+// along the view ray. Matching ground metres across the canvas height converts one to the other,
+// and MapLibre pitch 0 (straight down) is Cesium pitch -90°.
+const EARTH_CIRC=40075016.686;
+function mapToCesium(){
+  const c=map.getCenter(), h=cesiumEl.clientHeight;
+  const mpp=EARTH_CIRC*Math.cos(c.lat*Math.PI/180)/(512*2**map.getZoom());
+  const range=(mpp*h/2)/Math.tan(viewer.camera.frustum.fovy/2);
+  // A flat 2D view opened straight down just looks like satellite imagery — tilt it so the
+  // relief and buildings read as 3D from the first frame.
+  const pitch=map.getPitch()<5?45:map.getPitch();
+  viewer.camera.lookAt(Cesium.Cartesian3.fromDegrees(c.lng,c.lat,0),
+    new Cesium.HeadingPitchRange(Cesium.Math.toRadians(map.getBearing()),Cesium.Math.toRadians(pitch-90),range));
+  viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);   // release the orbit lock for free navigation
+  viewer.scene.requestRender();
+}
+function cesiumToMap(){
+  const cam=viewer.camera, scene=viewer.scene;
+  const w=cesiumEl.clientWidth, h=cesiumEl.clientHeight;
+  const mid=new Cesium.Cartesian2(w/2,h/2);
+  // What the view centres on: the photoreal mesh if it's under the crosshair, else the ellipsoid.
+  let target=scene.pickPositionSupported?scene.pickPosition(mid):undefined;
+  if(!target){
+    const ray=cam.getPickRay(mid);
+    const hit=ray&&Cesium.IntersectionTests.rayEllipsoid(ray,Cesium.Ellipsoid.WGS84);
+    if(hit) target=Cesium.Ray.getPoint(ray,hit.start);
+  }
+  const bearing=Cesium.Math.toDegrees(cam.heading);
+  if(!target){
+    // Looking at the sky: fall back to the point under the camera, top-down.
+    const cc=cam.positionCartographic;
+    const lat=Cesium.Math.toDegrees(cc.latitude);
+    const mpp=2*cc.height*Math.tan(cam.frustum.fovy/2)/h;
+    map.jumpTo({center:[Cesium.Math.toDegrees(cc.longitude),lat],pitch:0,bearing,
+      zoom:Math.log2(EARTH_CIRC*Math.cos(lat*Math.PI/180)/(512*mpp))});
+    return;
+  }
+  const carto=Cesium.Cartographic.fromCartesian(target);
+  const lat=Cesium.Math.toDegrees(carto.latitude);
+  const range=Cesium.Cartesian3.distance(cam.positionWC,target);
+  const mpp=2*range*Math.tan(cam.frustum.fovy/2)/h;
+  map.jumpTo({
+    center:[Cesium.Math.toDegrees(carto.longitude),lat],
+    zoom:Math.max(0,Math.log2(EARTH_CIRC*Math.cos(lat*Math.PI/180)/(512*mpp))),
+    pitch:Math.min(Math.max(90+Cesium.Math.toDegrees(cam.pitch),0),map.getMaxPitch()),
+    bearing
+  });
+}
+
+// ---------- CZDT layers in 3D ----------
+// The 2D layer stack, draped over the Google mesh as imagery layers on the tileset: same order,
+// visibility, opacity and time step. Reconciled rather than mirrored call by call — each 2D
+// change point calls sync3dLayers(), which diffs what 3D should show against what it has.
+const MERC_LAT=85.05112878;
+const rect3d=bb=>Cesium.Rectangle.fromDegrees(Math.max(-180,bb[0]),Math.max(-MERC_LAT,bb[1]),
+  Math.min(180,bb[2]),Math.min(MERC_LAT,bb[3]));
+const EMPTY_TILE=document.createElement('canvas');   // 300×150 transparent: "nothing here"
+// Cesium can't read pmtiles:// itself, so this is a minimal ImageryProvider over the same archive.
+// It returns an <img> rather than an ImageBitmap: Cesium flips bitmaps at decode time, and one
+// that skipped that step would drape upside down.
+class PmtImagery{
+  constructor(url,maxzoom){
+    this.pm=new pmtiles.PMTiles(url);
+    this.tilingScheme=new Cesium.WebMercatorTilingScheme();
+    this.rectangle=this.tilingScheme.rectangle;
+    this.tileWidth=256; this.tileHeight=256; this.minimumLevel=0; this.maximumLevel=maxzoom;
+    this.tileDiscardPolicy=undefined; this.credit=undefined; this.proxy=undefined;
+    this.hasAlphaChannel=true; this.errorEvent=new Cesium.Event();
+  }
+  getTileCredits(){ return undefined; }
+  pickFeatures(){ return undefined; }
+  async requestImage(x,y,level){
+    const t=await this.pm.getZxy(level,x,y);
+    if(!t||!t.data) return EMPTY_TILE;   // not in the archive: outside coverage, draw nothing
+    const src=URL.createObjectURL(new Blob([t.data]));
+    try{ const img=new Image(); img.src=src; await img.decode(); return img; }
+    finally{ URL.revokeObjectURL(src); }
+  }
+}
+// Baked filmstrip frames drape through this rather than SingleTileImageryProvider, which is
+// geographic: Cesium maps every loaded mesh tile's vertices once per projection the draped layers
+// use, so keeping every layer web mercator keeps that to one pass. paintFrame already paints
+// Mercator rows, so cutting a tile out of the frame is a linear crop.
+class CanvasImagery{
+  constructor(canvas,bbox,maxzoom){
+    this.canvas=canvas;
+    this.tilingScheme=new Cesium.WebMercatorTilingScheme();
+    this.rectangle=rect3d(bbox);
+    this.native=this.tilingScheme.rectangleToNativeRectangle(this.rectangle);
+    this.tileWidth=256; this.tileHeight=256; this.minimumLevel=0; this.maximumLevel=maxzoom;
+    this.tileDiscardPolicy=undefined; this.credit=undefined; this.proxy=undefined;
+    this.hasAlphaChannel=true; this.errorEvent=new Cesium.Event();
+  }
+  getTileCredits(){ return undefined; }
+  pickFeatures(){ return undefined; }
+  requestImage(x,y,level){
+    const t=this.tilingScheme.tileXYToNativeRectangle(x,y,level), n=this.native, c=this.canvas;
+    const out=document.createElement('canvas'); out.width=out.height=256;
+    out.getContext('2d').drawImage(c,
+      (t.west-n.west)/n.width*c.width, (n.north-t.north)/n.height*c.height,
+      t.width/n.width*c.width, t.height/n.height*c.height, 0,0,256,256);
+    return Promise.resolve(out);
+  }
+}
+// A listener on errorEvent stops Cesium logging every tile that fails. For TiTiler that is the
+// normal 204 "no data on this day here", which would otherwise flood the console.
+const quiet=p=>{ p.errorEvent.addEventListener(()=>{}); return p; };
+// What one 2D layer looks like in 3D: a key that changes whenever the draped imagery must
+// (time step, frame, maxzoom), and how to make it. null = nothing to drape right now.
+function spec3d(r){
+  if(r.wind) return null;              // screen-space particles; no ground image to drape
+  if(r.pmt){
+    if(!(r.frame>=0)) return null;
+    const url=`${r.pmt.root}/${r.pmt.frames[r.frame]}`;
+    return {key:'pmt:'+url, make:()=>new Cesium.ImageryLayer(quiet(new PmtImagery(url,r.pmt.zmax)))};
+  }
+  if(r.baked){
+    if(!r.baked.png||!(r.frame>=0)) return null;
+    const f=r.frame;
+    return {key:'baked:'+f, make:()=>{
+      paintFrame(r,f);                                // leaves this frame, Mercator rows, on r.canvas
+      const cv=document.createElement('canvas');      // own copy: 2D repaints r.canvas on every step
+      cv.width=r.canvas.width; cv.height=r.canvas.height;
+      cv.getContext('2d').drawImage(r.canvas,0,0);
+      return new Cesium.ImageryLayer(new CanvasImagery(cv,r.baked.grid.bbox,r.maxzoom));
+    }};
+  }
+  const url=tileUrlFor(r.d,r.cmap,r.resc);
+  return {key:`tiles:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
+    new Cesium.UrlTemplateImageryProvider({url, tileWidth:512, tileHeight:512,   // @2x tiles
+      maximumLevel:r.maxzoom, rectangle:rect3d(bboxOf(r.d)), hasAlphaChannel:true})))};
+}
+let skipped3d='', sync3dQueued=false;
+// Coalesced: one 2D action (a time step, a new layer, a drag of the opacity slider) calls this
+// many times, and the work below must run once for it.
+function sync3dLayers(){
+  if(!is3d||!tileset3d||sync3dQueued) return;
+  sync3dQueued=true;
+  setTimeout(()=>{ sync3dQueued=false; apply3dLayers(); },0);
+}
+// Any add, remove or move in the collection makes Cesium rebuild the draped imagery of every
+// loaded mesh tile, so this touches the collection only for a real change. Alpha is set in place.
+function apply3dLayers(){
+  if(!is3d||!tileset3d) return;
+  const coll=tileset3d.imageryLayers, want=new Map(), skipped=[];
+  for(const id of stack){
+    const r=active.get(id); if(!r||!r.visible) continue;
+    if(r.wind){ skipped.push(nameOf(r.d)); continue; }
+    const s=spec3d(r); if(s) want.set(id,s);
+  }
+  for(const [id,cur] of layers3d){
+    if(want.get(id)?.key===cur.key) continue;
+    coll.remove(cur.layer,true); layers3d.delete(id);
+  }
+  const order=[];   // bottom → top, the 2D stack order
+  for(const id of stack){
+    const s=want.get(id); if(!s) continue;
+    let cur=layers3d.get(id);
+    if(!cur){ cur={key:s.key,layer:s.make()}; coll.add(cur.layer); layers3d.set(id,cur); }
+    cur.layer.alpha=active.get(id).opacity;
+    order.push(cur.layer);
+  }
+  // New layers were appended on top; reorder only if that (or a 2D reorder) left it wrong.
+  if(order.some((l,i)=>coll.indexOf(l)!==i)) for(const l of order) coll.raiseToTop(l);
+  const sk=skipped.join(', ');
+  if(sk&&sk!==skipped3d) show3dMsg(`Shown in 2D only: ${esc(sk)} (animated particles)`,6000);
+  skipped3d=sk;
+}
+
+async function set3d(on){
+  if(on===is3d) return;
+  if(!map||!mapReady){ show3dMsg('The map is still loading — try 3D again in a moment.',4000); return; }
+  const mapEl=document.getElementById('map');
+  if(on){
+    if(!ION_TOKEN){
+      show3dMsg('Photoreal 3D needs a Cesium ion token — open this page once with <code>?ionToken=…</code> (remembered in this browser).',9000);
+      return;
+    }
+    btn3d.disabled=true;
+    show3dMsg('<span class="spin"></span> loading CesiumJS…');
+    map.stop();
+    cesiumEl.hidden=false;          // the viewer must be built into a sized, visible container
+    try{
+      await loadCesium();
+      if(!viewer) viewer=await buildViewer();
+    }catch(e){
+      console.error('[photoreal 3D]',e);
+      cesiumEl.hidden=true;
+      btn3d.disabled=false;
+      show3dMsg('Photoreal 3D failed to start — '+String(e&&e.message||e).replace(/</g,'&lt;'),9000);
+      return;
+    }
+    btn3d.disabled=false;
+    show3dMsg(null);
+    is3d=true;
+    mapToCesium();
+    sync3dLayers();
+    // The time slider now stays up in 3D; keep Google's and Cesium's required credits above it.
+    viewer.bottomContainer.style.bottom=(timebar.hidden?0:timebar.offsetHeight)+'px';
+  }else{
+    cesiumToMap();
+    is3d=false;
+    cesiumEl.hidden=true;
+    show3dMsg(null);
+  }
+  mapEl.classList.toggle('photoreal',is3d);
+  btn3d.classList.toggle('on',is3d);
+}
+btn3d.onclick=()=>set3d(!is3d);
 
 // ---------- Time slider (windy.com-style: one playhead scrubbing an instant) ----------
 // The playhead selects a DAY; every visible layer is re-requested for that day. Null = no
