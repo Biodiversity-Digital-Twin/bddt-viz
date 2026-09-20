@@ -114,6 +114,13 @@ button{font-family:inherit;cursor:pointer}
 /* Why an on-demand layer named in the URL is not on the map. Sits below #p3dMsg so the
    two never overlap when a 3D message is also up. */
 #ephMsg{top:82px;max-width:86%;text-align:center}
+/* The snapped-date banner. Deliberately NOT a toast: a screenshot of a map showing a
+   different date than the one asked for has to carry the caveat in its pixels, and both
+   other messages here self-destruct. --warn matches the "no data on this date" row tag. */
+#tSnap{top:118px;max-width:86%;text-align:center;border-color:var(--warn);color:var(--warn)}
+#tSnap b{color:var(--warn)}
+#tSnap .x{margin-left:8px;cursor:pointer;opacity:.7;font-weight:700}
+#tSnap .x:hover{opacity:1}
 /* map */
 #map{position:relative;height:clamp(520px,72vh,900px);border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
 .maplibregl-map{background:#0a0a0a;font-family:inherit}
@@ -406,6 +413,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <div id="cesium" hidden></div>
         <div class="map-loading" id="p3dMsg" hidden></div>
         <div class="map-loading" id="ephMsg" hidden></div>
+        <div class="map-loading" id="tSnap" hidden></div>
 
         <div class="mpanel" id="layerPanel">
           <div class="mp-head" data-toggle="layerPanel"><span class="caret">▾</span>Layers<span class="cnt" id="catCount"></span></div>
@@ -675,6 +683,15 @@ async function loadPrecip(){
 // what ephSettle and the poller below compare against.
 const EPH_BASE=(new URLSearchParams(location.search).get('eph')||'').trim().replace(/\/+$/,'');
 const ephBaseOk=()=>/^https?:\/\//i.test(EPH_BASE);
+// The dated deep link. ?t= is the day to park the playhead on; ?treq= is the day the user
+// actually asked for, sent only when it differs — that pair is what lets a link say "you
+// asked for X, this is Y" instead of quietly showing the wrong date. Both live in the URL
+// (not in a post-load message) so a remount, a reload or a shared link reproduces the same
+// view AND the same caveat.
+const _linkP=new URLSearchParams(location.search);
+const deepDay=(_linkP.get('t')||'').trim().slice(0,10)||null;
+const deepReq=(_linkP.get('treq')||'').trim().slice(0,10)||null;
+let tUserMoved=false;      // once the human scrubs, stop re-parking and drop the caveat
 function upsertRow(arr,row){
   const i=arr.findIndex(x=>x.id===row.id);
   if(i<0) arr.push(row); else arr[i]=row;
@@ -1522,8 +1539,13 @@ function postMapState(){
   // no duplicated color table to drift. Order is bottom→top; `top` is the topmost.
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible;})
     .map(id=>{const r=active.get(id);return {id, cmap:r.cmap, rescale:r.resc};});
+  // `t` is this browser's wall clock (when the state was posted) — an established key, so
+  // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
+  // without it, "what do you see" described the newest slice while the user was parked on
+  // some other date. null means the slider is on "all time".
   fetch(stateUrl,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString()})}).catch(()=>{});
+    body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString(),
+                         day:(tWin?fmtDay(tWin.a):null)})}).catch(()=>{});
 }
 function addLayer(d,opts={}){
   if(!map||!d) return;
@@ -2343,6 +2365,12 @@ const tbDivs=document.getElementById('tbDivs'), tbAvail=document.getElementById(
 const tbPast=document.getElementById('tbPast'), tbHead=document.getElementById('tbHead');
 const tNowEl=document.getElementById('tNow'), tPlay=document.getElementById('tPlay');
 let tPos=null, playTimer=null;   // tPos = day index from the domain start, or null = all time
+// The same playhead as an ABSOLUTE instant. tPos is an offset from tDomain.t0, and
+// initTime() recomputes tDomain from CAT — on every deep link and on every 30 s poll that
+// finds the ephemeral set changed — so a layer that widens the domain used to slide tPos
+// onto a different date with no visible cause. tAnchor is re-derived into tPos at the end
+// of initTime(), which pins the DATE instead of the offset.
+let tAnchor=null;                // epoch-ms of the parked day, or null = all time
 
 function extentOf(d){
   const a=d.t0?Date.parse(d.t0):NaN, b=d.t1?Date.parse(d.t1):NaN;
@@ -2378,6 +2406,11 @@ function initTime(){
   if(!isFinite(lo)||!isFinite(hi)||hi<=lo){ timebar.hidden=true; tDomain=null; tWin=null; return; }
   tDomain={t0:lo,t1:hi};
   tT.max=String(Math.max(1,Math.round((hi-lo)/DAY)));
+  // Keep the playhead on its DATE across a domain change (see tAnchor).
+  if(tAnchor!==null){
+    tPos=Math.min(+tT.max,Math.max(0,msToDay(tAnchor)));
+    tT.value=String(tPos);
+  }
   timebar.hidden=false;
   drawDivs();
   syncTime();
@@ -2401,7 +2434,26 @@ function drawDivs(){
 let divsRedraw=null;
 addEventListener('resize',()=>{ clearTimeout(divsRedraw); divsRedraw=setTimeout(()=>{ if(tDomain) drawDivs(); },150); });
 const dayToMs=v=>tDomain.t0+(+v)*DAY;
+const msToDay=ms=>Math.round((ms-tDomain.t0)/DAY);   // the inverse; there wasn't one
 const pct=ms=>((ms-tDomain.t0)/(tDomain.t1-tDomain.t0))*100;
+
+// Park the playhead on an ISO day. Returns false when that day is outside the loaded
+// domain — it clamps into range (exactly as stepDay does) rather than refusing, so the map
+// still draws something, and the caller says which date it settled on.
+function gotoDay(iso){
+  if(!tDomain||!iso) return false;
+  const ms=Date.parse(String(iso).slice(0,10)+'T00:00:00Z');
+  if(!isFinite(ms)) return false;
+  const want=msToDay(ms), max=+tT.max;
+  tPos=Math.min(max,Math.max(0,want));
+  tAnchor=dayToMs(tPos);
+  tT.value=String(tPos);      // syncTime reads the input but never writes it
+  applyTime();
+  return tPos===want;
+}
+// The human took over: keep the date they chose, and drop a caveat that no longer
+// describes what is on screen.
+function tTakeOver(){ tUserMoved=true; hideDateNote(); }
 
 // Reflect the playhead into tWin + the readouts. Does NOT touch the map.
 function syncTime(){
@@ -2439,17 +2491,18 @@ function applyTime(){
   for(const id of stack){ const r=active.get(id); if(r) rebuildSource(r); }
   renderTree();
 }
-tT.oninput=()=>{ tPos=+tT.value; syncTime(); };
-tT.onchange=()=>{ tPos=+tT.value; applyTime(); };
+tT.oninput=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); syncTime(); };
+tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(); };
 function stepDay(dir){
   if(!tDomain) return;
   const max=+tT.max;
   tPos = tPos===null ? (dir>0?0:max) : Math.min(max,Math.max(0,tPos+dir));
+  tAnchor=dayToMs(tPos); tTakeOver();
   tT.value=String(tPos); applyTime();
 }
 document.getElementById('tPrev').onclick=()=>stepDay(-1);
 document.getElementById('tNext').onclick=()=>stepDay(1);
-document.getElementById('tAll').onclick=()=>{ setPlaying(false); tPos=null; applyTime(); };
+document.getElementById('tAll').onclick=()=>{ setPlaying(false); tPos=null; tAnchor=null; tTakeOver(); applyTime(); };
 // Play walks a day at a time and wraps. Tiles take a few seconds each, so the map trails the
 // playhead rather than keeping up — MapLibre holds the previous frame until the next arrives.
 function setPlaying(on){
@@ -2458,9 +2511,11 @@ function setPlaying(on){
   tPlay.textContent=on?'‖':'▶';
   tPlay.title=on?'Pause':'Play through time';
   if(!on) return;
-  if(tPos===null){ tPos=0; tT.value='0'; applyTime(); }
+  tTakeOver();
+  if(tPos===null){ tPos=0; tAnchor=dayToMs(0); tT.value='0'; applyTime(); }
   playTimer=setInterval(()=>{
     tPos=(tPos+1)>+tT.max?0:tPos+1;
+    tAnchor=dayToMs(tPos);
     tT.value=String(tPos); applyTime();
   },1400);
 }
@@ -2851,8 +2906,20 @@ async function openFromLink(){
   // Same trio loadCatalog ends with — initTime included, because the timebar domain is
   // recomputed from CAT and a new layer can widen it.
   renderTabs(); initTime(); renderTree();
+  // Park the playhead BEFORE the layers are built. initTime() ends in syncTime(), which
+  // rebuilds tWin entirely from tPos, so a tWin set any earlier is destroyed; and doing it
+  // before addLayer means datetimeParam() is already right on the first buildSource — no
+  // layer is created at the wrong date and then torn down.
+  if(deepDay&&!tUserMoved) showDateNote(gotoDay(deepDay));
   // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
   resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  // A baked layer whose window does not reach the parked day paints BLANK_PX and would
+  // otherwise just look broken. (The server's focus snap normally prevents this; a shared
+  // link plus a layer since re-ingested over a different window still gets here.)
+  if(deepDay&&!tUserMoved){
+    const blank=resolved.filter(d=>{ const r=active.get(d.id); return r&&r.baked&&frameFor(r)<0; });
+    if(blank.length) appendDateNote(blank.map(d=>nameOf(d)).join(', ')+' has no frame on this date');
+  }
   if(resolved.length){
     const last=resolved[resolved.length-1];
     const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(last.id)}"]`);
@@ -2872,6 +2939,36 @@ async function openFromLink(){
 // a layer that lands late still gets drawn, and the toast is retracted rather than left
 // contradicting the map.
 const ephWanted=new Set();
+
+// The dated-link banner. NOT a toast on purpose: the whole point is that a screenshot of a
+// map showing 2025-09-16 when 2024-12-15 was asked for still carries the caveat, and both
+// other messages on this map expire on a timer. It stays until the user scrubs (tTakeOver)
+// or dismisses it.
+function showDateNote(exact){
+  const el=document.getElementById('tSnap'); if(!el) return;
+  let msg='';
+  if(deepReq&&deepReq!==deepDay){
+    const gap=Math.round(Math.abs(Date.parse(deepDay+'T00:00:00Z')-Date.parse(deepReq+'T00:00:00Z'))/DAY);
+    const dir=deepDay<deepReq?'earlier':'later';
+    msg=`No data for <b>${esc(deepReq)}</b> — showing <b>${esc(deepDay)}</b>, the nearest available (${gap} day${gap===1?'':'s'} ${dir})`;
+  }else if(!exact&&tDomain){
+    msg=`<b>${esc(deepDay)}</b> is outside the loaded layers' coverage — playhead parked at <b>${esc(fmtDay(dayToMs(tPos)))}</b>`;
+  }
+  if(!msg){ el.hidden=true; return; }
+  el.innerHTML=msg+'<span class="x" title="Dismiss">×</span>';
+  el.querySelector('.x').onclick=hideDateNote;
+  el.hidden=false;
+}
+function appendDateNote(extra){
+  const el=document.getElementById('tSnap'); if(!el||!extra) return;
+  if(el.hidden){ el.innerHTML=esc(extra)+'<span class="x" title="Dismiss">×</span>';
+                 el.querySelector('.x').onclick=hideDateNote; el.hidden=false; return; }
+  el.querySelector('.x').insertAdjacentHTML('beforebegin',' · '+esc(extra));
+}
+function hideDateNote(){
+  const el=document.getElementById('tSnap'); if(el) el.hidden=true;
+}
+
 async function ephGoneToast(ids){
   const el=document.getElementById('ephMsg'); if(!el) return;
   let reachable=false;
@@ -2909,7 +3006,13 @@ if(ephBaseOk()) setInterval(async()=>{
     for(const arr of [DATA,CAT]){ const i=arr.findIndex(x=>x.id===id); if(i>=0) arr.splice(i,1); }
   }
   const changed=before.size!==live.size||[...live].some(id=>!before.has(id));
-  if(changed){ renderTabs(); initTime(); renderTree(); }
+  // initTime() re-derives tPos from tAnchor, so the date survives a widened domain on its
+  // own; re-assert the link's day too, in case the anchor never got set (an empty domain
+  // at first load) — but never against a user who has since scrubbed.
+  if(changed){
+    renderTabs(); initTime(); renderTree();
+    if(deepDay&&!tUserMoved&&tAnchor===null) showDateNote(gotoDay(deepDay));
+  }
   // A layer this page was asked for that has now turned up: draw it, and retract the
   // toast that said it was missing. Without this the tree would list it while the map
   // stayed empty and the message kept contradicting both.
@@ -2917,6 +3020,7 @@ if(ephBaseOk()) setInterval(async()=>{
     ephWanted.delete(id);
     const d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
     if(d) addLayer(d,{zoom:true});
+    if(deepDay&&!tUserMoved) gotoDay(deepDay);   // a late arrival must land on the pinned day
     const el=document.getElementById('ephMsg');
     if(el&&!ephWanted.size){ clearTimeout(ephMsgTimer); el.hidden=true; }
   }
