@@ -231,6 +231,11 @@ html[data-embed] .credit{position:fixed;bottom:0;left:0;right:0;z-index:400;marg
 .lg-bar{height:9px;border-radius:2px;border:1px solid var(--border)}
 .lg-tk{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .lg-f{display:flex;justify-content:space-between;gap:6px;font-size:9px;color:var(--muted);margin-top:3px}
+/* GIBS ships the real palette as an SVG; a categorical one gets named swatches instead */
+.lg-img{display:block;max-width:100%;height:auto;background:#fff;border-radius:2px;border:1px solid var(--border)}
+.lg-cls{display:flex;flex-direction:column;gap:1px}
+.lg-cl{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted)}
+.lg-cl i{width:9px;height:9px;border-radius:2px;border:1px solid var(--border);flex:none}
 /* click-to-value popup — one row per visible layer at the clicked pixel */
 /* above the floating panels (500-520) — the legend otherwise sits over the values */
 .maplibregl-popup.pxpop{max-width:300px!important;z-index:700}
@@ -317,6 +322,11 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   </div>
   <div class="spacer"></div>
   <span class="pill"><span class="dot" id="stacDot"></span><span id="stacStat">STAC catalog: live</span></span>
+  <!-- Live-vs-mirror for the MMGIS mission config is a SEPARATE fact from pgSTAC
+       live-vs-cached above: the config can be reachable while pgSTAC is not, and
+       vice versa. Folding them into one pill would report a state that is true of
+       neither. Hidden until loadMission() has decided. -->
+  <span class="pill" id="missionPill" hidden><span class="dot" id="missionDot"></span><span id="missionStat"></span></span>
   <!-- How it works lives in the repository but is excluded from the published
        site (see _config.yml), so there is no link here — it would 404 on Pages. -->
 
@@ -768,6 +778,156 @@ async function loadPaceGlobal(){
   }catch(_){ /* not built yet — no global row, nothing else depends on it */ }
 }
 
+// ---------- The MMGIS CoastalZone mission ----------
+// iss.czdt.smce.nasa.gov/?mission=CoastalZone is the JPL team's own front end. Its
+// /api/configure/get tree is the AUTHORITY for which layers exist, how they are grouped,
+// what they are called and how they are coloured — facts that used to live here as a hand
+// transcription (VIZ, GROUPS) and in czdt_mcp_server.py as a second hand transcription
+// (_VIZ) that had already drifted from the first. One mirror, two readers.
+//
+// Two sources, both used, for one reason: the config says WHICH layers exist, but only
+// GIBS' 5.8 MB WMTSCapabilities says which DAYS a GIBS layer actually has, and no browser
+// should download that on page load. So the validated enrichment (value ranges, newest
+// day, matrix level, palette LUT, float `equivalent`) comes from the committed mirror that
+// czdt-mission-sync.py writes, and the live config is fetched on top of it to catch
+// structural drift — a layer the site added, removed or recoloured since the last sync.
+// A row only the live config knows is marked `liveOnly`: it is real, but the MCP server
+// has only the mirror, so it must not reach the agent as if the agent could look it up.
+const MISSION_MIRROR='data/mission/coastalzone.json';
+const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by the hooks below
+// GIBS publishes its colormaps keyed by PALETTE, not by layer — four files cover the
+// twelve layers — so the mirror holds them once here and each row names one. Only the
+// mirror can carry these: they come from a colormap XML the console never fetches.
+// `lut` is "r,g,b" -> class code for a CATEGORICAL palette, and absent for a continuous
+// one, where an rgb is a bin and inverting it would invent a value (see the plan).
+const MPALETTES={};
+let missionSrc='none';        // 'live+mirror' | 'mirror' | 'live' | 'none'
+// The LUT read the other way, for the legend's class swatches. Built once per palette.
+const _palRgb=new Map();
+function rgbCss(pal,code){
+  if(!_palRgb.has(pal)){
+    const m=new Map();
+    for(const [rgb,c] of Object.entries(pal.lut||{})) if(!m.has(c)) m.set(c,rgb);
+    _palRgb.set(pal,m);
+  }
+  const rgb=_palRgb.get(pal).get(code);
+  return rgb?`rgb(${rgb})`:'transparent';
+}
+// The mission's header path -> this console's top-level tabs. Its second level is kept
+// verbatim; where it has no second level the top level is reused as the subgroup.
+const MGROUP_TOP={Nowcast:'Nowcast', Forecast:'Forecast', 'Impact Assessment':'Assess',
+                  'Workflow Outputs':'Assess', Events:'Scenarios', Atmospheric:'Collections',
+                  Boundaries:'Other', Basemaps:'Other', Other:'Other'};
+const MGROUP_CAT={Nowcast:'what-now', Forecast:'what-next', 'Impact Assessment':'what-if',
+                  'Workflow Outputs':'what-if', Events:'what-if'};
+// The points where we knowingly disagree with the site's config. SOURCE OF TRUTH is
+// czdt-mission-sync.py's OVERRIDES, which carries each one's full reason and the date it
+// was measured; the mirror's `notes` list every one it applied. This copy exists only for
+// the LIVE path — a live config is unnormalised, and taking its cogMin/cogMax verbatim
+// would undo, on a good network, the three corrections the mirror makes.
+const M_OVERRIDES=[
+  [/^chesroms_.*-temp$/,            [0,30]],     // config says 0-100 °C; the bay is 0-30
+  [/-impacted_population$/,         [0,4500]],   // head count, not the 0-1 fraction twin
+];
+const mslug=s=>String(s).replace(/[^A-Za-z0-9_]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
+// The same classification czdt-mission-sync.py's classify() makes, kept to what the
+// console needs of a LIVE node: its mirror id, and (for a pgSTAC row) its render spec.
+function classifyLive(node,group){
+  const url=node.url||'', name=node.display_name||node.name||'', ntype=node.type;
+  const common={label:name, group, visible_upstream:!!node.visibility};
+  if(ntype==='vectortile'||/arcgisonline\.com|mt1\.google\.com|openfreemap\.org/.test(url))
+    return {...common, kind:'basemap', id:'bm_'+mslug(name)};
+  if(ntype==='vector'){
+    const tn=new URLSearchParams(url.split('?')[1]||'').get('typeName')||'';
+    return {...common, kind:'wms', id:'wms_'+mslug(tn.split(':').pop()), type_name:tn};
+  }
+  const g=/\/best\/([^/]+)\/default\/\{time\}\/([^/]+)\//.exec(url);
+  if(g) return {...common, kind:'gibs', id:'gibs_'+mslug(g[1]), wmts_layer:g[1]};
+  if(url.startsWith('http://')) return {...common, kind:'unreachable', id:'dead_'+mslug(name)};
+  // A STAC row, whether or not the config remembered the `stac-collection:` prefix
+  // (the 'Josh Flood' node does not — see the mirror's notes).
+  const id=url.includes('stac-collection:')?url.split('stac-collection:')[1]:url;
+  const cmap=String(node.cogColormap||'viridis').toLowerCase();
+  const lo=node.cogMin, hi=node.cogMax;
+  let resc=(typeof lo==='number'&&typeof hi==='number')?[lo,hi]:null;
+  for(const [re,ov] of M_OVERRIDES) if(re.test(id)) resc=ov;
+  return {...common, kind:'stac', id,
+          cmap:CMAP_STOPS[cmap]?cmap:null, rescale:resc, unit:node.cogUnits||null};
+}
+function walkLive(node,path,out){
+  const kids=node.sublayers||[], nm=node.display_name||node.name;
+  if(node.type!=='header') out.push([node,path]);
+  for(const k of kids) walkLive(k,nm?path.concat([nm]):path,out);
+}
+async function loadMission(){
+  let mirror=null, live=null;
+  try{
+    const r=await withTimeout(fetch(MISSION_MIRROR),8000);
+    if(r.ok) mirror=await r.json();
+  }catch(_){ /* not built, or a bare file:// open — the live config can still carry us */ }
+  try{
+    const r=await withTimeout(fetch(`${ISS}/api/configure/get?mission=CoastalZone`,{mode:'cors'}),8000);
+    if(r.ok) live=await r.json();
+  }catch(_){ /* off-VPN / blocked — the mirror is the fallback, which is the whole point */ }
+  if(!mirror&&!live) return;                   // nothing to show; the tree is unchanged
+  const rows=new Map();
+  for(const m of ((mirror||{}).rows||[])) rows.set(m.id,{...m});
+  for(const [k,v] of Object.entries((mirror||{}).palettes||{})) MPALETTES[k]=v;
+  if(live){
+    const flat=[]; for(const top of (live.layers||[])) walkLive(top,[],flat);
+    for(const [node,path] of flat){
+      const c=classifyLive(node,path.filter(Boolean));
+      const prev=rows.get(c.id);
+      // The live config wins on everything it can state without validation (label,
+      // group, colour, range). The mirror keeps what only a capabilities fetch knows.
+      if(prev) rows.set(c.id,{...prev,...c, kind:prev.kind==='dead'?'dead':c.kind});
+      else rows.set(c.id,{...c, liveOnly:1});
+    }
+    // A row the mirror has and the live config no longer lists: the site dropped it.
+    for(const [id,r] of rows) if(!flat.some(([n,p])=>classifyLive(n,p).id===id)) r.gone=1;
+  }
+  MISSION.clear();
+  // (One upstream display_name ends in a tab — trim rather than render it.)
+  for(const [id,r] of rows) if(r.kind!=='basemap'){ r.label=String(r.label||'').trim(); MISSION.set(id,r); }
+  missionSrc=(live&&mirror)?'live+mirror':(live?'live':'mirror');
+  for(const [id,m] of MISSION){
+    if(m.kind==='stac') continue;              // loadCatalog already has every pgSTAC row
+    const t0=m.t0||null, t1=m.t1||null;
+    const v=m.kind==='gibs'?m.wmts_layer:(m.kind==='wms'?String(m.type_name||id).split(':').pop():varOf(id));
+    // `dead` and `unreachable` are pend rows — greyed, inert, with the reason in the
+    // tooltip. That is deliberate and permanent: four of the config's pgSTAC ids do not
+    // exist in pgSTAC, and the GWC node is plain HTTP on a bare IP, which an HTTPS page
+    // cannot load at all. A checkbox for either would switch on an empty layer.
+    const drawable=(m.kind==='gibs'||m.kind==='wms');
+    upsertRow(DATA,{id, v, cat:MGROUP_CAT[(m.group||[])[0]]||catOf(id),
+                    src:m.kind==='gibs'?'NASA GIBS (WMTS)':m.kind==='wms'?'CZDT GeoServer':(m.label||id),
+                    t0, t1,
+                    bbox:m.kind==='gibs'?[-180,-85.05,180,85.05]:null,
+                    mission:1, nodomain:1,
+                    ...(drawable?{}:{pend:1, why:m.why||'the site lists this layer; we cannot draw it',
+                                     tag:m.kind==='unreachable'?'MIXED CONTENT':'NOT IN pgSTAC'})});
+  }
+  const el=document.getElementById('missionStat'), pill=document.getElementById('missionPill');
+  const n=MISSION.size;
+  el.textContent=missionSrc==='live+mirror'?`CoastalZone mission: live (${n})`
+                :missionSrc==='live'?`CoastalZone mission: live, no mirror (${n})`
+                :`CoastalZone mission: mirror (${n})`;
+  if(missionSrc!=='live+mirror'){
+    document.getElementById('missionDot').style.background='var(--warn)';
+    document.getElementById('missionDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
+  }
+  pill.hidden=false;
+}
+// The side-map lookups the rest of the console uses. Deliberately a SIDE map and not
+// fields on the row: loadCatalog's merge rebuilds every pgSTAC row from scratch keeping
+// only six keys, and the 30 s ephemeral poller splices rows out of DATA/CAT — anything
+// stored on a row is lost by the second render.
+const missionOf=id=>MISSION.get(id)||null;
+const missionKind=id=>{const m=MISSION.get(id);return m?m.kind:null;};
+// True for a mirrored row that is NOT a pgSTAC collection. Every guard that has to
+// distinguish "this id can be asked of TiTiler" from "this id cannot" tests this.
+const missionNonStac=id=>{const k=missionKind(id);return !!k&&k!=='stac';};
+
 // Freshness first, then the model's reading of it. The two are deliberately
 // separated: how old the data is, is a fact off the manifest; what it means is
 // generated, can be wrong, and is labelled as such.
@@ -794,6 +954,9 @@ function renderLive(m){
 const _ROOTQ=new URLSearchParams(location.search);
 const STAC=(_ROOTQ.get('stac')||"https://iss.czdt.smce.nasa.gov/stac").replace(/\/+$/,'');
 const TITILER=(_ROOTQ.get('titiler')||"https://iss.czdt.smce.nasa.gov/titilerpgstac").replace(/\/+$/,'');
+// The MMGIS instance itself, for /api/configure/get (loadMission). Derived from ?stac=
+// so the same override that points the tiles at a proxy points the config there too.
+const ISS=STAC.replace(/\/stac\/?$/,'');
 
 // Per-variable render defaults (colormap + rescale) for TiTiler, transcribed from the live
 // CoastalZone MMGIS config (/api/configure/get?mission=CoastalZone → cogColormap/cogMin/cogMax)
@@ -1018,10 +1181,15 @@ try{
     const bridge=new URLSearchParams(location.search).get('bridge');
     map.on('click',e=>{
       if(bridge){
-        const top=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).pop()||null; // topmost visible
+        // Same filter and same `kind` as postMapState, for the same reason: the id this
+        // POST names is the one the agent will hand to sample_point, so a GIBS or
+        // GeoServer layer has to arrive labelled as a picture, and a liveOnly row —
+        // one the committed mirror does not carry — must not arrive at all.
+        const top=stack.filter(id=>{const r=active.get(id);
+          return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;}).pop()||null; // topmost visible
         fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({lon:+e.lngLat.lng.toFixed(5),lat:+e.lngLat.lat.toFixed(5),
-            layer:top,t:new Date().toISOString()})}).catch(()=>{});
+            layer:top,kind:top?(missionKind(top)||'stac'):null,t:new Date().toISOString()})}).catch(()=>{});
       }
       // ...and read the value out of every visible layer, right here on the map. The
       // bridge POST above is the agent's copy of the same click; this one is the human's,
@@ -1063,7 +1231,19 @@ const active=new Map();   // id -> {d,srcId,lyrId,cmap,resc,opacity,visible,deg,
 const stack=[];
 const lid=id=>'r_'+String(id).replace(/[^A-Za-z0-9_]/g,'_');
 const ID_VIZ={ 'MD_GCS_3m_NAVDm':['viridis','0,300'], 'gpw_v4':['jet','0,6000'] };
-function vizFor(d){ return ID_VIZ[d.id]||VIZ[d.v]||['viridis','0,1']; }
+// ID_VIZ first (two ids the mission does not carry), then the mission's own normalised
+// colormap+range, then the per-variable VIZ table. The mission entry beats VIZ because it
+// is the same numbers VIZ was transcribed from — minus the transcription.
+function vizFor(d){
+  if(ID_VIZ[d.id]) return ID_VIZ[d.id];
+  const base=VIZ[d.v]||['viridis','0,1'];
+  const m=MISSION.get(d.id);
+  // Merged per field, not all-or-nothing: the 'Josh Flood' node states a colormap
+  // (Greys) and no range at all, and taking the pair together would drop the colormap.
+  if(m&&(m.cmap||(m.rescale&&m.rescale.length===2)))
+    return [m.cmap||base[0], (m.rescale&&m.rescale.length===2)?`${m.rescale[0]},${m.rescale[1]}`:base[1]];
+  return base;
+}
 function bboxOf(d){
   const bb=d.bbox;
   // global collections render as a flat sheet over the whole world — clamp the outline to the bay
@@ -1114,6 +1294,76 @@ function datetimeParam(){
 const DAY=86400000;
 const isoZ=(ms,endOfDay)=>new Date(ms).toISOString().slice(0,10)+(endOfDay?'T23:59:59Z':'T00:00:00Z');
 const fmtDay=ms=>new Date(ms).toISOString().slice(0,10);
+
+// ---------- GIBS WMTS rows (the mission's 12 imagery layers) ----------
+// GIBS' template is `…/{time}/<TileMatrixSet>/{z}/{y}/{x}.png`, where {y} is the matrix
+// ROW — which is exactly what MapLibre substitutes for {y}. So the mirror's url goes to
+// MapLibre verbatim and only {time} has to be filled in.
+//
+// Two things the mirror knows and the site's config does not:
+//  * `maxzoom` is the top level of the layer's own matrix set, not the site's flat
+//    maxNativeZoom:13. One level past it is not a coarse tile, it is HTTP 400 (measured
+//    2026-09-20: GoogleMapsCompatible_Level7 answers 200 at z7 and 400 at z8).
+//  * `ranges` is the real coverage, gaps and all — up to 23 disjoint spans for one layer.
+//    A day in a gap is a 404 with an HTML body, and map.on('error') can only clear the
+//    loading badge, so the honest move is to build no source at all for such a day.
+const inGibsRange=(g,day)=>(g.ranges||[]).some(([a,b])=>day>=a&&day<=b);
+// The day to request. `null` = the playhead is on a day this layer does not have.
+// At "all time" there is no day to honour, so use the newest one capabilities reported —
+// the same convention titilerPoint uses when the time filter is off.
+function gibsDay(r){
+  const g=r.gibs;
+  if(!tWin) return g.default_day||null;
+  const want=fmtDay(tWin.a);
+  // A period longer than a day (the monthly SMAP layers) is snapped by GIBS itself:
+  // 2026-08-15 and 2026-08-01 return byte-identical tiles for the P1M layer (measured),
+  // so a plain containment test against the span is the whole of the arithmetic needed.
+  return inGibsRange(g,want)?want:null;
+}
+const gibsTileUrl=(r,day)=>r.gibs.tiles.replace('{time}',day);
+function buildGibsSource(r){
+  r.day=gibsDay(r);
+  if(!r.day) return;                  // outside coverage; the tree row says so
+  map.addSource(r.srcId,{type:'raster',tiles:[gibsTileUrl(r,r.day)],tileSize:256,
+                         maxzoom:r.maxzoom,attribution:'NASA GIBS'});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
+function refreshGibs(r){
+  const day=gibsDay(r);
+  // Nothing to do when the day is unchanged AND the source's existence already agrees
+  // with it — both "still drawn" and "still deliberately absent".
+  if(day===r.day && (!day||map.getLayer(r.lyrId))) return;
+  if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+  if(map.getSource(r.srcId)) map.removeSource(r.srcId);
+  buildGibsSource(r); restack(); renderTree();
+}
+
+// ---------- GeoServer vector rows ----------
+// WMS, not WFS-to-GeoJSON: these five feature types are 20–158 MB of GeoJSON unclipped,
+// and a raster tile keeps that entirely server-side. MapLibre fills {bbox-epsg-3857}.
+//
+// `styles=line` rather than the default: GeoServer's stock polygon style is an OPAQUE GREY
+// fill that hides the basemap (measured), and this instance has dynamic styling disabled —
+// SLD_BODY is accepted and ignored, returning byte-identical tiles — so the site's own
+// Leaflet colours cannot be reproduced through WMS. The stock `line` style draws the
+// boundaries only over a transparent background, which is what an overlay needs. Two of
+// the five (counties, impacted population) are outline-only on the site too.
+const WMS_STYLE='line';
+function wmsTileUrl(m){
+  return `${m.wms}?service=WMS&version=1.1.1&request=GetMap`
+    +`&layers=${encodeURIComponent(m.type_name)}&styles=${WMS_STYLE}`
+    +`&bbox={bbox-epsg-3857}&width=256&height=256&srs=EPSG:3857`
+    +`&format=image/png&transparent=true`;
+}
+function buildWmsSource(r){
+  map.addSource(r.srcId,{type:'raster',tiles:[wmsTileUrl(r.wms)],tileSize:256,
+                         attribution:'CZDT GeoServer'});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
 // ---------- Baked event rasters ----------
 // The Florence layers have no pgSTAC collection behind them, so there are no TiTiler
 // tiles to ask for. Each is one PNG filmstrip written by florence-backfill.py: every
@@ -1126,8 +1376,11 @@ const bakedPng=new Map();   // file -> Promise<{px}>, so a re-added layer decode
 // Keyed on the full path, not the bare filename: there are two baked stores now
 // (the Florence event and the live keep-up), and they share variable names — a
 // cache keyed on "…-Kd_490.png" alone would serve 2018 pixels for the live layer.
-function loadBakedPng(root,file){
-  const key=`${root}/${file}`;
+const loadBakedPng=(root,file)=>loadPng(`${root}/${file}`);
+// One decoded PNG's pixels, memoised by URL. Shared by the baked filmstrips and by
+// gibsPoint, which reads a single WMTS tile — same CORS trap, same rejection eviction,
+// so it is one function rather than two that drift.
+function loadPng(key){
   if(bakedPng.has(key)) return bakedPng.get(key);
   const p=(async()=>{
     const img=new Image();
@@ -1144,7 +1397,7 @@ function loadBakedPng(root,file){
     const g=c.getContext('2d',{willReadFrequently:true});
     g.drawImage(img,0,0);
     // grayscale+alpha decodes to RGBA with R=G=B=the value byte, A=the validity mask
-    return {px:g.getImageData(0,0,c.width,c.height).data};
+    return {px:g.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height};
   })();
   bakedPng.set(key,p);
   // Never cache a failure. This memoises the PROMISE, so a fetch that failed once — an
@@ -1507,6 +1760,8 @@ function buildSource(r){
   if(r.wind) return buildWindSource(r);
   if(r.pmt) return buildPmtSource(r);
   if(r.baked) return buildBakedSource(r);
+  if(r.gibs) return buildGibsSource(r);
+  if(r.wms) return buildWmsSource(r);
   // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
   // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
@@ -1519,6 +1774,8 @@ function rebuildSource(r){
   if(r.wind) return refreshWind(r);     // swap the overlay's frame in place
   if(r.pmt) return refreshPmt(r);       // swap the pmtiles archive for this frame
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
+  if(r.gibs) return refreshGibs(r);     // swap {time}, or withdraw the source entirely
+  if(r.wms) return;                     // no time dimension — the tiles never change
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   buildSource(r); restack();
@@ -1537,8 +1794,16 @@ function postMapState(){
   // Report each visible layer WITH the colormap+rescale the console is actually using,
   // so a server-side snapshot (render_map) matches what the user sees for any layer —
   // no duplicated color table to drift. Order is bottom→top; `top` is the topmost.
-  const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible;})
-    .map(id=>{const r=active.get(id);return {id, cmap:r.cmap, rescale:r.resc};});
+  // `kind` rides along so the server never has to infer what an id is. Without it a bare
+  // render_map or sample_point on a mirrored GIBS/GeoServer id reads as "TiTiler is down"
+  // instead of "that layer is a picture; here is the collection that has the numbers".
+  // A `liveOnly` row is withheld entirely: it exists in a config newer than the committed
+  // mirror, so the server structurally cannot know it, and naming it would only produce
+  // a confident answer about the wrong thing.
+  const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
+    .map(id=>{const r=active.get(id);
+      return {id, kind:missionKind(id)||(r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
+              cmap:r.cmap, rescale:r.resc};});
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
   // without it, "what do you see" described the newest slice while the user was parked on
@@ -1562,26 +1827,40 @@ function addLayer(d,opts={}){
   // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies. The
   // wind layer is a third kind: a canvas overlay, not a MapLibre source at all.
   const b=d.baked, wnd=d.wind, pmt=d.pmt;
+  // A mirrored GIBS or GeoServer row: not a pgSTAC collection, so no colormap/rescale of
+  // ours applies (GIBS ships pre-coloured pixels and GeoServer its own SLD) and the two
+  // STAC probes at the bottom of this function would 404 on every add.
+  const mi=MISSION.get(d.id)||null;
+  const gibs=(mi&&mi.kind==='gibs')?mi:null, wms=(mi&&mi.kind==='wms')?mi:null;
   const meta=b||wnd||pmt;
+  const own=meta||gibs||wms;      // everything needed already travelled with the row
   const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]
     :(wnd?['wind',`0,${WIND_RAMP_MAX}`]
-    :(pmt?[pmt.cmap,`${pmt.enc.vmin},${pmt.enc.vmax}`]:vizFor(d)));
+    :(pmt?[pmt.cmap,`${pmt.enc.vmin},${pmt.enc.vmax}`]
+    :(gibs||wms?[null,null]:vizFor(d))));
   const deg=b?b.grid.deg:gsdHint(d.id);
   const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
-           opacity:0.85, visible:true, deg, unit:meta?meta.unit:null, label:meta?meta.label:null,
-           maxzoom:zoomForGsd(deg),
+           opacity:0.85, visible:true, deg, unit:meta?meta.unit:(mi?mi.unit:null),
+           label:meta?meta.label:(mi?mi.label:null),
+           // GIBS' own matrix set, not zoomForGsd — one level past it is HTTP 400.
+           maxzoom:gibs?gibs.maxzoom:zoomForGsd(deg),
            baked:b?{...b,png:null}:null, enc:b?b.enc:(pmt?pmt.enc:null), frame:null,
            wind:wnd?{...wnd}:null, windOverlay:null,
            pmt:pmt?{...pmt}:null,
+           gibs:gibs?{...gibs}:null, wms:wms?{...wms}:null, day:null,
            canvas:b?document.createElement('canvas'):null,
-           span:meta?[Date.parse(meta.times[0]),Date.parse(meta.times[meta.times.length-1])]:null};
+           span:meta?[Date.parse(meta.times[0]),Date.parse(meta.times[meta.times.length-1])]
+                :(gibs&&gibs.t0&&gibs.t1?[Date.parse(gibs.t0),Date.parse(gibs.t1)]:null)};
   active.set(d.id,r); stack.push(d.id);
+  // A row kept out of the domain scan while it was off has to be let in now, or the
+  // playhead cannot reach the days it is the only layer to have.
+  if(d.nodomain) initTime();
   const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends(); postMapState();
-  if(meta) return;   // no collection to probe — the manifest already said everything
+  if(own) return;    // no collection to probe — the manifest/mirror already said everything
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
@@ -1622,6 +1901,7 @@ function dropLayer(id){
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
   const i=stack.indexOf(id); if(i>=0) stack.splice(i,1);
+  if(r.d.nodomain) initTime();          // it stops driving the timeline again
   syncFootprints(); renderTree(); renderLegends(); postMapState(); sync3dLayers();
 }
 function syncFootprints(){
@@ -1662,8 +1942,12 @@ function labelUnitFor(r){
   const d=r.d, b=r.baked;
   if(r.wind) return {label:r.wind.label||'10 m wind', unit:'m/s', kShift:0};
   const [vLabel,vUnit]=(b?[]:(VMETA[d.v]||[]));
+  // The mission's cogUnits is the site's own answer for a mirrored row, and for a GIBS
+  // or GeoServer row it is the ONLY answer — VMETA[varOf(id)] on those ids is a miss at
+  // best, and at worst a unit from an unrelated pgSTAC variable.
+  const mu=(MISSION.get(d.id)||{}).unit;
   const label=(b&&b.label)||vLabel||r.label||nameOf(d);
-  const unit=b?prettyUnit(b.unit):(vUnit!=null?vUnit:(r.unit||''));
+  const unit=b?prettyUnit(b.unit):(vUnit!=null?vUnit:(mu||r.unit||''));
   if(!b&&/^k(elvin)?$/i.test(unit)) return {label, unit:'°C', kShift:-273.15};
   return {label, unit, kShift:0};
 }
@@ -1676,6 +1960,28 @@ function legendHtml(r){
       <div class="lg-bar" style="background:${WIND_LEGEND_CSS}"></div>
       <div class="lg-tk">${['0','11','22','33+'].map(t=>`<span>${t}</span>`).join('')}</div>
       <div class="lg-f"><span>animated particles + speed</span><span>NOAA GFS</span></div>
+    </div>`;
+  }
+  // GIBS ships its own legend as an SVG, keyed to the palette the pixels were coloured
+  // with — the real thing, where CMAP_STOPS could only approximate a ramp we never chose.
+  // A categorical one (OPERA DSWx) gets the class list instead: there is no ramp to draw.
+  if(r.gibs){
+    const g=r.gibs, pal=g.palette&&MPALETTES[g.palette];
+    const swatch=(pal&&pal.categorical)
+      ? `<div class="lg-cls">${Object.entries(pal.classes).map(([code,name])=>
+          `<span class="lg-cl"><i style="background:${esc(rgbCss(pal,+code))}"></i>${esc(name)}</span>`).join('')}</div>`
+      : (g.legend?`<img class="lg-img" src="${esc(g.legend)}" alt="${esc(g.label||'')} legend" loading="lazy">`:'');
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))}${r.unit?` <span style="font-weight:500;color:var(--muted)">(${esc(r.unit)})</span>`:''}</div>
+      ${swatch}
+      <div class="lg-f"><span>${esc(r.day||'no day in coverage')}</span><span>NASA GIBS</span></div>
+    </div>`;
+  }
+  if(r.wms){
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))}</div>
+      <img class="lg-img" src="${esc(r.wms.wms)}?service=WMS&amp;version=1.1.1&amp;request=GetLegendGraphic&amp;format=image/png&amp;layer=${encodeURIComponent(r.wms.type_name)}&amp;style=${WMS_STYLE}" alt="legend" loading="lazy">
+      <div class="lg-f"><span>vector outlines</span><span>CZDT GeoServer</span></div>
     </div>`;
   }
   const {label,unit,kShift}=labelUnitFor(r);
@@ -1797,8 +2103,79 @@ async function bakedPoint(r,lon,lat){
     : e.vmin+(e.vmax-e.vmin)*t;
   return {value, bound:t===0?'≤':t===1?'≥':''};
 }
-// One layer's reading at a point: {value?, bound?, note?}. `note` is why there is no
-// number — never a stand-in for one.
+// A GIBS layer is a picture, so a reading means inverting its palette — and that is only
+// honest for a CATEGORICAL one, where the published colormap maps each rgb to an exact
+// class code. For the continuous palettes (chlorophyll, SST, salinity) an rgb identifies a
+// BIN, not a value; the float original is in pgSTAC or one CMR call away, so this abstains
+// and the agent side redirects there via the mirror's `equivalent`.
+// The tile is fetched from GIBS directly rather than read back out of MapLibre's canvas:
+// past the layer's own matrix set MapLibre magnifies the deepest tile, and an interpolated
+// colour sits between two classes, in no bin at all. So clamp z to maxzoom and read the
+// native pixel.
+async function gibsPoint(r,lon,lat){
+  const g=r.gibs;
+  if(!r.day) return {note:'no data on this date'};
+  const pal=MPALETTES[g.palette];
+  if(!g.categorical||!pal||!pal.lut) return {note:'pre-coloured tiles'};
+  const z=Math.max(0,Math.min(Math.floor(map.getZoom()),r.maxzoom));
+  const n=2**z, fx=(lon+180)/360*n;
+  const rad=lat*Math.PI/180;
+  const fy=(1-Math.log(Math.tan(rad)+1/Math.cos(rad))/Math.PI)/2*n;
+  if(!isFinite(fy)||fy<0||fy>=n) return {note:'outside the tile grid'};
+  const tx=Math.floor(fx), ty=Math.floor(fy);
+  const base=gibsTileUrl(r,r.day).replace('{z}',z).replace('{y}',ty).replace('{x}',tx);
+  // Measured 2026-09-20: the SAME tile URL is not byte-stable. Most renders come back
+  // exactly palette-matched (a ~2 KB PNG, 5 distinct colours, 100% of opaque pixels in the
+  // colormap); a minority come back as a ~100 KB continuous-tone image with essentially no
+  // palette colour in it — a bad render upstream, not a colormap change. One retry past
+  // the memo cache (`czdt=` is ignored by WMTS) turns that from an abstention into an
+  // answer; a second unmatched read is reported as an abstention rather than snapped to
+  // the nearest class.
+  for(const attempt of [0,1]){
+    const url=attempt?`${base}?czdt=${Date.now()}`:base;
+    let img;
+    try{ img=await loadPng(url); }
+    catch(_){ return {note:'no tile here'}; }    // 404 = outside this day's coverage
+    const px=Math.min(img.w-1,Math.floor((fx-tx)*img.w));
+    const py=Math.min(img.h-1,Math.floor((fy-ty)*img.h));
+    const k=(py*img.w+px)*4;
+    if(!img.px[k+3]) return {note:'no retrieval'};
+    const code=pal.lut[`${img.px[k]},${img.px[k+1]},${img.px[k+2]}`];
+    if(code!=null) return {text:(pal.classes||{})[String(code)]||`class ${code}`};
+    bakedPng.delete(url);                        // do not remember a bad render
+  }
+  return {note:"colour is not in this layer's palette"};
+}
+// A GeoServer row has no pixels worth inverting — it is polygons drawn as outlines — so a
+// click is a feature query. WFS with a tiny bbox, not WMS GetFeatureInfo: GetFeatureInfo
+// needs a synthetic BBOX/WIDTH/HEIGHT/I/J that is easy to get wrong at low zoom, defaults
+// to FEATURE_COUNT=1 (silently dropping overlapping polygons), and returns megabyte
+// geometries unless constrained. `propertyName` also keeps the geometry out of the
+// response entirely: 17 KB for the whole bay box instead of 158 MB.
+// Axis order, measured 2026-09-20: with the short `EPSG:4326` form this GeoServer reads
+// the bbox as lon,lat; with `urn:ogc:def:crs:EPSG::4326` it reads lat,lon. The short form
+// with lat first returns 0 features and no error, which is the trap.
+async function wfsPoint(r,lon,lat,signal){
+  const m=r.wms, e=2e-4;                       // ~20 m box; a polygon that meets it contains the click
+  const props=[m.label_field,...(m.value_fields||[])].filter(Boolean);
+  const u=`${m.wfs}?service=WFS&version=2.0.0&request=GetFeature`
+    +`&typeNames=${encodeURIComponent(m.type_name)}&outputFormat=application/json&count=3`
+    +(props.length?`&propertyName=${encodeURIComponent(props.join(','))}`:'')
+    +`&bbox=${(lon-e).toFixed(5)},${(lat-e).toFixed(5)},${(lon+e).toFixed(5)},${(lat+e).toFixed(5)},EPSG:4326`;
+  let j;
+  try{ j=await (await withTimeout(fetch(u,{signal}),8000)).json(); }
+  catch(err){ return {note:err&&err.name==='AbortError'?'':'feature query failed'}; }
+  const f=(j.features||[])[0];
+  if(!f) return {note:'no feature here'};
+  const p=f.properties||{};
+  const name=m.label_field?p[m.label_field]:null;
+  const vals=(m.value_fields||[]).map(k=>p[k]!=null?`${k} ${fmtVal(+p[k])||p[k]}`:null).filter(Boolean);
+  const more=(j.features.length>1)?` +${j.features.length-1} more`:'';
+  return {text:[name,vals.join(', ')].filter(Boolean).join(' · ')+more||'(no attributes)'};
+}
+// One layer's reading at a point: {value?, bound?, text?, note?}. `note` is why there is no
+// number — never a stand-in for one. `text` is a reading that is not a quantity (a class
+// name, a feature's attributes), so it is printed verbatim with no unit.
 async function samplePoint(r,lon,lat,signal){
   if(r.wind){
     const g=r.windOverlay&&r.windOverlay._grid;
@@ -1808,6 +2185,8 @@ async function samplePoint(r,lon,lat,signal){
   }
   if(r.baked) return bakedPoint(r,lon,lat);
   if(r.pmt) return {note:'pre-coloured tiles'};
+  if(r.gibs) return gibsPoint(r,lon,lat);
+  if(r.wms) return wfsPoint(r,lon,lat,signal);
   try{
     const v=await titilerPoint(r,lon,lat,signal);
     return isFill(v)?{note:'no data'}:{value:v};
@@ -1845,10 +2224,14 @@ function showPixelValues(lngLat){
   const el=pxPopup.getElement();
   for(const id of vis){
     const r=active.get(id), {unit,kShift}=labelUnitFor(r);
-    samplePoint(r,lon,lat,signal).then(({value,bound,note})=>{
+    samplePoint(r,lon,lat,signal).then(({value,bound,text,note})=>{
       // The popup may have been re-clicked, closed, or the layer switched off meanwhile.
       if(seq!==pxSeq||!el.isConnected) return;
       const cell=el.querySelector(`[data-px="${CSS.escape(id)}"]`); if(!cell) return;
+      // A class name or a feature's attributes: not a number, so no unit and no kShift —
+      // "Open Water °C" would be nonsense, and `1` is not the answer to what a DSWx
+      // pixel says.
+      if(text!=null){ cell.classList.remove('dim'); cell.textContent=text; return; }
       const txt=value==null?null:fmtVal(value+kShift);
       cell.classList.toggle('dim',txt==null);
       cell.innerHTML=txt==null
@@ -1890,9 +2273,25 @@ const GROUPS=[
   [/^gpw|population/i,                          'Other','Population'],
 ];
 const GORDER=['Nowcast','Forecast','Assess','Scenarios','Collections','Other'];
-function groupOf(id){ for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b]; return ['Other','Uncategorized']; }
+// The mission's own header path, for a row the regexes above cannot place. Order matters:
+// GROUPS is hand-tuned for the pgSTAC ids (ChesROMS surface/bottom, the event backfills),
+// while 18 of the mission's 37 pgSTAC nodes sit in one flat "Other" — so the mission wins
+// only where our regexes gave up, which is every gibs_/wms_ row and nothing else today.
+function missionGroupOf(id){
+  const m=MISSION.get(id); if(!m) return null;
+  const g=m.group||[]; if(!g.length) return null;
+  const sub=g[1]||(g[0]==='Other'?null:g[0]);
+  return sub?[MGROUP_TOP[g[0]]||'Other',sub]:null;
+}
+function groupOf(id){
+  for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b];
+  return missionGroupOf(id)||['Other','Uncategorized'];
+}
 function varOf(id){ const p=String(id).split('-'); return p[p.length-1]||id; }
 function catOf(id){
+  // The site's own Nowcast/Forecast split beats our id regex where it exists.
+  const m=MISSION.get(id);
+  if(m&&MGROUP_CAT[(m.group||[])[0]]) return MGROUP_CAT[m.group[0]];
   if(/forecast|prediction/i.test(id)) return 'what-next';
   if(/matthew|_jpl_nasa_gov|_gov-|^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)) return 'what-if';
   return 'what-now';
@@ -1900,6 +2299,10 @@ function catOf(id){
 // ChesROMS ships surface/bottom variants of the same variable — keep the qualifier visible.
 function nameOf(d){
   if(d.v==='wind10m') return '10 m wind (animated)';
+  // The site's display name, where it has one — "Dynamic Surface Water Extent (Best,
+  // OPERA_L3_DSWx-HLS)" rather than the WMTS layer id we had to derive an id from.
+  const mm=MISSION.get(d.id);
+  if(mm&&mm.label&&mm.label!==d.id) return mm.label;
   const m=/^chesroms_ECB_HR_avg-(.+)$/.exec(d.id);
   if(m){ const p=m[1].split('-'); return p.length>1?`${p[0]} ${p[p.length-1]}`:p[0]; }
   return d.v;
@@ -1992,6 +2395,11 @@ function renderTree(){
 // the layer renders blank, so say so rather than leaving it looking broken.
 function outsideWindow(d){
   if(!tDomain||!tWin) return false;
+  const m=MISSION.get(d.id);
+  // A GIBS layer's coverage is a list of spans with gaps in it, not one interval — up to
+  // 23 for one layer. Containment in [t0,t1] would call a gap day covered, and the tile
+  // for it is a 404 with an HTML body that draws nothing and reports nothing.
+  if(m&&m.kind==='gibs'&&m.ranges) return !inGibsRange(m,fmtDay(tWin.a));
   const r=active.get(d.id);
   const e=(r&&r.span)||extentOf(d);
   return !!e&&(e[1]<tWin.a||e[0]>tWin.b);
@@ -2257,6 +2665,19 @@ const quiet=p=>{ p.errorEvent.addEventListener(()=>{}); return p; };
 // (time step, frame, maxzoom), and how to make it. null = nothing to drape right now.
 function spec3d(r){
   if(r.wind) return null;              // screen-space particles; no ground image to drape
+  // A GIBS row is already an XYZ template, so it drapes like any other — but at 256 px
+  // tiles, and capped at its own matrix set. Falling through to the generic branch below
+  // would ask TiTiler for a collection that does not exist and drape nothing, silently.
+  if(r.gibs){
+    if(!r.day) return null;            // playhead is on a day this layer has no tiles for
+    const url=gibsTileUrl(r,r.day);
+    return {key:`gibs:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
+      new Cesium.UrlTemplateImageryProvider({url, tileWidth:256, tileHeight:256,
+        maximumLevel:r.maxzoom, hasAlphaChannel:true})))};
+  }
+  // GeoServer's {bbox-epsg-3857} is a MapLibre substitution Cesium does not make. Rather
+  // than translate it, say the layer was skipped — see apply3dLayers' toast.
+  if(r.wms) return null;
   if(r.pmt){
     if(!(r.frame>=0)) return null;
     const url=`${r.pmt.root}/${r.pmt.frames[r.frame]}`;
@@ -2294,6 +2715,7 @@ function apply3dLayers(){
   for(const id of stack){
     const r=active.get(id); if(!r||!r.visible) continue;
     if(r.wind){ skipped.push(nameOf(r.d)); continue; }
+    if(r.wms){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
     const s=spec3d(r); if(s) want.set(id,s);
   }
   for(const [id,cur] of layers3d){
@@ -2311,7 +2733,7 @@ function apply3dLayers(){
   // New layers were appended on top; reorder only if that (or a 2D reorder) left it wrong.
   if(order.some((l,i)=>coll.indexOf(l)!==i)) for(const l of order) coll.raiseToTop(l);
   const sk=skipped.join(', ');
-  if(sk&&sk!==skipped3d) show3dMsg(`Shown in 2D only: ${esc(sk)} (animated particles)`,6000);
+  if(sk&&sk!==skipped3d) show3dMsg(`Shown in 2D only: ${esc(sk)}`,6000);
   skipped3d=sk;
 }
 
@@ -2402,7 +2824,17 @@ const spanFor=r=>(r&&r.span)||extentOf(r.d);
 
 function initTime(){
   let lo=Infinity, hi=-Infinity;
-  for(const d of CAT){ const e=extentOf(d); if(!e) continue; if(e[0]<lo)lo=e[0]; if(e[1]>hi)hi=e[1]; }
+  // `nodomain`: a mirrored GIBS/GeoServer row does not get to reshape the timeline while
+  // it is switched off. MODIS chlorophyll's archive starts 2000-02-24 against this
+  // catalog's floor of 2016-09-01, which would take the domain from ~3,600 to ~9,700
+  // days — the ~600 px slider goes from ~6 to ~16 days per pixel, a full playback wrap
+  // from 84 min to 3.8 h, and drawDivs drops most of 27 year labels, for users who never
+  // turn a GIBS layer on. The true t0/t1 stay on the row, which is what renderAvail's
+  // coverage bar and outsideWindow's "no data on this date" tag read. Once the layer IS
+  // switched on it counts, or its newest day would be unreachable by the slider.
+  for(const d of CAT){
+    if(d.nodomain&&!active.has(d.id)) continue;
+    const e=extentOf(d); if(!e) continue; if(e[0]<lo)lo=e[0]; if(e[1]>hi)hi=e[1]; }
   if(!isFinite(lo)||!isFinite(hi)||hi<=lo){ timebar.hidden=true; tDomain=null; tWin=null; return; }
   tDomain={t0:lo,t1:hi};
   tT.max=String(Math.max(1,Math.round((hi-lo)/DAY)));
@@ -2481,8 +2913,11 @@ function renderAvail(){
   tbAvail.innerHTML=rows.map((r,i)=>{
     const e=spanFor(r); if(!e) return '';
     const l=Math.max(0,pct(e[0])), w=Math.max(0.7,Math.min(100,pct(e[1]))-l);
+    // One bar, but a GIBS archive's spans are not contiguous — say how many gaps are in
+    // it rather than drawing 23 slivers that would be sub-pixel at 6 days per pixel.
+    const gaps=(r.gibs&&r.gibs.ranges&&r.gibs.ranges.length>1)?` · ${r.gibs.ranges.length-1} gap${r.gibs.ranges.length>2?'s':''}`:'';
     return `<div class="av" style="left:${l}%;width:${w}%;top:${i*4}px;background:${catHex(r.d.cat)}"
-      title="${esc(nameOf(r.d))} · data from ${esc(fmtDay(e[0]))} to ${esc(fmtDay(e[1]))}"></div>`;
+      title="${esc(nameOf(r.d))} · data from ${esc(fmtDay(e[0]))} to ${esc(fmtDay(e[1]))}${esc(gaps)}"></div>`;
   }).join('');
 }
 // Rebuilding a raster source is a remove+add, so only do it once the scrub settles.
@@ -2550,11 +2985,19 @@ renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
+// loadMission belongs in HERE, not after loadCatalog: openFromLink's unknown-id branch
+// mints a plain TiTiler row for any ?layer= it does not recognise, which for a mirrored
+// id would draw a blank map with no error — the same trap the baked layers hit (see the
+// comment above openFromLink).
 const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadLive(),loadPace(),
-                                loadPaceGlobal(),loadPrecip(),loadEphemeral()])
+                                loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
-window.czdt={get map(){return map;},active,stack,addLayer,dropLayer,setOpacity,vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;}};
+// This script is a module, so nothing else here is reachable from the devtools console or
+// from a Playwright evaluate — everything worth poking at has to hang off this one object.
+window.czdt={get map(){return map;},get CAT(){return CAT;},active,stack,addLayer,dropLayer,setOpacity,
+             vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;},gotoDay,spec3d,
+             MISSION,get missionSrc(){return missionSrc;}};
 
 // ---------- Agent ----------
 const trace=document.getElementById('trace');
@@ -2578,8 +3021,13 @@ function resolve(text){
     [['phyto','plankton'],'phytoplankton'],
   ];
   let v=null; for(const [ks,vv] of kw){if(ks.some(k=>t.includes(k))){v=vv;break;}}
-  let pool=v?CAT.filter(d=>d.v===v):CAT.slice();
-  if(!pool.length) pool=CAT.slice();
+  // Only rows this sim can actually drive: a pgSTAC collection with tiles. A mirrored
+  // GIBS row would otherwise win the "prefer newest end date" sort below on nothing but
+  // a t1 of today — its `v` matches no keyword, so it can only be reached by the
+  // no-keyword fallback, which is exactly the path that sorts by date.
+  const usable=CAT.filter(d=>!d.pend&&!missionNonStac(d.id));
+  let pool=v?usable.filter(d=>d.v===v):usable.slice();
+  if(!pool.length) pool=usable.slice();
   // category preference
   let cat=t.includes('what-if')||t.includes('on-demand')||t.includes('scenario')?'what-if':
           t.includes('forecast')||t.includes('what-next')||t.includes('predict')?'what-next':
@@ -2587,7 +3035,7 @@ function resolve(text){
   if(cat&&pool.some(d=>d.cat===cat))pool=pool.filter(d=>d.cat===cat);
   // prefer newest end date
   pool=pool.slice().sort((a,b)=>(b.t1||'').localeCompare(a.t1||''));
-  return pool[0]||CAT[0]||DATA[0];
+  return pool[0]||usable[0]||DATA[0];
 }
 
 // LIVE "Discover source": query the real CZDT STAC catalog for the collection
