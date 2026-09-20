@@ -513,7 +513,7 @@ def diff(old: dict | None, new: dict) -> list[str]:
         return ["first pass — no previous mirror to compare against"]
     o = {r["id"]: r for r in old.get("rows", [])}
     n = {r["id"]: r for r in new["rows"]}
-    out = []
+    out, fresher = [], []
     try:
         age = dt.datetime.strptime(old["generated"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
         stalled = (dt.datetime.now(dt.timezone.utc) - age).days
@@ -544,6 +544,15 @@ def diff(old: dict | None, new: dict) -> list[str]:
         if stalled and a.get("t1") and b.get("t1") and a["t1"] == b["t1"] \
                 and b["kind"] == "gibs" and not b.get("stale"):
             out.append(f"NO-NEW-DATA {i} — newest day still {b['t1']} after {stalled} days")
+        if a.get("t1") and b.get("t1") and str(b["t1"]) > str(a["t1"]):
+            fresher.append(f"{i} {a['t1']}->{b['t1']}")
+    # Aggregated, not one line per row: on a normal day most of the 52 dated rows
+    # advance, and 52 lines of good news would bury the one line that isn't. This
+    # is also what keeps a days-only pass from reporting "no drift" while still
+    # rewriting the mirror — the commit message would then explain nothing.
+    if fresher:
+        out.append(f"NEW-DATA  {len(fresher)} layer(s) advanced: " + ", ".join(fresher[:8])
+                   + (f", +{len(fresher) - 8} more" if len(fresher) > 8 else ""))
     return out
 
 

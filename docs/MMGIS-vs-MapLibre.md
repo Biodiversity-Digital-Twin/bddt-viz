@@ -5,6 +5,16 @@ MMGIS → TiTiler → pgSTAC/COG (see `UNDER-THE-HOOD.md` §3–7). **This demo'
 is MapLibre GL JS reading pre-rendered **PMTiles / filmstrip PNGs** as static
 files — no tile server at all (§6, §12).
 
+> **Since this was written, the demo stopped being purely static.** The table below is
+> still the right comparison of the two *rendering models*, but the console now also reads
+> the production stack live — pgSTAC's 74 collections through TiTiler — pulls real NASA data
+> on demand into memory (`ingest_ephemeral`, `ingest_dswx`), and **mirrors the MMGIS
+> CoastalZone mission's own layer tree**: its GIBS WMTS and GeoServer layers, its grouping,
+> its colormaps. So the honest current statement is not "no tile server" but "no tile server
+> *required* — pre-baked frames still work with everything down, and the live paths are
+> additive". What is mirrored, and which of those layers can answer a question about a
+> number, is in `MCP-SERVER.md` (*The CoastalZone mission: three kinds of layer*).
+
 ---
 
 ## Side-by-side

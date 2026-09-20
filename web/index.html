@@ -1977,6 +1977,20 @@ function legendHtml(r){
       <div class="lg-f"><span>${esc(r.day||'no day in coverage')}</span><span>NASA GIBS</span></div>
     </div>`;
   }
+  // A categorical baked layer (the DSWx pull) has class codes, not a range: label the
+  // ramp's own colours with the class names rather than drawing a 0–4 axis.
+  if(b&&b.classes){
+    const stops=CMAP_STOPS[r.cmap]||CMAP_STOPS.viridis, e=b.enc||{vmin:0,vmax:4};
+    const span=Math.max(1,(+e.vmax)-(+e.vmin));
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))} <span style="font-weight:500;color:var(--muted)">(class)</span></div>
+      <div class="lg-cls">${Object.entries(b.classes).map(([code,name])=>{
+        const t=Math.max(0,Math.min(1,(+code-(+e.vmin))/span));
+        return `<span class="lg-cl"><i style="background:${esc(stops[Math.round(t*(stops.length-1))])}"></i>${esc(name)}</span>`;
+      }).join('')}</div>
+      <div class="lg-f"><span>classes, not quantities</span><span>${esc(b.src||'GIBS palette')}</span></div>
+    </div>`;
+  }
   if(r.wms){
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}</div>
@@ -2101,6 +2115,12 @@ async function bakedPoint(r,lon,lat){
   const value=e.scale==='log'
     ? Math.exp(Math.log(e.vmin)+(Math.log(e.vmax)-Math.log(e.vmin))*t)
     : e.vmin+(e.vmax-e.vmin)*t;
+  // The DSWx pull publishes CLASS CODES on the identity encoding (linear 0–255), so this
+  // inversion returns the code exactly — but `1` is not the answer to what a pixel says.
+  if(b.classes){
+    const name=b.classes[String(Math.round(value))];
+    return name?{text:name}:{note:'unknown class code '+Math.round(value)};
+  }
   return {value, bound:t===0?'≤':t===1?'≥':''};
 }
 // A GIBS layer is a picture, so a reading means inverting its palette — and that is only
