@@ -1,7 +1,7 @@
 {
  "mission": "CoastalZone",
  "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
- "generated": "2026-09-22T18:27:43Z",
+ "generated": "2026-09-22T18:45:20Z",
  "counts": {
   "stac": 37,
   "wms": 5,
