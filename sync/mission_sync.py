@@ -616,7 +616,18 @@ def main(argv=None):
         "notes": notes,
     }
 
-    old = json.loads(a.out.read_text()) if a.out.exists() else None
+    # The previous mirror is only a DRIFT BASELINE, so an unreadable one must not stop us
+    # writing the new one. It used to: a merge-conflicted coastalzone.json (markers in it,
+    # from the daily bot and a hand refresh both touching the file) raised JSONDecodeError
+    # here, AFTER the whole crawl had succeeded, and the fresh mirror was thrown away. On the
+    # runner that is self-perpetuating — every later run re-reads the same bad file and dies
+    # at the same line, so the mirror can never repair itself. Lose the drift report instead.
+    old = None
+    if a.out.exists():
+        try:
+            old = json.loads(a.out.read_text())
+        except (json.JSONDecodeError, OSError) as ex:
+            log(f"  NOTE      previous mirror unreadable ({ex}) — writing a fresh one, no drift report")
     drift = diff(old, mirror)
 
     log("\n--- findings " + "-" * 52)
