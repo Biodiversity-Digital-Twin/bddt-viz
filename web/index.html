@@ -1417,8 +1417,12 @@ const VIZ={
   // 0.013 and only ~4% of cells clear 0.02. viridis renders that background at its
   // dark-purple FLOOR, which paints the whole grid one opaque purple sheet and hides the
   // water. `blues` starts pale, so the alpha ramp can fade the baseline out and what
-  // survives reads as water rather than as a basemap. See ALPHA_RAMP and CMAP_PIN below.
-  FloodedFrac_tavg:['blues','0,1'], SoilMoist_tavg_0:['viridis','0,1'],
+  // survives reads as water rather than as a basemap. See ALPHA_RAMP and VIZ_PIN below.
+  // The range is 0–0.5, not MMGIS' 0–1, for the same reason: at 0–1 the wet cells only
+  // reach the pale end of the ramp, so the FAINTEST water came out the brightest thing on
+  // the map. Half a cell under water is the top of the ramp; a click still reads the exact
+  // fraction, and the ~1% of cells above it stay the darkest blue either way.
+  FloodedFrac_tavg:['blues','0,0.5'], SoilMoist_tavg_0:['viridis','0,1'],
   // MMGIS carries two population layers: the Assess ones at 0–1 (fraction) and the
   // workflow output at 0–4499 (head count). These collections are counts.
   impacted_population:['viridis','0,4500'],
@@ -1458,7 +1462,9 @@ const hex2rgb=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt
 //   FloodedFrac_tavg: LIS never writes a true 0 — the driest land cell still carries ~1e-10,
 //   and the bulk of the grid sits under 0.01 (measured: 93% of cells, p90 = 0.013, p95 = 0.039).
 //   Cutting at 0.02 drops that baseline and leaves the ~4% of cells that are actually wet.
-const ALPHA_RAMP={FloodedFrac_tavg:[0.02,0.10]};
+//   These are FRACTIONS OF THE RESCALE RANGE, so they move with it: 0.04 and 0.20 of the
+//   0–0.5 in VIZ are the flooded fractions 0.02 and 0.10.
+const ALPHA_RAMP={FloodedFrac_tavg:[0.04,0.20]};
 const ALPHA_RAMP_DEFAULT=[0.04,0.12];
 const alphaRampFor=v=>ALPHA_RAMP[v]||ALPHA_RAMP_DEFAULT;
 // Build a 256-entry TiTiler RGBA colormap from CMAP_STOPS, with an alpha ramp on the
@@ -1482,7 +1488,10 @@ const VMETA={
   chlor_a:['Chlorophyll-a','mg m⁻³'], carbon_phyto:['Phytoplankton carbon','mg m⁻³'], poc:['Particulate organic carbon','mg m⁻³'],
   ssh_karin:['Sea-surface height','m'], ssh_karin_2:['Sea-surface height','m'], ssha_karin:['SSH anomaly','m'], ssha_karin_2:['SSH anomaly','m'],
   salt:['Salinity','PSU'], temp:['Water temperature','°C'], oxygen:['Dissolved oxygen','mmol m⁻³'], phytoplankton:['Phytoplankton','mmol m⁻³'],
-  FloodedFrac_tavg:['Flooded fraction','0–1'], impacted_population:['Impacted population','people'],
+  // No unit string on flooded fraction: it used to read '0–1', which is the field's domain and
+  // not the colorbar's — the ramp stops at 0.5 (see VIZ), so a title saying 0–1 over ticks
+  // ending at 0.50 contradicts itself. The name plus the ticks already say what it is.
+  FloodedFrac_tavg:['Flooded fraction',''], impacted_population:['Impacted population','people'],
   PRECCON:['Convective precip','kg m⁻² s⁻¹'], PRECTOT:['Total precip','kg m⁻² s⁻¹'], PRECTOTCORR:['Corrected precip','kg m⁻² s⁻¹'],
   TotalPrecip_tavg:['Total precip','kg m⁻² s⁻¹'], SoilMoist_tavg_0:['Soil moisture','0–1'],
   MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²']
@@ -1690,23 +1699,23 @@ const active=new Map();   // id -> {d,srcId,lyrId,cmap,resc,opacity,visible,deg,
 const stack=[];
 const lid=id=>'r_'+String(id).replace(/[^A-Za-z0-9_]/g,'_');
 const ID_VIZ={ 'MD_GCS_3m_NAVDm':['viridis','0,300'], 'gpw_v4':['jet','0,6000'] };
-// Variables where VIZ's colormap beats the mission's. The mirror normally wins — it is the
-// site's own answer — but the site's two flood nodes ask for viridis and Greys, and BOTH of
+// Variables where VIZ beats the mission outright. The mirror normally wins — it is the site's
+// own answer — but the site's three flood nodes ask for viridis/Greys over 0–1, and both of
 // those ramps start opaque and nearly black. Over a field that is 93% dry baseline that is a
-// sheet across the whole grid, so the ramp is ours; the mirror still supplies the range.
-const CMAP_PIN=new Set(['FloodedFrac_tavg']);
+// sheet across the whole grid, so the ramp AND the range are ours here; see VIZ.
+const VIZ_PIN=new Set(['FloodedFrac_tavg']);
 // ID_VIZ first (two ids the mission does not carry), then the mission's own normalised
 // colormap+range, then the per-variable VIZ table. The mission entry beats VIZ because it
 // is the same numbers VIZ was transcribed from — minus the transcription.
 function vizFor(d){
   if(ID_VIZ[d.id]) return ID_VIZ[d.id];
   const base=VIZ[d.v]||['viridis','0,1'];
+  if(VIZ_PIN.has(d.v)) return base;
   const m=MISSION.get(d.id);
   // Merged per field, not all-or-nothing: the 'Josh Flood' node states a colormap
   // (Greys) and no range at all, and taking the pair together would drop the colormap.
   if(m&&(m.cmap||(m.rescale&&m.rescale.length===2)))
-    return [(CMAP_PIN.has(d.v)?base[0]:(m.cmap||base[0])),
-            (m.rescale&&m.rescale.length===2)?`${m.rescale[0]},${m.rescale[1]}`:base[1]];
+    return [m.cmap||base[0], (m.rescale&&m.rescale.length===2)?`${m.rescale[0]},${m.rescale[1]}`:base[1]];
   return base;
 }
 function bboxOf(d){
