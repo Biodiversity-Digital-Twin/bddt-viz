@@ -265,14 +265,43 @@ html[data-embed] #layerPanel{height:auto;max-height:min(calc(100% - 130px - var(
 /* No .closed override here any more: the embed has the rail now, so the same rail button that
    closed a width-0 panel is what reopens it, exactly as in standalone. (It used to collapse to a
    clickable header instead, because with no rail there was nothing else left to click.) */
-/* The attribution floats over the map bottom in the embed. It starts to the RIGHT of the rail:
-   the rail is z-index 545 against this 400, so a full-width strip would have the rail's icons
-   drawn on top of the credit text. Indenting the credit keeps the rail a clean full-height
-   column, which is what makes it read as MMGIS chrome rather than a floating button group. */
-html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);right:0;z-index:400;
-  margin:0;padding:4px 11px;
-  max-height:32%;overflow:auto;border-top:1px solid var(--border);
-  background:color-mix(in srgb,var(--surface-1) 82%,transparent);backdrop-filter:blur(3px)}
+/* The attribution is one click away in the embed, not laid along the bottom. It used to be a
+   fixed strip down there, and in an artifact frame that strip is not a line of small print — it
+   is ~165 px of wrapped text, a quarter of a 620 px iframe, covering the water the map exists to
+   show. Inside LibreChat that is most of what an answer's map is.
+   It cannot just be deleted, which is why this is a popover and not display:none. The map is
+   built with attributionControl:false, so this block is the ONLY place Esri/Maxar imagery, the
+   AWS terrain DEM and the MDI icon set are credited, and it carries the two caveats an embedded
+   viewer needs most: that Florence 2018 is backfilled here rather than from the CZDT catalog,
+   and that suspended matter is derived (Nechad et al. 2010) rather than a NASA product. Behind
+   a control is where MapLibre's own compact attribution puts it, for the same reason.
+   Keeps the page's --surface-1/--border ground rather than the chrome's --color-a: the text
+   colours inside are .credit's own --muted/--ink-2, and they are picked to read against that
+   surface in both themes. */
+html[data-embed] .credit{position:fixed;left:auto;right:10px;
+  bottom:calc(var(--mm-bottom) + 46px);z-index:531;display:none;
+  width:min(430px,calc(100% - var(--mm-bar) - 30px));max-height:min(56vh,340px);overflow:auto;
+  margin:0;padding:9px 11px;border:1px solid var(--border);border-radius:8px;
+  background:color-mix(in srgb,var(--surface-1) 95%,transparent);backdrop-filter:blur(20px);
+  box-shadow:0 6px 20px rgba(0,0,0,.5);transition:bottom .2s ease-in}
+html[data-embed] .credit.open{display:block}
+/* The puck itself: MMGIS chrome in the corner the embed leaves empty (#mmCoord, which owns
+   bottom-right in standalone, is display:none here). Same ground and hover as #mmCompass — the
+   two are the only round buttons that sit straight on the imagery, and they should match.
+   Standalone has no need of it: the credit is ordinary page text under the map there. */
+#mmAttr{display:none}
+html[data-embed] #mmAttr{position:absolute;right:10px;bottom:calc(var(--mm-bottom) + 10px);
+  z-index:530;display:flex;align-items:center;justify-content:center;
+  width:26px;height:26px;padding:0;border-radius:50%;cursor:pointer;
+  border:1px solid var(--color-a1);color:var(--color-f);
+  background:color-mix(in srgb,var(--color-a) 88%,transparent);backdrop-filter:blur(20px);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);transition:border-color .15s,bottom .2s ease-in}
+html[data-embed] #mmAttr:hover,html[data-embed] #mmAttr.on{border-color:var(--color-c)}
+html[data-embed] #mmAttr:focus-visible{outline:1px solid var(--color-c);outline-offset:2px}
+#mmAttr .ic{width:16px;height:16px}
+/* Photoreal draws its own Google and Cesium credits inside the 3D view, and the 2D basemap is
+   not on screen to be credited — the same reason #mmNav goes. */
+#map.photoreal #mmAttr{display:none}
 /* ---------- MMGIS chrome: the top band and the left tool rail ----------
    Measured from the live CoastalZone instance's compiled bundle
    (build/static/css/main.7abf296f.css — the /build/ prefix is required, without it the server
@@ -806,6 +835,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-calendar-cursor" viewBox="0 0 24 24"><path d="M22.86 17.74C22.77 17.85 22.65 17.91 22.53 17.94L20.66 18.3L21.95 21.14C22.11 21.43 21.97 21.79 21.67 21.93L19.53 22.94C19.44 23 19.36 23 19.27 23C19.05 23 18.84 22.88 18.74 22.66L17.45 19.83L15.96 21.04C15.86 21.12 15.74 21.17 15.59 21.17C15.26 21.17 15 20.9 15 20.57V11.6C15 11.27 15.26 11 15.59 11C15.74 11 15.88 11.05 16 11.13L22.77 16.89C23.04 17.12 23.07 17.5 22.86 17.74M12 15V10H7V15H12M19 3H18V1H16V3H8V1H6V3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H13V19H5V8H19V11.06L21 12.76V5C21 3.9 20.1 3 19 3Z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><path d="M11,2V4.07C7.38,4.53 4.53,7.38 4.07,11H2V13H4.07C4.53,16.62 7.38,19.47 11,19.93V22H13V19.93C16.62,19.47 19.47,16.62 19.93,13H22V11H19.93C19.47,7.38 16.62,4.53 13,4.07V2M11,6.08V8H13V6.09C15.5,6.5 17.5,8.5 17.92,11H16V13H17.91C17.5,15.5 15.5,17.5 13,17.92V16H11V17.91C8.5,17.5 6.5,15.5 6.08,13H8V11H6.09C6.5,8.5 8.5,6.5 11,6.08M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
+  <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
 <div class="wrap">
 <header class="top">
@@ -1066,6 +1096,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <span class="mm-k">z</span><span class="mm-v" id="mmZ" style="min-width:26px">—</span>
           <button id="tbTab" title="Hide the timeline"><svg class="ic"><use href="#i-chevron-down"/></svg></button>
         </div>
+
+        <!-- Embed only (CSS hides it otherwise): opens the .credit block, which is ordinary
+             page text under the map in standalone but has nowhere to sit in an iframe. -->
+        <button id="mmAttr" title="Attribution and data sources" aria-expanded="false"><svg class="ic"><use href="#i-information-outline"/></svg></button>
       </div>
       <div class="legend">
         <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (observations)</div>
@@ -3626,6 +3660,9 @@ async function set3d(on){
     show3dMsg(null);
   }
   mapEl.classList.toggle('photoreal',is3d);
+  // The puck goes with the 2D basemap it credits, so an open popover has to go with it too —
+  // .credit is fixed to the page, not a child of #map, so no #map.photoreal rule can reach it.
+  if(is3d) setAttr(false);
   btn3d.classList.toggle('on',is3d);
 }
 btn3d.onclick=()=>set3d(!is3d);
@@ -4178,6 +4215,30 @@ document.getElementById('mmFull').onclick=()=>{
   if(document.fullscreenElement) document.exitFullscreen();
   else if(el.requestFullscreen) el.requestFullscreen().catch(()=>toast('Fullscreen refused by the browser',3000));
 };
+
+// ---------- The embed's attribution puck ----------
+// Wired unconditionally even though CSS keeps #mmAttr display:none outside the embed: ?embed=1
+// is read in <head> and never changes after, so a second test here would only be a second place
+// for the two to disagree. In standalone this toggles a class on a block that ignores it.
+const mmAttrBtn=document.getElementById('mmAttr'), mmCredit=document.querySelector('.credit');
+function setAttr(open){
+  mmCredit.classList.toggle('open',open);
+  mmAttrBtn.classList.toggle('on',open);
+  mmAttrBtn.setAttribute('aria-expanded',open?'true':'false');
+}
+mmAttrBtn.onclick=()=>setAttr(!mmCredit.classList.contains('open'));
+// Click-away and Escape are the whole way out — the popover has no close button of its own, and
+// one more piece of chrome to credit the chrome is not worth 26 px. Listening on the document
+// rather than laying a backdrop over the map: a backdrop would swallow the pan that a click
+// outside a popover usually is. pointerdown fires before the button's own click, hence the
+// contains() test — without it the puck would close and immediately reopen.
+document.addEventListener('pointerdown',e=>{
+  if(mmCredit.classList.contains('open') && !mmCredit.contains(e.target) && !mmAttrBtn.contains(e.target))
+    setAttr(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && mmCredit.classList.contains('open')) setAttr(false);
+});
 
 // ---------- Scroll to zoom, drag to pan, click to snap ----------
 // MMGIS's TimeUI interaction model, reproduced arithmetic-for-arithmetic where it is load-
