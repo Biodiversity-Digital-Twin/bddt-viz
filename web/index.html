@@ -271,8 +271,10 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
   background:var(--color-a);border-bottom:1px solid var(--color-a1);
   box-shadow:0 4px 12px rgba(0,0,0,.4);
   /* Right padding reserves the corner #mapCtl now occupies INSIDE this band (see #mapCtl):
-     without it a long chip row would scroll underneath the Map/Globe switcher. */
-  padding-right:232px;
+     without it a long chip row would scroll underneath the Map/Globe switcher. 180px = the
+     control's measured 172 (Imagery | Globe 3D) plus a little slack; it was 232 when the
+     switcher still carried Terrain and Dark. */
+  padding-right:180px;
   overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #mmTop::-webkit-scrollbar{display:none}
 /* MMGIS's 40 px brand cell at the band's left end, which is what its #topBar padding-left:40px
@@ -665,10 +667,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   #map{height:clamp(420px,64vh,700px)}#legendStack{width:150px}
   /* 350px docked is more than half a phone-width map. :not(.closed) so the width-0 closed
      state above is not overridden back open. */
-  #layerPanel:not(.closed){width:min(280px,70%)}
-  /* #mapCtl sits inside the band, so its width still has to be reserved here — just less of it,
-     because the basemap labels are the first thing to go at this width. */
-  #mmTop{padding-right:150px}}
+  #layerPanel:not(.closed){width:min(280px,70%)}}
 </style>
 </head>
 <body>
@@ -926,10 +925,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
       </div>
       <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code> at each collection's native resolution. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
       <div class="credit">
-        <b>Basemaps</b> — Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community.
-        Terrain: Esri, HERE, Garmin, USGS, NGA, FAO, NPS and other contributors.
-        Dark: © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>,
-        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
+        <!-- One basemap, so one credit: the Terrain and Dark lines came out with their buttons
+             (see BASEMAPS). Attribution for tiles the page no longer requests is noise. -->
+        <b>Basemap</b> — Imagery: Esri, Maxar, Earthstar Geographics and the GIS User Community.
         <b>Globe relief</b> — <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>
         (SRTM, USGS 3DEP, GMTED2010).
         <b>Photoreal 3D</b> — Google Photorealistic 3D Tiles served through
@@ -1571,18 +1569,16 @@ const BAY_BBOX=[-77.6,36.8,-75.2,39.8];
 function ringFromBbox(bb){ // [w,s,e,n] -> closed lng/lat ring
   return [[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]],[bb[0],bb[1]]];
 }
-// Basemaps mirroring what MMGIS offers. Esri's REST tiles are {z}/{row}/{col} = {z}/{y}/{x}.
+// Imagery, and only imagery. Terrain (Esri World_Topo_Map) and Dark (Esri Dark Gray Canvas) were
+// here too, mirroring MMGIS's own basemap list, and both are gone: every coastal layer this
+// console draws is a water field read against a coastline, and a labelled topo sheet or a grey
+// canvas is a worse ground for that than the imagery \u2014 the choice was three buttons of chrome
+// paying for two options nobody switched to. The table stays a table so adding one back is a row.
 // (MMGIS also ships Google tiles; those need a key/ToS this static page can't carry.)
+// Esri's REST tiles are {z}/{row}/{col} = {z}/{y}/{x}.
 const BASEMAPS=[
   ['imagery','Imagery',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     'Esri, Maxar, Earthstar Geographics and the GIS User Community'],
-  ['terrain','Terrain',['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
-    'Esri, HERE, Garmin, USGS, NGA, FAO, NPS and other contributors'],
-  // Esri's Dark Gray Canvas, not CARTO's dark_all: CARTO now watermarks its keyless
-  // tiles with "API KEY REQUIRED" and serves them as an ordinary 200 PNG, so the
-  // basemap loads "fine" and just has the words printed across it.
-  ['dark','Dark',['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
-    'Esri, HERE, Garmin, \u00a9 OpenStreetMap contributors'],
 ];
 let curBase='imagery';
 // 3D terrain DEM. AWS Open Data terrain tiles (Mapzen terrarium encoding) — public, global,
