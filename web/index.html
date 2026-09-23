@@ -250,12 +250,11 @@ html[data-embed] .mm-mark{--mm-cell:34px;--mm-badge:26px}
    empty panel over the map in a small artifact. :not(.closed) on the width for the same reason
    the responsive block below needs it — `html[data-embed] #layerPanel` outspecifies
    `#layerPanel.closed`, so without it a closed panel keeps its width and only fades out.
-   435px is the same 60% past 272 that standalone is past 350 — the embed has to be widened
-   explicitly or it keeps its own number and the standalone change is invisible here, which is
-   the whole reason this rule exists. The 56% stays the binding term in a small artifact: at a
-   560 px frame it holds the panel to 313 px, and a panel that is most of the map is worse than
-   a wrapped layer name. */
-html[data-embed] #layerPanel:not(.closed){width:min(435px,56%)}
+   272px, and narrower than standalone's 350 on purpose: an artifact frame is the one place a
+   panel most easily becomes the whole map. Both numbers were tried 60% wider and both came
+   back — a wrapped layer name is the cheaper problem. The 56% is what holds in a frame too
+   narrow for even 272 to be modest. */
+html[data-embed] #layerPanel:not(.closed){width:min(272px,56%)}
 /* --mm-nav comes off the cap here too. height is auto in the embed, so a tall tree would
    otherwise grow the panel straight down over the compass and scale in the corner.
    752px is 60% past the 470 this used to cap at. 470 was never a space measurement — the
@@ -458,17 +457,19 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
    10 px radius, a blur(20px) backdrop and the chrome ground (all three from .mpanel above) so
    the map reads faintly through it. It animates WIDTH rather than transform — MMGIS's choice,
    and the visible difference is that the tree reflows as it opens instead of sliding in rigid.
-   560px is 60% past MMGIS's own 350px Layers width, and the reason to go past it is that MMGIS
-   names a layer in three or four words where this catalogue names it in ten: at 350px
-   'Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-HLS)' wrapped to two lines, so nearly
-   every row was double height and the tree showed half as many layers as it had room for. The
-   extra width buys back most of that second line, which is why a wider panel is also a longer
-   list. Still inside the 640px drag ceiling, so the grip can go either way from here.
+   350px is MMGIS's own Layers width, and it is back to that after a trial at 560. The trial had
+   a real problem to solve -- MMGIS names a layer in three or four words where this catalogue
+   names it in ten, so 'Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-HLS)' wraps and 37 of
+   the 125 rows are double height, which costs 19% of the tree's height -- but 560px is 65% of
+   an 860px map, and a layer list covering two thirds of the map it controls is the worse of the
+   two problems. Measured at every width between: the wrapping falls off gradually, with no knee
+   to aim at, so there is no width that buys the reflow cheaply. The grip is the answer for
+   anyone who wants it wider for a session; it ranges 260-640 from here.
    Bottom stops short of the timebar rather than running under it: the timebar is z-index 520
    against this panel's 500, so a full-height panel would simply be clipped by it and the
    footer's Clear all would be unreachable. */
 #layerPanel{top:calc(var(--mm-bar) + 12px);left:calc(var(--mm-bar) + 12px);
-  width:var(--mm-panel,560px);
+  width:var(--mm-panel,350px);
   height:calc(100% - var(--mm-bar) - var(--mm-bottom) - var(--mm-nav) - 24px);max-height:none;
   overflow:hidden;transition:width .2s ease-out,opacity .2s ease-out}
 /* Closed is width 0, not a collapsed header: the rail button is the affordance that reopens
