@@ -220,21 +220,24 @@ html[data-embed] .cols>div:last-child .card:last-child{display:none}    /* "agen
 html[data-embed] .card{margin:0;padding:0;border:0;border-radius:0;background:none;height:100dvh}
 html[data-embed] .card>h2,html[data-embed] .legend,html[data-embed] #mapNote{display:none}
 html[data-embed] #map{height:100dvh;border:0;border-radius:0}
-/* The chrome, degraded for width rather than dropped. header.top is hidden above, so the band
-   and the rail are the only identity, the only clock and the only tool affordances an embedded
-   viewer gets — both stay, at their standalone metrics. The 40 px the rail costs comes out of
-   the PANEL instead of the map: a 350 px panel beside a 40 px rail is 390 px of a ~520 px
-   artifact, so the panel narrows here (below) and the map keeps what it had. */
-/* A 270 px coordinate pill costs more map than a cursor readout is worth inside a chat
-   artifact, so that one really is dropped — the band carries the clock, which is the part
-   that matters here. */
+/* The chrome, degraded for width rather than dropped. header.top is hidden above, so the band and
+   the rail are the only identity and the only tool affordances an embedded viewer gets — both stay,
+   at their standalone metrics. The 40 px the rail costs comes out of the PANEL instead of the map:
+   a 350 px panel beside a 40 px rail is 390 px of a ~520 px artifact, so the panel narrows here
+   (below) and the map keeps what it had. */
+/* A 270 px coordinate pill costs more map than a cursor readout is worth inside a chat artifact,
+   so that one really is dropped. The date is not lost with it: the timebar rides inside #map, so
+   it comes along into the embed and says which day is showing. */
 html[data-embed] #mmCoord{display:none}
-/* The brand cell is 40px of band that the title needs more than the mark does at this width.
-   display:none does not affect :first-child, so the title's divider hairline has to come off
-   explicitly or it floats at the band's left edge with nothing to its left. */
-html[data-embed] .mm-mark{display:none}
-html[data-embed] #mmTop .mm-chip.mm-title{border-left:none}
-html[data-embed] #mmTop{padding-right:200px}
+/* The brand cell STAYS in the embed, narrowed rather than dropped. It used to be display:none on
+   the argument that the title chip needed the 40 px more than the mark did; there is no title chip
+   any more, and the embed is exactly where the dashboard header and its logo are gone, so this
+   badge is the only CZDT mark the viewer gets — an unbranded map in someone else's page is what a
+   mark is for. 34 px of cell and a 26 px badge is the width half of that argument, kept. */
+html[data-embed] .mm-mark{--mm-cell:34px;--mm-badge:26px}
+/* No padding-right override any more: #mapCtl is the same 172 px here as in standalone, and the
+   band's own 180 px reserve covers it. The embed used to claw 32 px back from that reserve to buy
+   room for the title chip; the row is now a 34 px badge and, rarely, a status chip. */
 /* Beside the rail, as in standalone (the base rule's left/top already clear it), but narrower:
    this is where the rail's 40 px is paid for. height:auto so a short tree does not leave a tall
    empty panel over the map in a small artifact. :not(.closed) on the width for the same reason
@@ -278,19 +281,27 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
   overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #mmTop::-webkit-scrollbar{display:none}
 /* MMGIS's 40 px brand cell at the band's left end, which is what its #topBar padding-left:40px
-   reserves room for. Filling it matters now that the band is opaque — an empty 40 px inset
-   reads as a logo that failed to load. */
-.mm-mark{flex:none;width:var(--mm-bar);display:flex;align-items:center;justify-content:center;
-  font-size:17px;color:var(--color-c)}
+   reserves room for. MMGIS fills it with the mission's logo, so this fills it with CZDT's: the
+   same gradient wordmark badge as the dashboard header's .logo and how-it-works.html, which
+   makes the console's identity one mark in three places. It was a cyan ◈ before, and a generic
+   glyph in the slot a logo belongs in reads as a logo that failed to load.
+   Drawn in CSS, not shipped as an <img>: the mission config has no logo URL to point at (see
+   data/mission/coastalzone.json), this console keeps no external assets, and a badge built from
+   the theme's own --s1/--s3 follows the light theme where a baked PNG would not. */
+.mm-mark{flex:none;width:var(--mm-cell,var(--mm-bar));display:flex;align-items:center;
+  justify-content:center}
+.mm-mark .mk{width:var(--mm-badge,30px);height:var(--mm-badge,30px);border-radius:8px;
+  background:linear-gradient(135deg,var(--s1),var(--s3));display:flex;align-items:center;
+  justify-content:center;color:#fff;font-weight:700;font-size:8px;letter-spacing:.3px;
+  line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .mm-chip{flex:none;display:flex;align-items:center;gap:6px;padding:0 11px;
   color:var(--color-f);font-size:12px;white-space:nowrap;
   border-left:1px solid var(--color-a1)}
 #mmTop .mm-chip:first-child{border-left:none}
-/* MMGIS's #topBarTitleName metrics. No hover state, unlike MMGIS's — there is nowhere for it to
-   link: how-it-works.html is excluded from the published site (see _config.yml). */
-.mm-chip.mm-title{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
-/* The clock is time semantics, so it is --color-h and nothing else on this band is. */
-.mm-chip.mm-date{color:var(--color-h);font-variant-numeric:tabular-nums;font-weight:600}
+/* No .mm-title or .mm-date rule: MMGIS's #topBarTitleName and this band's clock both have no
+   counterpart here any more (see #mmTop's markup). The hairline above still lands where it should
+   — the mark is not a .mm-chip, so the status chip is not :first-child and keeps the divider that
+   separates it from the badge. .mm-chip itself stays: the status chip is one. */
 .mm-chip.mm-st[hidden]{display:none}
 .mm-chip.mm-st .dot{width:6px;height:6px}
 #mmRail{position:absolute;top:var(--mm-bar);left:0;bottom:var(--mm-bottom);width:var(--mm-bar);
@@ -812,13 +823,25 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
              beneath it, which is what the live CoastalZone instance shows. The band's items are
              separated by hairlines rather than being individually backgrounded chips — the band
              itself is the ground.
-             The band mirrors state that also lives in header.top, which is deliberate: the
-             header is a dashboard header and is hidden in ?embed=1, where these are the only
-             identity and the only clock the viewer gets. -->
+             What the band holds is now just the mark and, when there is something to say, the
+             STAC status: header.top is a dashboard header and is hidden in ?embed=1, so the badge
+             is the only identity an embedded viewer gets, and everything else the band used to
+             restate lives on the control that sets it. -->
         <div id="mmTop">
-          <div class="mm-mark" aria-hidden="true">◈</div>
-          <div class="mm-chip mm-title" id="mmTitle">CZDT · Coastal Zone</div>
-          <div class="mm-chip mm-date" id="mmDate" title="The day every visible layer is being requested for">all time</div>
+          <!-- The brand cell MMGIS gives its mission logo. It used to be aria-hidden, on the
+               grounds that the title chip beside it said the same thing in text; with that chip
+               gone the badge IS the band's identity, so it is labelled rather than hidden — in
+               ?embed=1 the page's own <h1> is display:none and this is all a screen reader has. -->
+          <div class="mm-mark" title="CZDT · Coastal Zone Digital Twin"><span class="mk" role="img"
+               aria-label="CZDT, Coastal Zone Digital Twin">CZDT</span></div>
+          <!-- Two chips used to sit here and both are gone, for the same reason.
+               TITLE ('CZDT · COASTAL ZONE'): it stood next to a badge that says CZDT, on a page
+               whose own <h1> says it again — three statements of one fact, the widest of them
+               costing 200 px of a band that #mapCtl is already anchored into.
+               DATE ('all time', or the day every visible layer is being requested for): it
+               mirrored the timebar's readout at the other end of the same map, and the timebar is
+               where you go to CHANGE it, so the copy up here was a second place to check and one
+               more thing to keep in sync. -->
           <div class="mm-chip mm-st" id="mmStatus" hidden><span class="dot" id="mmDot"></span><span id="mmStatTxt"></span></div>
         </div>
         <!-- The rail, starting below the band as MMGIS's #toolbar does. One 34px rounded-square
@@ -3781,10 +3804,8 @@ function syncTime(){
     tbScrub.classList.toggle('off-r',p>100);
   }
   document.getElementById('tAll').classList.toggle('on',tPos!==null);
-  // The top-strip clock. Same string as the timebar readout — in ?embed=1 the timebar is the
-  // only other place it appears, and the strip is the only thing visible without scrolling.
-  const mmDate=document.getElementById('mmDate');
-  if(mmDate) mmDate.textContent=tNowEl.textContent;
+  // The top band used to mirror tNowEl here. It doesn't carry a clock any more — this readout is
+  // the one, and it sits on the control that sets it.
   renderAvail();
 }
 // One bar per visible layer showing where it really has data — this is what answers
