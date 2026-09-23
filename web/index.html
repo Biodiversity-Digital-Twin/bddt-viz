@@ -403,6 +403,13 @@ html[data-embed] #mpGrip{display:none}
 #legendStack{right:10px;bottom:calc(var(--mm-bottom) + 42px);width:200px;
   max-height:calc(100% - var(--mm-bottom) - 122px);transition:bottom .2s ease-in}
 #legendStack .mp-body{padding:9px;display:flex;flex-direction:column;gap:11px}
+/* Closed is gone, the same as #layerPanel.closed and for the same reason: the rail button is
+   what reopens it, so nothing needs to stay on the map to be clicked. It needs its own rule
+   because the generic `.mpanel.closed .mp-body{display:none}` is three classes and the line
+   above is an id — the id wins, so collapsing the legend used to turn the caret and leave the
+   ramp, the ticks and the footer sitting there. Whoever makes this collapse to a header
+   instead has to raise that rule's specificity first. */
+#legendStack.closed{display:none}
 #legendStack[hidden]{display:none}
 /* The basemap / Map-Globe-3D switcher lives IN the top band, at its right end, which is where
    MMGIS keeps its own Map | Globe toggle. It is absolutely positioned rather than a child of
