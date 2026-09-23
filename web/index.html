@@ -78,6 +78,11 @@
      bottom-anchored element offsets by it; here it is one custom property set on <html> by
      updateBottomUI(), so the reflow is CSS and nothing has to be repositioned in script. */
   --mm-bottom:0px;
+  /* How much room the bottom-left compass + scale pair needs: its own 57 px and the 9 px it
+     stands off the Time UI. The layer panel's height subtracts it so the panel stops above the
+     pair rather than covering it — which is why MMGIS's own panel is height:calc(100% - 118px)
+     against a top:52px, leaving the same 66 px of corner for exactly these two things. */
+  --mm-nav:66px;
   /* Halo behind label text that sits on top of coloured bars. Inverted in the light theme —
      a dark halo behind near-black text is just a smudge. */
   --mm-halo:rgba(0,0,0,.85);
@@ -169,10 +174,12 @@ button{font-family:inherit;cursor:pointer}
 .map-loading[hidden]{display:none}
 /* Photoreal 3D (CesiumJS) covers the MapLibre canvas but stays under #mapCtl, so the same
    switch turns it back off. The layer tree, legend and time slider sit above it (z 500+) and
-   drive both views; only the relief slider and MapLibre's nav buttons are 2D-only. */
+   drive both views; only the relief slider is 2D-only. */
 #cesium{position:absolute;inset:0;z-index:490;background:#000}
 #cesium[hidden]{display:none}
-#map.photoreal #exagBox,#map.photoreal .maplibregl-ctrl-top-right,
+/* No .maplibregl-ctrl-top-right in this list any more: the nav and fullscreen controls are gone,
+   so there is nothing in that corner left to hide when photoreal covers the 2D canvas. */
+#map.photoreal #exagBox,
 #map.photoreal .maplibregl-popup{display:none!important}   /* pixel readouts point into the 2D canvas */
 #p3dMsg{top:46px;max-width:86%}
 /* Why an on-demand layer named in the URL is not on the map. Sits below #p3dMsg so the
@@ -242,9 +249,20 @@ html[data-embed] .mm-mark{--mm-cell:34px;--mm-badge:26px}
    this is where the rail's 40 px is paid for. height:auto so a short tree does not leave a tall
    empty panel over the map in a small artifact. :not(.closed) on the width for the same reason
    the responsive block below needs it — `html[data-embed] #layerPanel` outspecifies
-   `#layerPanel.closed`, so without it a closed panel keeps its 272 px and only fades out. */
-html[data-embed] #layerPanel:not(.closed){width:min(272px,56%)}
-html[data-embed] #layerPanel{height:auto;max-height:min(calc(100% - 130px),470px)}
+   `#layerPanel.closed`, so without it a closed panel keeps its width and only fades out.
+   435px is the same 60% past 272 that standalone is past 350 — the embed has to be widened
+   explicitly or it keeps its own number and the standalone change is invisible here, which is
+   the whole reason this rule exists. The 56% stays the binding term in a small artifact: at a
+   560 px frame it holds the panel to 313 px, and a panel that is most of the map is worse than
+   a wrapped layer name. */
+html[data-embed] #layerPanel:not(.closed){width:min(435px,56%)}
+/* --mm-nav comes off the cap here too. height is auto in the embed, so a tall tree would
+   otherwise grow the panel straight down over the compass and scale in the corner.
+   752px is 60% past the 470 this used to cap at. 470 was never a space measurement — the
+   `100% - 196px` term is the one that keeps the panel clear of the nav pair, and it binds at
+   any frame shorter than 948 px. All 470 did was leave a tall frame with a stubby panel and a
+   quarter of the map empty beneath it, which with 125 layers in the tree is room thrown away. */
+html[data-embed] #layerPanel{height:auto;max-height:min(calc(100% - 130px - var(--mm-nav)),752px)}
 /* No .closed override here any more: the embed has the rail now, so the same rail button that
    closed a width-0 panel is what reopens it, exactly as in standalone. (It used to collapse to a
    clickable header instead, because with no rail there was nothing else left to click.) */
@@ -304,11 +322,16 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
    separates it from the badge. .mm-chip itself stays: the status chip is one. */
 .mm-chip.mm-st[hidden]{display:none}
 .mm-chip.mm-st .dot{width:6px;height:6px}
-#mmRail{position:absolute;top:var(--mm-bar);left:0;bottom:var(--mm-bottom);width:var(--mm-bar);
+/* The band runs to the very bottom of the map, and the Time UI starts at its right edge instead
+   of crossing it — MMGIS's arrangement, and the reason its rail reads as one continuous column of
+   chrome rather than a strip that the timeline cuts off. Only the BUTTONS stop above the Time UI,
+   which is what the padding-bottom buys; the band itself is unbroken, so --mm-bottom moves the
+   padding here rather than the element's bottom edge. */
+#mmRail{position:absolute;top:var(--mm-bar);left:0;bottom:0;width:var(--mm-bar);
   z-index:545;background:var(--color-a);border-right:1px solid var(--color-a1);
   box-shadow:4px 8px 12px rgba(0,0,0,.4);
-  padding:6px 0;display:flex;flex-direction:column;align-items:center;
-  justify-content:space-between;transition:bottom .2s ease-in}
+  padding:6px 0 calc(var(--mm-bottom) + 6px);display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;transition:padding-bottom .2s ease-in}
 /* Two groups in the one 40 px column: panel tools at the top, utilities at the bottom. The
    bottom group is where MMGIS actually puts open-in-new / camera / fullscreen, despite their
    `topBar*` ids in its source — so that is where copy-link, fullscreen and help go. */
@@ -352,6 +375,66 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
   transition:color .1s ease-in-out}
 #tbTab .ic{width:16px;height:16px}
 #tbTab:hover{color:var(--color-c-ink)}
+/* MMGIS's bottom-left pair: a north arrow with the map scale under it, standing on the imagery
+   just inside the rail and just above the Time UI. Bottom-anchored against --mm-bottom like
+   everything else down here, so opening or expanding the Time UI lifts them instead of burying
+   them. z-index sits between the layer panel (500) and the Time UI (520): the panel's height
+   already reserves --mm-nav for this corner, and the Time UI is what should win if anything does. */
+#mmNav{position:absolute;z-index:510;left:calc(var(--mm-bar) + 12px);
+  bottom:calc(var(--mm-bottom) + 9px);display:flex;flex-direction:column;gap:6px;
+  align-items:flex-start;pointer-events:none;transition:bottom .2s ease-in}
+/* Needs its own [hidden] rule for the same reason #mmCoord does: the display:flex above outranks
+   the UA sheet's display:none. It ships hidden and is revealed once the map exists — if MapLibre
+   failed to load there is no camera to describe, and an inert needle over a 2 px stub of a
+   scale bar is worse than nothing. */
+#mmNav[hidden]{display:none}
+/* Both read the MapLibre camera, and under photoreal the view is Cesium's — a scale bar and a
+   needle describing the hidden 2D camera would be confidently wrong. Same reason as #exagBox. */
+#map.photoreal #mmNav{display:none}
+/* The compass is the half of the pair that is a control, so it is the half that takes pointers.
+   It wears the panels' and rail's chrome ground rather than sitting bare on the map: a needle
+   drawn straight onto Esri imagery is legible in one theme and gone in the other. Clicking it
+   eases back to north and flat — MMGIS's compass does that, and it is the only way back from a
+   rotated view or from the pitch photoreal hands to the 2D map when it closes. */
+#mmCompass{pointer-events:auto;width:30px;height:30px;flex:none;padding:0;border-radius:50%;
+  border:1px solid var(--color-a1);color:var(--color-f);cursor:pointer;
+  background:color-mix(in srgb,var(--color-a) 88%,transparent);backdrop-filter:blur(20px);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
+  transition:border-color .15s}
+#mmCompass:hover{border-color:var(--color-c)}
+#mmCompass:focus-visible{outline:1px solid var(--color-c);outline-offset:2px}
+#mmCompass svg{width:19px;height:19px;display:block}
+/* North half red, south half the chrome's own ink: the needle stands on chrome, so the south side
+   is what has to flip with the theme and the red is what must not. */
+#mmCompass .n{fill:#e0392c}
+#mmCompass .s{fill:currentColor}
+/* The scale bar stands on the IMAGERY, so it is white with a dark halo in BOTH themes rather than
+   themed — --color-a7 would render it near-black in the light theme over dark ocean. No width
+   transition: during a zoom the bar's length changes every frame, and an animation would spend
+   the whole gesture chasing the previous value.
+   MMGIS's graduated ruler, not a single-label bar: an outlined box with the 20–50% cell filled
+   puts marks at 0, 1/5, 1/2 and the whole, which for a 100 km bar reads 0 / 20km / 50km / 100km. */
+.mm-scale{width:0}
+.mm-scale .ms-bar{position:relative;height:7px;box-sizing:border-box;
+  border:1px solid #fff;border-radius:1px;box-shadow:0 0 3px rgba(0,0,0,.75)}
+.mm-scale .ms-bar::before{content:'';position:absolute;left:20%;width:30%;top:0;bottom:0;background:#fff}
+.mm-scale .ms-lbl{position:relative;height:12px;margin-top:2px;font-size:8.5px;font-weight:600;
+  color:#fff;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9)}
+.mm-scale .ms-lbl span{position:absolute;top:0;white-space:nowrap}
+.mm-scale .ms-lbl .t0{left:0}
+.mm-scale .ms-lbl .t2{left:20%;transform:translateX(-50%)}
+.mm-scale .ms-lbl .t5{left:50%;transform:translateX(-50%)}
+.mm-scale .ms-lbl .t1{right:0}
+/* The labels are centred on their marks, so how many fit depends on how long the bar happens to
+   be, and on how wide those labels are — '0' and '1000km' differ sixfold. Both thresholds are
+   solved from the measured text in msFit() and applied per frame in updateMapNav(), widest first:
+     .zero  the '0' goes first. It is the one label a ruler does not need — the left end of a bar
+            is where a bar starts — and it is the one the 20% label runs into first.
+     .wide  below that the graduations go too and only the total is left. The MARKS never go: they
+            are geometry, they cost no width, and they are what makes the bar a ruler. */
+.mm-scale:not(.zero) .ms-lbl .t0{display:none}
+.mm-scale:not(.wide) .ms-lbl .t2,.mm-scale:not(.wide) .ms-lbl .t5{display:none}
 /* Floating overlay panels inside the map (layer tree + legend stack), on MMGIS's tool-panel
    ground: the chrome colour at 88%, blur(20px) behind it, a 10px radius and a --color-a1
    hairline — the same surface as the band and the rail, so the three read as one chrome. */
@@ -373,15 +456,20 @@ html[data-embed] .credit{position:fixed;bottom:0;left:calc(var(--mm-bar) + 1px);
 /* The tool panel, positioned as MMGIS positions its tool panel: NOT docked flush to the rail
    but floating inset beside it (left:52px, top:52px, height:calc(100% - 118px) there), with a
    10 px radius, a blur(20px) backdrop and the chrome ground (all three from .mpanel above) so
-   the map reads faintly through it. 350px is MMGIS's own Layers width. It animates WIDTH rather than
-   transform — MMGIS's choice, and the visible difference is that the tree reflows as it opens
-   instead of sliding in rigid.
+   the map reads faintly through it. It animates WIDTH rather than transform — MMGIS's choice,
+   and the visible difference is that the tree reflows as it opens instead of sliding in rigid.
+   560px is 60% past MMGIS's own 350px Layers width, and the reason to go past it is that MMGIS
+   names a layer in three or four words where this catalogue names it in ten: at 350px
+   'Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-HLS)' wrapped to two lines, so nearly
+   every row was double height and the tree showed half as many layers as it had room for. The
+   extra width buys back most of that second line, which is why a wider panel is also a longer
+   list. Still inside the 640px drag ceiling, so the grip can go either way from here.
    Bottom stops short of the timebar rather than running under it: the timebar is z-index 520
    against this panel's 500, so a full-height panel would simply be clipped by it and the
    footer's Clear all would be unreachable. */
 #layerPanel{top:calc(var(--mm-bar) + 12px);left:calc(var(--mm-bar) + 12px);
-  width:var(--mm-panel,350px);
-  height:calc(100% - var(--mm-bar) - var(--mm-bottom) - 24px);max-height:none;
+  width:var(--mm-panel,560px);
+  height:calc(100% - var(--mm-bar) - var(--mm-bottom) - var(--mm-nav) - 24px);max-height:none;
   overflow:hidden;transition:width .2s ease-out,opacity .2s ease-out}
 /* Closed is width 0, not a collapsed header: the rail button is the affordance that reopens
    it, so there is nothing left on the map to click. MMGIS's closed panel also drops to
@@ -450,6 +538,16 @@ html[data-embed] #mpGrip{display:none}
 #exagBox b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:22px}
 /* layer tree */
 .cat-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+/* Which category the 12 px stripe down each row's left edge is naming. Bare tokens, no gloss:
+   what-now/next/if is the vocabulary the whole console and the docs already speak, the three
+   words that would explain them are on hover, and a legend that has to be read is not a legend.
+   The swatch is a 4 px slice of the stripe rather than a square so the match to the row edge is
+   unmistakable — and since the stripe colour is also the availability lane's colour, this one
+   line keys the timeline too. */
+.cat-key{display:flex;flex-wrap:wrap;gap:3px 10px;margin:-2px 0 7px 1px;
+  font-size:9.5px;color:var(--muted)}
+.cat-key>span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cat-key i{width:4px;height:10px;border-radius:1px;flex:none}
 .cat-tab{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
 .cat-tab.on{color:var(--ink);border-color:var(--s1);background:color-mix(in srgb,var(--s1) 16%,transparent)}
 .grp.closed>.grp-body{display:none}
@@ -557,7 +655,9 @@ html[data-embed] #mpGrip{display:none}
    otherwise the expanded state buries them. */
 .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:var(--mm-bottom);
   transition:bottom .2s ease-in}
-.timebar{position:absolute;left:0;right:0;bottom:0;z-index:520;display:flex;align-items:center;gap:14px;
+/* left starts at the rail's right edge, not at 0: in MMGIS the Time UI is a panel BESIDE the tool
+   column, not a bar laid across it, and the 40 px it gives up is 40 px the rail band keeps. */
+.timebar{position:absolute;left:var(--mm-bar);right:0;bottom:0;z-index:520;display:flex;align-items:center;gap:14px;
   padding:7px 12px 8px;border-top:1px solid var(--border);
   background:color-mix(in srgb,var(--surface-1) 93%,transparent);backdrop-filter:blur(8px)}
 .timebar[hidden]{display:none}
@@ -869,6 +969,13 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <div class="mp-body">
             <div id="liveStrip" hidden></div>
             <div class="cat-tabs" id="catTabs"></div>
+            <!-- Static, not rendered with the tabs: the colours are CSS variables and never
+                 change, so there is nothing for JS to keep in sync. -->
+            <div class="cat-key">
+              <span title="what-now — observed: satellite retrievals and model nowcasts of the present"><i style="background:var(--now)"></i>now</span>
+              <span title="what-next — forecast: model prediction of the days ahead"><i style="background:var(--next)"></i>next</span>
+              <span title="what-if — on-demand: scenarios, impact assessments and workflow outputs"><i style="background:var(--if)"></i>if</span>
+            </div>
             <div id="lyrList"></div>
           </div>
           <div class="mp-foot">
@@ -880,6 +987,24 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <div class="mpanel" id="legendStack" hidden>
           <div class="mp-head" data-toggle="legendStack"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>Legend</div>
           <div class="mp-body" id="legendBody"></div>
+        </div>
+
+        <!-- MMGIS's bottom-left pair: north arrow over the map scale. Geometry and why it is here
+             rather than as MapLibre controls: see #mmNav in the stylesheet. The two needle halves
+             are one <svg> so a single rotate() on it tracks the bearing. -->
+        <div id="mmNav" hidden>
+          <button id="mmCompass" title="Reset north — and flatten the view if it is pitched">
+            <svg viewBox="0 0 24 24" id="mmRose" aria-hidden="true">
+              <path class="n" d="M12 2.2 L16 12.6 L12 10.4 L8 12.6 Z"/>
+              <path class="s" d="M12 21.8 L8 11.4 L12 13.6 L16 11.4 Z"/>
+            </svg>
+          </button>
+          <div class="mm-scale" id="mmScale">
+            <div class="ms-bar"></div>
+            <div class="ms-lbl">
+              <span class="t0">0</span><span class="t2" id="msT2"></span><span class="t5" id="msT5"></span><span class="t1" id="msT1"></span>
+            </div>
+          </div>
         </div>
 
         <div class="timebar" id="timebar" hidden>
@@ -1621,6 +1746,73 @@ const layers3d=new Map();   // layer id -> {key, layer}: what is currently drape
 // Time window applied to every raster layer, MMGIS-style: one slider drives them all.
 // tDomain/tWin are epoch-ms; null until the catalog has been read.
 let tDomain=null, tWin=null;
+
+// ---------- Compass + scale bar (MMGIS's bottom-left pair) ----------
+// The bar may claim up to SCALE_MAX px, and the distance it reports is the largest 1/2/5 x 10^n
+// that fits in them. So the number on the end is always round and the bar is always between half
+// and all of SCALE_MAX — which is why the ruler never needs to relabel mid-zoom, only restretch.
+// 168 rather than MapLibre's own 100: the bar is a graduated ruler with up to four labels on it,
+// and at 100 px the 20% label has nowhere to be. The bar is never shorter than 0.4 x this — the
+// worst ratio the 1/2/5 ladder can give is 2 just missing 5 — so 168 floors it at ~67 px.
+const SCALE_MAX=168;
+const SCALE_GAP=5;    // px of clear air required between two labels
+const mmRose=document.getElementById('mmRose'), mmScaleEl=document.getElementById('mmScale');
+const msT2=document.getElementById('msT2'), msT5=document.getElementById('msT5'), msT1=document.getElementById('msT1');
+function niceDist(max){
+  const pow=Math.pow(10,Math.floor(Math.log10(max)));
+  return (5*pow<=max?5:2*pow<=max?2:1)*pow;
+}
+// Metres to a label, dropping a trailing .0 — the graduations land on x.5 km often enough
+// (a 5 km bar's half is 2.5) that a fixed precision would print either '2.5km' or '3km'.
+// One decimal under 10 m as well as over 1 km, for the same reason at the other end: the 20% mark
+// of a 2 m bar is 0.4 m, and rounding that to the metre prints a graduation labelled '0m'.
+const distLbl=m=>m>=1000?(+(m/1000).toFixed(m%1000?1:0))+'km'
+                        :(m>=10?Math.round(m):+m.toFixed(1))+'m';
+// How wide a label will be, measured on a canvas rather than in the DOM. Whether all four labels
+// fit is not a question a fixed pixel threshold can answer — '0' and '1000km' differ by 6x — and
+// reading four offsetWidths would force a reflow on every frame of every zoom. Text metrics cost
+// nothing and are only needed when the labels actually change, which is once per 1/2/5 step.
+const msCtx=document.createElement('canvas').getContext('2d');
+let msFont='';
+function msW(t){
+  if(!msFont){
+    const cs=getComputedStyle(mmScaleEl.querySelector('.ms-lbl'));
+    msFont=cs.font||(cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily);
+  }
+  msCtx.font=msFont;
+  return msCtx.measureText(t).width;
+}
+// The labels are centred on their marks except the total, which is right-aligned to the bar's end.
+// So for a bar of width w the four sit at 0, 0.2w, 0.5w and w, and "does this one fit" is pure
+// arithmetic on their widths. Solved for w once per step, then compared per frame.
+let msStep=null, msNeedWide=0, msNeedZero=0, msNeedZeroAlone=0;
+function msFit(d){
+  if(d===msStep) return;
+  msStep=d;
+  const s2=distLbl(d*0.2), s5=distLbl(d*0.5), s1=distLbl(d);
+  msT2.textContent=s2; msT5.textContent=s5; msT1.textContent=s1;
+  const w0=msW('0'), w2=msW(s2), w5=msW(s5), w1=msW(s1), G=SCALE_GAP;
+  // Graduations need BOTH neighbours to clear: 20% vs 50%, and 50% vs the right-aligned total.
+  msNeedWide=Math.max(((w2+w5)/2+G)/0.3, w5+2*w1+2*G);
+  msNeedZero=(w0+G+w2/2)/0.2;      // '0' vs the 20% label, when graduations are showing
+  msNeedZeroAlone=w0+G+w1;         // '0' vs the total, when they are not
+}
+function updateMapNav(){
+  if(!map||!mmRose) return;
+  // The needle points at true north, so it counter-rotates whatever the map's bearing is.
+  mmRose.style.transform='rotate('+(-map.getBearing())+'deg)';
+  // Measured across the middle of the viewport rather than at an edge: a metres-per-pixel taken
+  // at the top of a tilted or high-latitude view is not the one the bar is drawn in.
+  const y=map.getContainer().clientHeight/2;
+  const span=map.unproject([0,y]).distanceTo(map.unproject([SCALE_MAX,y]));
+  if(!(span>0)) return;
+  const d=niceDist(span), w=SCALE_MAX*d/span;
+  msFit(d);
+  const wide=w>=msNeedWide;
+  mmScaleEl.style.width=w.toFixed(1)+'px';
+  mmScaleEl.classList.toggle('wide',wide);
+  mmScaleEl.classList.toggle('zero',w>=(wide?msNeedZero:msNeedZeroAlone));
+}
 try{
   if(typeof maplibregl==='undefined') throw new Error('MapLibre not loaded');
   // Register the pmtiles:// protocol so MapLibre can read single-file tile
@@ -1640,9 +1832,20 @@ try{
     style:{version:8, sources, layers:baseLayers},
     center:[-76.2,38.3], zoom:7, attributionControl:false
   });
-  // compass doubles as the "reset north / flatten" control once 3D is on
-  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
-  map.addControl(new maplibregl.FullscreenControl({container:document.getElementById('map')}),'top-right');
+  // No NavigationControl and no FullscreenControl. Both were MapLibre's own chrome in MapLibre's
+  // own idiom, stacked in the one corner this console keeps clear, and both duplicated something
+  // the console already owns: the rail's #mmFull is the fullscreen button, and zoom is the scroll
+  // wheel, double-click and the +/- keys. The compass's second job — click to reset north, which
+  // is the only way back from a rotated view or from the pitch cesiumToMap() hands over when
+  // photoreal closes — is not lost with it: #mmCompass in the bottom-left pair does that, in
+  // MMGIS's own place for it.
+  // MMGIS's bottom-left pair, wired to the 2D camera. 'move' is the one event that covers every
+  // input either half reads — pan and zoom for the scale, rotate for the needle — and it fires
+  // for programmatic easeTo/jumpTo too, so the handback from photoreal moves them as well.
+  document.getElementById('mmNav').hidden=false;
+  map.on('move',updateMapNav);
+  updateMapNav();
+  document.getElementById('mmCompass').onclick=()=>map.easeTo({bearing:0,pitch:0,duration:400});
   // 'load' waits for every basemap tile to settle — a slow Esri response would leave the whole
   // layer tree inert. 'styledata' fires as soon as the inline style is parsed, which is all we
   // need to start adding sources; the guard keeps our own addSource calls from re-entering.
