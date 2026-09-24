@@ -3025,10 +3025,21 @@ const GROUPS=[
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
   [/impacted_population/,                       'Assess','Impacted population'],
-  [/-nowcast-(temp|salt)$/,                     'Nowcast','Ocean'],
+  // Salinity and temperature split out of the old shared 'Ocean' subgroup. The site's own
+  // config has a Nowcast/Salinity menu and puts FOUR GIBS SMAP layers in it — pre-coloured
+  // global WMTS pictures with no readable pixels — while the ChesROMS `salt` rasters, which
+  // are real pgSTAC collections TiTiler will hand you a number from, sat one group over
+  // under 'Ocean' next to water temperature. So the group named Salinity was the one place
+  // in the panel where salinity could not be measured, and the measurable version was
+  // filed under a heading nobody opens looking for salt. Same ids, same rasters, moved to
+  // where the question is asked. Temperature keeps its own heading rather than staying
+  // 'Ocean' with one variable in it.
+  [/-nowcast-salt$/,                            'Nowcast','Salinity'],
+  [/-nowcast-temp$/,                            'Nowcast','Water temperature'],
   [/-nowcast-oxygen$/,                          'Nowcast','Oxygen'],
   [/-nowcast-phytoplankton$/,                   'Nowcast','Phytoplankton'],
-  [/-forecast-(temp|salt)$/,                    'Forecast','Ocean'],
+  [/-forecast-salt$/,                           'Forecast','Salinity'],
+  [/-forecast-temp$/,                           'Forecast','Water temperature'],
   [/-forecast-oxygen$/,                         'Forecast','Oxygen'],
   [/-forecast-phytoplankton$/,                  'Forecast','Phytoplankton'],
   [/^lis_|^what_now-/,                          'Nowcast','Flooding'],
@@ -3111,8 +3122,12 @@ function runOf(d){
 }
 
 let CAT=DATA.slice(), catSrc='cached', curCat='all';
+// Collapsed on load. 'Ocean' became 'Water temperature' when salinity moved out (see
+// GROUPS); Salinity is deliberately NOT here — it is the group the raster rows were moved
+// into, and a group that opens closed is the state they were already effectively in.
 const closed=new Set(['Assess','Scenarios','Collections','Other',
-  'Forecast/Ocean','Forecast/Phytoplankton','Nowcast/Ocean','Nowcast/Phytoplankton']);
+  'Forecast/Water temperature','Forecast/Phytoplankton',
+  'Nowcast/Water temperature','Nowcast/Phytoplankton']);
 const lyrList=document.getElementById('lyrList');
 const catTabs=document.getElementById('catTabs');
 const catCountEl=document.getElementById('catCount');
