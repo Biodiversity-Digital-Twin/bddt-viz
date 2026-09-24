@@ -1155,7 +1155,7 @@ const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "w
 //
 // Sensor note: PACE OCI (2024-03), SWOT (2022-12) and Sentinel-6 MF (2020-11) all
 // postdate Florence, so the 2018 panel uses the heritage sensors that flew at the time.
-const FLORENCE_BBOX=[-79.5,32.5,-75.0,36.5];   // Cape Fear / Neuse / Pamlico + shelf
+const FLORENCE_BBOX=[-82.0,25.0,-70.0,41.0];   // US East Coast, Biscayne Bay to Long Island
 const FLORENCE_PLANNED=[
   ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
   ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
@@ -1201,11 +1201,12 @@ async function loadFlorence(){
 //   python czdt-ingest-agent.py --event matthew    (the plan)
 //   python florence-backfill.py --event matthew    (the run — Kd only, see EVENT_LAYERS)
 //
-// On the CAROLINA box, not the Chesapeake one the flood chain was run over: Matthew landed
-// at McClellanville SC and crested the Lumber, Neuse and Cape Fear, so the plume is south of
-// that domain — over the Bay the same composites are flat. It is Florence's exact box and
-// ramp, which makes 2016 and 2018 two readings of one instrument over one shelf.
-const MATTHEW_BBOX=[-79.5,32.5,-75.0,36.5];     // Cape Fear / Neuse / Pamlico + shelf
+// On the whole East Coast (Biscayne Bay to Long Island), not only the Chesapeake box the
+// flood chain was run over: Matthew tracked up the Florida/Georgia coast, landed at
+// McClellanville SC and crested the Lumber, Neuse and Cape Fear — over the Bay alone the
+// same composites are flat. It is Florence's exact box and ramp, which makes 2016 and 2018
+// two readings of one instrument over one coast.
+const MATTHEW_BBOX=[-82.0,25.0,-70.0,41.0];     // US East Coast — same box as Florence
 const MATTHEW_PLANNED=[
   ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC) — 2016 backfill"],
   ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
@@ -1753,7 +1754,7 @@ const GSD_HINT=[
 ];
 function gsdHint(id){ for(const [re,g] of GSD_HINT) if(re.test(id)) return g; return null; }
 // TiTiler serves WebMercatorQuad — the standard 256 px XYZ scheme. The zoom at which one tile
-// pixel equals one data pixel is log2(360 / (256·degPerPx)); +1 spends the extra level the @2x
+// pixel equals one data pixel is log2(360 / (256·degPerPx)); +1 spends the extra level the 512 px
 // request already pays for. Past maxzoom MapLibre upscales instead of fetching pointless tiles.
 function zoomForGsd(deg){
   if(!deg||!isFinite(deg)) return 14;
@@ -2054,7 +2055,10 @@ function tileUrlFor(d,cmap,resc){
   // Two different knobs, easily confused: `resampling` is the read/decimation method, which
   // only bites when zoomed OUT past native. Zooming IN goes through the warp, whose default is
   // nearest — so `reproject` is what actually smooths a layer, and only continuous fields get it.
-  return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}@2x?assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
+  // `tilesize=512`, not a `{y}@2x` suffix: the production TiTiler (titiler-pgstac on
+  // titiler 3.x) dropped the @{scale} path segment and answers it with a 422 on `y` — which
+  // blanked every pgSTAC row at once, the Matthew flood chain being where it was noticed.
+  return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?tilesize=512&assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
     +(smoothed(d.v)?'&reproject=cubic':'')
     +(nd?`&nodata=${encodeURIComponent(nd)}`:'')
     +datetimeParam();
@@ -2538,7 +2542,7 @@ function buildSource(r){
   if(r.baked) return buildBakedSource(r);
   if(r.gibs) return buildGibsSource(r);
   if(r.wms) return buildWmsSource(r);
-  // tileSize 256 is the true WebMercatorQuad footprint; the @2x request returns a 512 px image
+  // tileSize 256 is the true WebMercatorQuad footprint; the tilesize=512 request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
   // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
   map.addSource(r.srcId,{type:'raster',tiles:[tileUrlFor(r.d,r.cmap,r.resc)],tileSize:256,maxzoom:r.maxzoom});
@@ -3640,7 +3644,7 @@ function spec3d(r){
   }
   const url=tileUrlFor(r.d,r.cmap,r.resc);
   return {key:`tiles:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
-    new Cesium.UrlTemplateImageryProvider({url, tileWidth:512, tileHeight:512,   // @2x tiles
+    new Cesium.UrlTemplateImageryProvider({url, tileWidth:512, tileHeight:512,   // tilesize=512 tiles
       maximumLevel:r.maxzoom, rectangle:rect3d(bboxOf(r.d)), hasAlphaChannel:true})))};
 }
 let skipped3d='', sync3dQueued=false;
