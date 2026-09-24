@@ -2907,10 +2907,21 @@ function titilerPoint(r,lon,lat,signal){
     // long timeout is the backstop for when it queues anyway: a value that arrives late
     // still beats a row that gave up two seconds before the answer.
     const res=await withTimeout(fetch(url,{mode:'cors',priority:'high',signal}),25000);
-    if(!res.ok) throw new Error(res.status===204?'no data':`HTTP ${res.status}`);
-    const data=await res.json();
-    // pgSTAC mosaic answers [[item_id,[value,…],[band,…]], …] newest-first; plain TiTiler
-    // answers {values:[value,…]}. Lift the first band of the first slice either way.
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    // 204 is `ok` too, and has no body: nothing at this point. Parsing it anyway put the raw
+    // "Unexpected end of JSON input" in the readout for every click off the data.
+    const body=res.status===204?'':await res.text();
+    if(!body) return null;
+    const data=JSON.parse(body);
+    // Three shapes. The upgraded titiler-pgstac (the one that dropped `{y}@2x`) answers
+    // {assets:[{name,values:[…],band_names}], …} newest-first; before it, the pgSTAC mosaic
+    // answered [[item_id,[value,…],[band,…]], …]; plain TiTiler answers {values:[…]}. Only
+    // the old two were read, so every catalog layer's click said "no data" once it upgraded.
+    // Lift the first band of the first slice in each.
+    if(data&&Array.isArray(data.assets)){
+      const a0=data.assets[0];
+      return a0&&Array.isArray(a0.values)&&typeof a0.values[0]==='number'?a0.values[0]:null;
+    }
     const vals=(data&&data.values!=null)?data.values:data;
     if(!Array.isArray(vals)||!vals.length) return null;
     const v0=vals[0];
@@ -3040,13 +3051,24 @@ async function samplePoint(r,lon,lat,signal){
   if(r.wms) return wfsPoint(r,lon,lat,signal);
   try{
     const v=await titilerPoint(r,lon,lat,signal);
-    return isFill(v)?{note:'no data'}:{value:v};
+    if(isFill(v)||(v===0&&ZERO_FILL.test(r.d.id))) return {note:'no data'};
+    if(MUR_BAD.test(r.d.id)&&(v===Math.round(v)||(r.d.v==='analysed_sst'&&(v<260||v>320))))
+      return {note:'corrupted slice (production)'};
+    return {value:v};
   }catch(err){
     if(err.name==='AbortError') return {note:''};   // superseded; its row is gone anyway
     return {note:err.message==='timeout'?'timed out':String(err.message||err)};
   }
 }
 
+// Single-pass swath collections (SWOT KaRIn L2, the PACE L2 scenes) store 0 outside the
+// swath with no nodata flag, and the pgSTAC mosaic hands back the newest pass's 0 for any
+// point it does not cover — the readout said "0 m" / "0 mg m⁻³" everywhere. Exact 0.0 in
+// these fields is not a physical reading, so it is read as no data.
+const ZERO_FILL=/^(C3233942278-POCLOUD-|C4124887231-OB_CLOUD-|C4124887054-OB_CLOUD-)/;
+// The production MUR slices corrupted to 8-bit-wrapped integers (czdt_mcp_server
+// _implausible has the scan): whole numbers, land 0 — which read as −273.1 °C.
+const MUR_BAD=/^C2036880657-POCLOUD-(analysed_sst|sst_anomaly)$/;
 let pxPopup=null, pxSeq=0, pxAbort=null;
 function showPixelValues(lngLat){
   const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
