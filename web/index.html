@@ -526,7 +526,6 @@ html[data-embed] #mpGrip{display:none}
 #liveStrip .ls-t{display:flex;align-items:center;gap:6px;color:var(--now);font-weight:600;
   text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
 #liveStrip .ls-t .dot{width:6px;height:6px;border-radius:50%;background:var(--now)}
-#liveStrip .ls-head{color:var(--ink);margin-top:4px}
 #liveStrip .ls-sub{color:var(--muted);margin-top:3px}
 /* 200px is MMGIS's Legend tool width. It stays bottom-right rather than docking to the rail:
    two docked panels would leave ~40% of a 900px map as map, and the legend has to be readable
@@ -1604,13 +1603,14 @@ function renderLive(m){
   const newest=m.layers.map(L=>L.latest).sort().pop();
   const days=Math.round((Date.now()-Date.parse(newest+'T00:00:00Z'))/DAY);
   const age=days<=0?'today':days===1?'1 day behind':`${days} days behind`;
-  const a=m.assessment;
+  // The crawler's model-written `assessment.headline` is deliberately not shown: it is a
+  // one-off sentence about whichever frame was newest at crawl time, and it reads as a
+  // standing caption on the panel long after it stops being true. It stays in the
+  // manifest for anything that wants it.
   el.innerHTML=
     `<div class="ls-t"><span class="dot"></span>Keep-up · ${esc(String(m.layers.length))} layers</div>`+
     `<div class="ls-sub">Newest data ${esc(newest)} (${esc(age)}) · rolling ${esc(String(m.retention_days))} days`+
-    `${m.generated?` · last crawl ${esc(m.generated.slice(0,10))}`:''}</div>`+
-    // The watch note rides along as the tooltip rather than a second line of text.
-    (a?`<div class="ls-head" title="${esc(a.watch||'')}">${esc(a.headline)}</div>`:'');
+    `${m.generated?` · last crawl ${esc(m.generated.slice(0,10))}`:''}</div>`;
   el.hidden=false;
 }
 // Both roots default to iss.czdt but are overridable per load (?stac=…&titiler=…).
