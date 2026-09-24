@@ -86,6 +86,14 @@ OVERRIDES = {
                   "counts; 0-4500 renders both the same way and keeps the legend readable",
         "measured": "2026-09-19",
     },
+    r"^2016_hurricane_matthew-PRECCON$": {
+        "rescale": [0.0, 0.0005],
+        "reason": "config floor 1e-4 kg m-2 s-1 (0.36 mm/h) hides the field: MERRA-2's "
+                  "convective share of Matthew's rain is small, and at landfall "
+                  "(2016-10-08 12:30) only 3.6% of the East Coast box exceeds it, max 9e-4. "
+                  "0-5e-4 on the zero-anchored ramp shows the rain bands",
+        "measured": "2026-09-25",
+    },
     # --- upstream bug, fixed here rather than worked around at three call sites ---
     r"^joshua_d_rodriguez_jpl_nasa_gov-FloodedFrac_tavg$": {
         "clears_config_bug": True,

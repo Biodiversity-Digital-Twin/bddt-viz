@@ -2021,10 +2021,17 @@ function vizFor(d){
     return [m.cmap||base[0], (m.rescale&&m.rescale.length===2)?`${m.rescale[0]},${m.rescale[1]}`:base[1]];
   return base;
 }
+// A global event collection (Matthew's MERRA-2 precip) is framed on its storm's coast, not
+// the bay: the rain this scenario is about fell on the Carolinas and Georgia, south of it.
+const EVENT_BBOX=[[/^2016_hurricane_matthew/,[-82.0,25.0,-70.0,41.0]]];
 function bboxOf(d){
   const bb=d.bbox;
   // global collections render as a flat sheet over the whole world — clamp the outline to the bay
-  return (!bb||bb.length<4||(bb[2]-bb[0])>60) ? BAY_BBOX : bb;
+  if(!bb||bb.length<4||(bb[2]-bb[0])>60){
+    const e=EVENT_BBOX.find(([re])=>re.test(d.id||''));
+    return e?e[1]:BAY_BBOX;
+  }
+  return bb;
 }
 // Some COGs carry a numeric fill value rather than a nodata mask. ChesROMS keeps the netCDF
 // 1e37 _FillValue over land; unmasked it clamps to the top of the ramp and paints the entire
@@ -2061,14 +2068,28 @@ function tileUrlFor(d,cmap,resc){
   return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?tilesize=512&assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
     +(smoothed(d.v)?'&reproject=cubic':'')
     +(nd?`&nodata=${encodeURIComponent(nd)}`:'')
-    +datetimeParam();
+    +datetimeParam(d);
 }
 // TiTiler filters the pgSTAC mosaic by `datetime=<start>/<end>`; a tile with no items in
 // range comes back 204 (blank), which is the correct "nothing here then" rendering. The
 // param is omitted entirely at full range so the default behaviour is unchanged.
-function datetimeParam(){
-  if(!tDomain||!tWin) return '';
-  if(tWin.a<=tDomain.t0 && tWin.b>=tDomain.t1) return '';
+// With the playhead on "all time" a catalog layer is unfiltered, and TiTiler then draws
+// the NEWEST slice. For an event collection that is the wrong picture: Matthew's hourly
+// MERRA-2 precip runs a week past the storm, so "all time" showed 2016-10-16 23:30 — a dry
+// East Coast, and a layer that looked broken. Such a layer opens on its storm's landfall
+// day instead, the pgSTAC twin of the baked layers' `home` frame. The timebar still wins
+// the moment it is moved.
+const EVENT_HOME=[[/^2016_hurricane_matthew/,'2016-10-08']];
+function eventHome(d){
+  const h=d&&EVENT_HOME.find(([re])=>re.test(d.id));
+  return h?h[1]:null;
+}
+function datetimeParam(d){
+  const full=!tDomain||!tWin||(tWin.a<=tDomain.t0 && tWin.b>=tDomain.t1);
+  if(full){
+    const h=eventHome(d);
+    return h?`&datetime=${encodeURIComponent(h+'T00:00:00Z/'+h+'T23:59:59Z')}`:'';
+  }
   return `&datetime=${encodeURIComponent(isoZ(tWin.a)+'/'+isoZ(tWin.b,true))}`;
 }
 const DAY=86400000;
@@ -2870,7 +2891,7 @@ function titilerPoint(r,lon,lat,signal){
   // Scope to ONE time slice. Unscoped, TiTiler mosaics the point across every date in the
   // collection — seconds today, worse as the archive grows. The slider's window is the
   // honest scope while it is set; at full range the map draws the newest slice, so match it.
-  let dt=datetimeParam().replace(/^&datetime=/,'');
+  let dt=datetimeParam(r.d).replace(/^&datetime=/,'');
   if(!dt){
     const sp=spanFor(r);
     if(sp) dt=encodeURIComponent(isoZ(sp[1])+'/'+isoZ(sp[1],true));
