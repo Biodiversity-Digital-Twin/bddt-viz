@@ -434,7 +434,12 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
    "maxzoom": 6,
    "equivalent": {
-    "collection": "C2036880657-POCLOUD-analysed_sst"
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
    "age_days": 145,
    "palette": "MODIS_Sea_Surface_Temperature",
@@ -581,7 +586,12 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
    "maxzoom": 6,
    "equivalent": {
-    "collection": "C2036880657-POCLOUD-analysed_sst"
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
    "age_days": 145,
    "palette": "MODIS_Sea_Surface_Temperature",
@@ -713,7 +723,12 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
    "maxzoom": 6,
    "equivalent": {
-    "collection": "C2036880657-POCLOUD-analysed_sst"
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
    "age_days": 145,
    "palette": "MODIS_Sea_Surface_Temperature",

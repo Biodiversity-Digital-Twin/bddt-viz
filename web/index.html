@@ -3070,7 +3070,13 @@ const GROUPS=[
   // summarise. The GIBS three stay reachable, under a heading that says what they are.
   [/^czdt_keepup-chlor_a/,                      'Nowcast','Chlorophyll'],
   [/^C3620139643-OB_CLOUD-chlor_a$/,            'Nowcast','Chlorophyll'],
-  [/^gibs_.*Chlorophyll/i,                      'Other','GIBS imagery (no values)'],
+  // SST likewise: the site's Nowcast/Sea Surface Temperature menu is three GIBS MODIS
+  // pictures. The rows with values are the keep-up MUR grids (1 km, sub-sampled to ~3 km,
+  // to yesterday). The pgSTAC MUR collection stays under Collections: 174 of its 553
+  // slices, every day since 2026-07-02 among them, are 8-bit-wrapped integers rather than
+  // temperatures (czdt_mcp_server._implausible), so it is not what this heading opens on.
+  [/^czdt_keepup-(analysed_sst|sst_anomaly)$/,  'Nowcast','Sea Surface Temperature'],
+  [/^gibs_.*(Chlorophyll|_SST_)/i,              'Other','GIBS imagery (no values)'],
   // then: the keep-up ids carry variable names that later patterns also match
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],

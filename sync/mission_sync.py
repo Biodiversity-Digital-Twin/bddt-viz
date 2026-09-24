@@ -109,9 +109,17 @@ CMAPS = {"jet", "turbo", "rdbu_r", "viridis", "haline", "blues", "reds", "greys"
 # through ingest_ephemeral's CMR escape hatch for salinity. DSWx is the one layer
 # with no float equivalent, and the one where inverting the palette is exact.
 EQUIVALENTS = {
-    "MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
-    "MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
-    "MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
+    # SST: MUR. The pgSTAC collection is corrupted on scattered days, every day since
+    # 2026-07-02 among them (czdt_mcp_server._implausible), so the pointer names the
+    # on-demand 1 km pull first and keeps the collection for the days it is good on.
+    **{k: {"tool": "ingest_ephemeral", "args": {"source": "mur_sst"},
+           "collection": "C2036880657-POCLOUD-analysed_sst",
+           "note": "the collection is corrupted on scattered days (every day since "
+                   "2026-07-02 among them) — 8-bit-wrapped integers, which the read "
+                   "tools refuse"}
+       for k in ("MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily",
+                 "MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily",
+                 "MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily")},
     # Chlorophyll: ingest_chlorophyll reads each picture's own product from OB.DAAC as
     # floats. The pgSTAC PACE chlor_a collection this used to point at stops 2026-03-25.
     "OCI_PACE_Chlorophyll_a": {"tool": "ingest_chlorophyll", "args": {"sensor": "pace"},
