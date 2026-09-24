@@ -112,9 +112,16 @@ EQUIVALENTS = {
     "MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
     "MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
     "MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily": {"collection": "C2036880657-POCLOUD-analysed_sst"},
-    "OCI_PACE_Chlorophyll_a": {"collection": "C3620139643-OB_CLOUD-chlor_a"},
-    "MODIS_Aqua_L2_Chlorophyll_A": {"collection": "C3620139643-OB_CLOUD-chlor_a"},
-    "MODIS_Terra_L2_Chlorophyll_A": {"collection": "C3620139643-OB_CLOUD-chlor_a"},
+    # Chlorophyll: ingest_chlorophyll reads each picture's own product from OB.DAAC as
+    # floats. The pgSTAC PACE chlor_a collection this used to point at stops 2026-03-25.
+    "OCI_PACE_Chlorophyll_a": {"tool": "ingest_chlorophyll", "args": {"sensor": "pace"},
+                               "collection": "C3620139643-OB_CLOUD-chlor_a",
+                               "note": "PACE is daily-only when recent; the pgSTAC "
+                                       "collection ends 2026-03-25"},
+    "MODIS_Aqua_L2_Chlorophyll_A": {"tool": "ingest_chlorophyll", "args": {"sensor": "modis"}},
+    "MODIS_Terra_L2_Chlorophyll_A": {"tool": "ingest_chlorophyll", "args": {"sensor": "modis"},
+                                     "note": "Aqua's product — same instrument, the "
+                                             "afternoon orbit; Terra's own L3m is not wired"},
     "SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean": {
         "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6", "variable": "sss_smap"},
     "SMAP_L3_Sea_Surface_Salinity_CAP_Monthly": {

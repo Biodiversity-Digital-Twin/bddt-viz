@@ -284,7 +284,10 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
-    "collection": "C3620139643-OB_CLOUD-chlor_a"
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "modis"
+    }
    },
    "age_days": 0,
    "palette": "MODIS_Chlorophyll",
@@ -832,7 +835,11 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
-    "collection": "C3620139643-OB_CLOUD-chlor_a"
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "modis"
+    },
+    "note": "Aqua's product \u2014 same instrument, the afternoon orbit; Terra's own L3m is not wired"
    },
    "age_days": 0,
    "palette": "MODIS_Chlorophyll",
@@ -924,7 +931,12 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
-    "collection": "C3620139643-OB_CLOUD-chlor_a"
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "pace"
+    },
+    "collection": "C3620139643-OB_CLOUD-chlor_a",
+    "note": "PACE is daily-only when recent; the pgSTAC collection ends 2026-03-25"
    },
    "age_days": 0,
    "palette": "MODIS_Chlorophyll",

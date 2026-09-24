@@ -3061,6 +3061,16 @@ const GROUPS=[
   // first, ahead of even the keep-up rows: an ephemeral id ends in the variable name
   // it was ingested for, so /SoilMoist|TotalPrecip/ below would otherwise swallow it
   [/^eph_/,                                     'Nowcast','Ephemeral (in memory)'],
+  // Chlorophyll is data, not pictures. The site's Nowcast/Chlorophyll menu is three GIBS
+  // WMTS layers — pre-coloured tiles with no value in any pixel, so no statistic can be
+  // taken from them. The group now holds the rows that DO carry chlorophyll values: the
+  // keep-up MODIS-Aqua NRT grids (to yesterday, Chesapeake) and the PACE pgSTAC collection
+  // (TiTiler reads it; it stops 2026-03-25). Anything else — another box, another window,
+  // PACE this week — is ingest_chlorophyll in the chat, whose eph_ layer the tools can
+  // summarise. The GIBS three stay reachable, under a heading that says what they are.
+  [/^czdt_keepup-chlor_a/,                      'Nowcast','Chlorophyll'],
+  [/^C3620139643-OB_CLOUD-chlor_a$/,            'Nowcast','Chlorophyll'],
+  [/^gibs_.*Chlorophyll/i,                      'Other','GIBS imagery (no values)'],
   // then: the keep-up ids carry variable names that later patterns also match
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
