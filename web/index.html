@@ -3044,7 +3044,12 @@ const GROUPS=[
   [/^MD_GCS|dem|elevation/i,                    'Other','Elevation'],
   [/^gpw|population/i,                          'Other','Population'],
 ];
-const GORDER=['Nowcast','Forecast','Assess','Scenarios','Collections','Other'];
+// Scenarios first, ahead of Nowcast. This used to follow MMGIS's own what-now →
+// what-next → assess reading order, which is right for an operational console whose
+// question is "what is happening today". It is the wrong order for this one: the two
+// hurricanes are what a viewer is brought here to look at, and they were four groups
+// down, below 40-odd rows, off the bottom of a 350 px panel without scrolling.
+const GORDER=['Scenarios','Nowcast','Forecast','Assess','Collections','Other'];
 // The mission's own header path, for a row the regexes above cannot place. Order matters:
 // GROUPS is hand-tuned for the pgSTAC ids (ChesROMS surface/bottom, the event backfills),
 // while 18 of the mission's 37 pgSTAC nodes sit in one flat "Other" — so the mission wins
