@@ -1173,7 +1173,7 @@ const FLORENCE_ROOT='data/florence';
 async function loadFlorence(){
   let rows=FLORENCE_PLANNED;
   try{
-    const r=await withTimeout(fetch(`${FLORENCE_ROOT}/manifest.json`),8000);
+    const r=await withTimeout(fetch(`${FLORENCE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
     if(!r.ok) throw 0;
     const m=await r.json();
     rows=m.layers.map(L=>({
@@ -1217,7 +1217,7 @@ const MATTHEW_ROOT='data/matthew';
 async function loadMatthew(){
   let rows=MATTHEW_PLANNED;
   try{
-    const r=await withTimeout(fetch(`${MATTHEW_ROOT}/manifest.json`),8000);
+    const r=await withTimeout(fetch(`${MATTHEW_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
     if(!r.ok) throw 0;
     const m=await r.json();
     rows=m.layers.map(L=>({
@@ -1252,7 +1252,7 @@ const HELENE_ROOT='data/helene';
 async function loadHelene(){
   let rows=HELENE_PLANNED;
   try{
-    const r=await withTimeout(fetch(`${HELENE_ROOT}/manifest.json`),8000);
+    const r=await withTimeout(fetch(`${HELENE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
     if(!r.ok) throw 0;
     const m=await r.json();
     rows=m.layers.map(L=>({
@@ -1287,7 +1287,7 @@ const LIVE_ROOT='data/live';
 let LIVE_META=null;
 async function loadLive(){
   try{
-    const r=await withTimeout(fetch(`${LIVE_ROOT}/manifest.json`),8000);
+    const r=await withTimeout(fetch(`${LIVE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
     if(!r.ok) throw 0;
     const m=await r.json();
     LIVE_META=m;
@@ -1309,7 +1309,7 @@ async function loadLive(){
 const PACE_ROOT='data/pace-kd490';
 async function loadPace(){
   try{
-    const r=await withTimeout(fetch(`${PACE_ROOT}/manifest.json`),8000);
+    const r=await withTimeout(fetch(`${PACE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
     if(!r.ok) throw 0;
     const m=await r.json();
     DATA.push(...m.layers.map(L=>({
@@ -1327,11 +1327,11 @@ async function loadPace(){
 const PRECIP_ROOT='data/precip';
 async function loadPrecip(){
   try{
-    const ix=await withTimeout(fetch(`${PRECIP_ROOT}/index.json`),8000);
+    const ix=await withTimeout(fetch(`${PRECIP_ROOT}/index.json`,{cache:'no-cache'}),8000);
     if(!ix.ok) throw 0;
     for(const ev of ((await ix.json()).events||[])){
       const root=`${PRECIP_ROOT}/${ev}`;
-      const r=await withTimeout(fetch(`${root}/manifest.json`),8000);
+      const r=await withTimeout(fetch(`${root}/manifest.json`,{cache:'no-cache'}),8000);
       if(!r.ok) continue;                       // listed but half-written — skip it
       const m=await r.json();
       DATA.push(...m.layers.map(L=>({
@@ -1430,7 +1430,7 @@ async function ephSettle(ids,tries=5,gap=3000){
 const PACE_GLOBAL_ROOT='data/pace-kd490-global';
 async function loadPaceGlobal(){
   try{
-    const r=await withTimeout(fetch(`${PACE_GLOBAL_ROOT}/manifest.json`),5000);
+    const r=await withTimeout(fetch(`${PACE_GLOBAL_ROOT}/manifest.json`,{cache:'no-cache'}),5000);
     if(!r.ok) throw 0;
     const m=await r.json();
     if(!m.frames||!m.frames.length) return;
@@ -2156,22 +2156,34 @@ const bakedPng=new Map();   // file -> Promise<{px}>, so a re-added layer decode
 // Keyed on the full path, not the bare filename: there are two baked stores now
 // (the Florence event and the live keep-up), and they share variable names — a
 // cache keyed on "…-Kd_490.png" alone would serve 2018 pixels for the live layer.
-const loadBakedPng=(root,file)=>loadPng(`${root}/${file}`);
+const loadBakedPng=(root,file)=>loadPng(`${root}/${file}`,true);
 // One decoded PNG's pixels, memoised by URL. Shared by the baked filmstrips and by
 // gibsPoint, which reads a single WMTS tile — same CORS trap, same rejection eviction,
 // so it is one function rather than two that drift.
-function loadPng(key){
+function loadPng(key,revalidate=false){
   if(bakedPng.has(key)) return bakedPng.get(key);
   const p=(async()=>{
     const img=new Image();
+    // A rebuilt store keeps its filenames, and a static server (python -m http.server,
+    // nginx) sends Last-Modified with no Cache-Control — so the browser heuristically
+    // reuses the OLD filmstrip for days while the manifest describes the new grid. Every
+    // pixel index then falls outside the old image and the readout says "no retrieval"
+    // over open water (the Florence SST after the move to the East Coast box, 2026-09-24).
+    // The baked stores therefore revalidate: an unchanged file costs a 304.
+    let obj=null;
+    if(revalidate){
+      const res=await fetch(key,{cache:'no-cache',mode:/^https?:\/\//i.test(key)?'cors':'same-origin'});
+      if(!res.ok) throw new Error(`HTTP ${res.status} for ${key}`);
+      obj=URL.createObjectURL(await res.blob());
+    }
     // Ephemeral layers are served from the MCP server, a different origin. Reading a
     // cross-origin image back out of a canvas taints it and getImageData throws
     // SecurityError — so ask for it with CORS. Needs the server to send
     // Access-Control-Allow-Origin too; either half alone gives a silently blank layer.
     // Gated on an absolute URL so every same-origin store here is unaffected.
-    if(/^https?:\/\//i.test(key)) img.crossOrigin='anonymous';
-    img.src=key;
-    await img.decode();
+    if(!obj && /^https?:\/\//i.test(key)) img.crossOrigin='anonymous';
+    img.src=obj||key;
+    try{ await img.decode(); } finally { if(obj) URL.revokeObjectURL(obj); }
     const c=document.createElement('canvas');
     c.width=img.naturalWidth; c.height=img.naturalHeight;
     const g=c.getContext('2d',{willReadFrequently:true});
@@ -2899,6 +2911,10 @@ async function bakedPoint(r,lon,lat){
     catch(_){ return {note:'image unavailable'}; }
   }
   const {w:W,h:H,bbox}=b.grid;
+  // An image that is not the manifest's grid must not be indexed as though it were: the
+  // offsets land outside it and every click reads as "no retrieval".
+  if(b.png.w!==W||b.png.h!==H*b.times.length)
+    return {note:`image ${b.png.w}×${b.png.h} ≠ manifest ${W}×${H*b.times.length} — stale copy, reload`};
   const ix=Math.floor((lon-bbox[0])/(bbox[2]-bbox[0])*W);
   const iy=Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*H);
   if(ix<0||iy<0||ix>=W||iy>=H) return {note:'outside footprint'};
