@@ -3325,7 +3325,10 @@ function showPixelValues(lngLat){
   pxAbort=new AbortController();
   const signal=pxAbort.signal;
   const rows=vis.map(id=>{
-    const r=active.get(id), {label}=labelUnitFor(r);
+    // The layer panel's name ("Water clarity, Kd490 (MODIS-Aqua, 8-day)"), so a row in the
+    // popup reads the same as the row that switched it on. The unit still comes from
+    // labelUnitFor, which knows the baked-°C / tiled-K difference.
+    const r=active.get(id), label=nameOf(r.d);
     return `<div class="px-it"><div class="px-r">
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
