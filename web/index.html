@@ -682,6 +682,9 @@ html[data-embed] #mpGrip{display:none}
 .px-ts .ts-pt:hover{r:4}
 .px-ts text{fill:var(--muted);font-size:8.5px}
 .px-ts .ts-sum{display:flex;justify-content:space-between;margin-top:1px}
+.px-ts .ts-btn{font-size:9.5px;padding:2px 8px;border-radius:5px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.px-ts .ts-btn:hover{border-color:var(--color-h);color:var(--ink)}
 .px-sw{width:7px;height:7px;border-radius:2px;flex-shrink:0}
 .px-n{font-size:10.5px;color:var(--ink-2);min-width:0;flex:1;line-height:1.3;overflow-wrap:anywhere}
 .px-v{font-size:11.5px;font-weight:650;color:var(--ink);white-space:nowrap;
@@ -2161,6 +2164,17 @@ function datetimeParam(d){
     const h=eventHome(d)||(d&&d.t1?String(d.t1).slice(0,10):null);
     return h?`&datetime=${encodeURIComponent(h+'T00:00:00Z/'+h+'T23:59:59Z')}`:'';
   }
+  // Range mode draws the range's LAST date, not a mosaic of the whole range: a month mosaic
+  // is one COG read per item per tile, and a month of PACE swaths measured ~14 s a tile.
+  // Clamped to the layer's own newest date, so a range that runs past a collection's end
+  // still draws that collection's last day inside it. The range as a whole is what the
+  // popup's "Time series" button reads.
+  if(tMode==='range'&&tWin.b-tWin.a>=DAY){
+    let day=fmtDay(tWin.b);
+    const t1=d&&d.t1?String(d.t1).slice(0,10):null;
+    if(t1&&t1<day&&t1>=fmtDay(tWin.a)) day=t1;
+    return `&datetime=${encodeURIComponent(day+'T00:00:00Z/'+day+'T23:59:59Z')}`;
+  }
   return `&datetime=${encodeURIComponent(isoZ(tWin.a)+'/'+isoZ(tWin.b,true))}`;
 }
 const DAY=86400000;
@@ -3311,7 +3325,8 @@ function showPixelValues(lngLat){
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
       <span class="px-v dim" data-px="${esc(id)}">…</span>
-    </div>${tsWanted()?`<div class="px-ts" data-ts="${esc(id)}">loading the range…</div>`:''}</div>`;
+    </div>${tsWanted()&&!(r.gibs||r.wms||r.wind||r.pmt||(r.baked&&r.baked.classes))
+      ?`<div class="px-ts" data-ts="${esc(id)}"><button class="ts-btn" data-tsgo="${esc(id)}">Time series</button></div>`:''}</div>`;
   }).join('');
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
   if(!pxPopup){
@@ -3336,17 +3351,22 @@ function showPixelValues(lngLat){
         ? esc(note||'no data')
         : `${esc((bound||'')+txt)}${unit?` <span class="px-u">${esc(unit)}</span>`:''}`;
     });
-    if(!tsWanted()) continue;
+  }
+  // The range series is on demand: one button per layer, so a click stays as fast as a
+  // single-date read and only the layers someone asks about pay for the whole range.
+  el.querySelectorAll('[data-tsgo]').forEach(btn=>btn.onclick=()=>{
+    const id=btn.dataset.tsgo, r=active.get(id); if(!r) return;
+    const {unit,kShift}=labelUnitFor(r), box=btn.parentElement;
+    box.textContent=`loading ${fmtDay(tWin.a)} → ${fmtDay(tWin.b)}…`;
     seriesAt(r,lon,lat,signal).then(res=>{
-      if(seq!==pxSeq||!el.isConnected) return;
-      const box=el.querySelector(`[data-ts="${CSS.escape(id)}"]`); if(!box) return;
+      if(seq!==pxSeq||!el.isConnected||!box.isConnected) return;
       if(!res){ box.remove(); return; }                       // no per-pixel numbers to plot
       if(res.note!=null){ box.textContent=res.note?`series: ${res.note}`:''; return; }
       if(!res.pts.length){ box.textContent=res.frames?`no values here in ${res.frames} frame${res.frames>1?'s':''} of this range`:'no data in this range'; return; }
       box.innerHTML=seriesSvg(res.pts,r,kShift,unit,res.daily);
       if(pxPopup) pxPopup._update&&pxPopup._update();   // re-anchor now the popup is taller
     });
-  }
+  });
 }
 
 // ---------- Catalog / layer tree ----------
