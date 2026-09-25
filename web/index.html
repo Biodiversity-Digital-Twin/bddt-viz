@@ -2097,8 +2097,14 @@ function bboxOf(d){
 // a stray 0 in the readout: TiTiler mosaics a day's passes with pixel_selection=first, so the
 // first pass's 0 fill covered every later pass's real data and a day with a clear Bay pass
 // drew nothing (PACE Kd 2026-09-20: 0 cells > 0.02 m⁻¹ unflagged, 148 with nodata=0).
+//
+// SWOT only, since 2026-09-25: the PACE L2 collections (C4124887054, C4124887231) were
+// re-run through pipeline v0.2.10, which writes NaN nodata. With nodata=0 forced on those
+// files TiTiler masked EVERY pixel (Kd 2026-09-20: 22,155 valid unflagged, 0 with it), so
+// the override that rescued the old 0-filled passes blanked the repaired ones. SWOT still
+// mixes v0.1.5 passes with v0.2.10 and reads the same either way, so it keeps it.
 const NODATA=[[/^chesroms_/,'9.999999933815813e+36'],
-  [/^(C3233942278-POCLOUD-|C4124887231-OB_CLOUD-|C4124887054-OB_CLOUD-)/,'0']];
+  [/^C3233942278-POCLOUD-/,'0']];
 function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; return null; }
 // Continuous physical fields: the real field is smooth and the grid is only a sampling of it,
 // so interpolating between cells approximates the truth rather than inventing it.
@@ -3172,7 +3178,7 @@ async function samplePoint(r,lon,lat,signal){
 // swath with no nodata flag, and the pgSTAC mosaic hands back the newest pass's 0 for any
 // point it does not cover — the readout said "0 m" / "0 mg m⁻³" everywhere. Exact 0.0 in
 // these fields is not a physical reading, so it is read as no data.
-const ZERO_FILL=/^(C3233942278-POCLOUD-|C4124887231-OB_CLOUD-|C4124887054-OB_CLOUD-)/;
+const ZERO_FILL=/^C3233942278-POCLOUD-/;   // PACE dropped 2026-09-25 — see NODATA
 // The production MUR slices corrupted to 8-bit-wrapped integers (czdt_mcp_server
 // _implausible has the scan): whole numbers, land 0 — which read as −273.1 °C.
 const MUR_BAD=/^C2036880657-POCLOUD-(analysed_sst|sst_anomaly)$/;
