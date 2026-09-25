@@ -3308,7 +3308,36 @@ const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const ID_TITLE={'dead_tl_2024_us_county_raster':'US counties (raster)',
   'wms_ondemand_20260707165456_impacted_aquaculture':'Impacted aquaculture (on-demand run)'};
 const tidy=v=>{const t=String(v).replace(/_/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1);};
+// Scenario and keep-up rows, named the way the MMGIS config now names its own layers —
+// "Quantity (source, detail)", as in "Kd@490 nm (PACE IOP NRT)". The build scripts' labels
+// ("Diffuse attenuation K_d(490)") said neither what the number is in plain words nor which
+// sensor it came from, and Matthew had two rows both titled "Total precip" — MERRA-2 hourly
+// and LIS daily. [plain name, source]; the detail is the row's own cadence.
+const SCEN_TITLE={
+  Kd_490:['Water clarity, Kd490','MODIS-Aqua'], Kd_490_8day:['Water clarity, Kd490','MODIS-Aqua'],
+  chlor_a:['Chlorophyll-a','MODIS-Aqua'], chlor_a_8day:['Chlorophyll-a','MODIS-Aqua'],
+  analysed_sst:['Sea-surface temperature','MUR'], sst_anomaly:['SST anomaly','MUR'],
+  Rrs_665:['Red reflectance, Rrs665','ESA CCI'], tsm_nechad:['Suspended sediment, TSM','derived from Rrs665'],
+  wind10m:['10 m wind','NOAA GFS'], precip_imerg:['Precipitation','GPM IMERG Final'],
+  precip_merra2:['Precipitation','MERRA-2'], ssha:['Sea-surface height anomaly','planned'],
+  PRECCON:['Convective precipitation','MERRA-2'], PRECTOT:['Total precipitation','MERRA-2'],
+  PRECTOTCORR:['Bias-corrected precipitation','MERRA-2'],
+  TotalPrecip_tavg:['Total precipitation','LIS'], SoilMoist_tavg_0:['Soil moisture','LIS'],
+  FloodedFrac_tavg:['Flooded fraction','LIS forecast'], impacted_population:['Impacted population','LIS × GPW']};
+// Cadence for the pgSTAC event rows, which carry none on the row itself.
+const SCEN_CADENCE={PRECCON:'hourly',PRECTOT:'hourly',PRECTOTCORR:'hourly',
+  TotalPrecip_tavg:'daily',SoilMoist_tavg_0:'daily',FloodedFrac_tavg:'daily',impacted_population:'daily'};
+const SCEN_RE=/^(20\d\d_hurricane_|czdt_keepup-)/;
+function scenarioTitle(d){
+  if(!SCEN_RE.test(d.id)) return null;
+  const t=SCEN_TITLE[d.v]; if(!t) return null;
+  const nrt=d.id.startsWith('czdt_keepup-')&&t[1]==='MODIS-Aqua'?' NRT':'';
+  if(d.pend) return `${t[0]} (${t[1]})`;
+  const cad=(d.baked&&d.baked.cadence)||(d.wind&&d.wind.cadence&&'animated')||SCEN_CADENCE[d.v]||'';
+  return `${t[0]} (${t[1]}${nrt}${cad?', '+cad:''})`;
+}
 function nameOf(d){
+  const st=scenarioTitle(d); if(st) return st;
   if(d.v==='wind10m') return '10 m wind (animated)';
   // The site's display name, where it has one — "Dynamic Surface Water Extent (Best,
   // OPERA_L3_DSWx-HLS)" rather than the WMTS layer id we had to derive an id from.
