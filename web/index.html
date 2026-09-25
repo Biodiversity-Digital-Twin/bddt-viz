@@ -727,6 +727,21 @@ html[data-embed] #mpGrip{display:none}
 .tb-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--color-h);pointer-events:none;
   box-shadow:0 0 7px color-mix(in srgb,var(--color-h) 70%,transparent)}
 .tb-head[hidden]{display:none}
+/* Range mode: MMGIS's bracket — the selected window in the time accent, a handle at each end.
+   The band itself is click-through (a click on the bar selects a period); only the handles
+   take the pointer, for dragging an edge. */
+.tb-range{position:absolute;top:0;bottom:0;pointer-events:none;z-index:2;
+  background:color-mix(in srgb,var(--color-h) 16%,transparent);
+  border-left:2px solid var(--color-h);border-right:2px solid var(--color-h)}
+.tb-range[hidden]{display:none}
+.tb-range .rh{position:absolute;top:50%;width:10px;height:22px;margin-top:-11px;border-radius:3px;
+  background:var(--color-h);pointer-events:auto;cursor:ew-resize;box-shadow:0 0 5px rgba(0,0,0,.35)}
+/* Outside the band, not centred on its edges: a one-day range zoomed out is a sliver, and
+   centred handles overlapped there — the end handle, on top, took every press. */
+.tb-range .rh.l{left:-11px;border-radius:3px 0 0 3px}
+.tb-range .rh.r{right:-11px;border-radius:0 3px 3px 0}
+.tb-mode{min-width:52px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;font-size:9.5px;
+  color:var(--color-h);border-color:color-mix(in srgb,var(--color-h) 45%,var(--border))}
 /* The playhead can now be off-screen (pct() is view-relative), and a clipped playhead with no
    other cue looks like "all time". These arrows say which way it went.
    A pseudo-element's content: cannot hold an <svg>, so these two get the same MDI chevrons as
@@ -1043,6 +1058,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <button class="tb-btn tb-i" id="tPrev" title="Previous day"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
             <button class="tb-btn tb-i" id="tNext" title="Next day"><svg class="ic"><use href="#i-chevron-right"/></svg></button>
           </div>
+          <button class="tb-btn tb-mode" id="tMode" title="Range: a start–end window (click a period on the bar to select it) · Point: a single day">Range</button>
           <div class="tb-now">
             <div class="tb-lbl">Showing</div>
             <div class="tb-v" id="tNow">all time</div>
@@ -1052,6 +1068,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <div class="tb-avail" id="tbAvail"></div>
             <div class="tb-past" id="tbPast"></div>
             <div class="tb-head" id="tbHead" hidden></div>
+            <div class="tb-range" id="tbRange" hidden><i class="rh l" data-edge="a" title="Drag to move the start"></i><i class="rh r" data-edge="b" title="Drag to move the end"></i></div>
             <input type="range" id="tT" min="0" max="100" value="100" aria-label="Time">
           </div>
           <button class="tb-btn tb-i" id="tFit" title="Zoom the timeline out to the full catalog range"><svg class="ic"><use href="#i-calendar-expand-horizontal"/></svg></button>
@@ -1368,6 +1385,7 @@ const ephBaseOk=()=>/^https?:\/\//i.test(EPH_BASE);
 const _linkP=new URLSearchParams(location.search);
 const deepDay=(_linkP.get('t')||'').trim().slice(0,10)||null;
 const deepReq=(_linkP.get('treq')||'').trim().slice(0,10)||null;
+const deepFrom=(_linkP.get('tfrom')||'').trim().slice(0,10)||null;   // a shared range's start
 let tUserMoved=false;      // once the human scrubs, stop re-parking and drop the caveat
 function upsertRow(arr,row){
   const i=arr.findIndex(x=>x.id===row.id);
@@ -2144,17 +2162,26 @@ const fmtDay=ms=>new Date(ms).toISOString().slice(0,10);
 //    A day in a gap is a 404 with an HTML body, and map.on('error') can only clear the
 //    loading badge, so the honest move is to build no source at all for such a day.
 const inGibsRange=(g,day)=>(g.ranges||[]).some(([a,b])=>day>=a&&day<=b);
+function gibsDayIn(g,lo,hi){
+  let best=null;
+  for(const [a,b] of (g.ranges||[])){
+    if(a>hi||b<lo) continue;
+    const d=b<hi?b:hi;
+    if(!best||d>best) best=d;
+  }
+  return best;
+}
 // The day to request. `null` = the playhead is on a day this layer does not have.
 // At "all time" there is no day to honour, so use the newest one capabilities reported —
 // the same convention titilerPoint uses when the time filter is off.
 function gibsDay(r){
   const g=r.gibs;
   if(!tWin) return g.default_day||null;
-  const want=fmtDay(tWin.a);
-  // A period longer than a day (the monthly SMAP layers) is snapped by GIBS itself:
-  // 2026-08-15 and 2026-08-01 return byte-identical tiles for the P1M layer (measured),
-  // so a plain containment test against the span is the whole of the arithmetic needed.
-  return inGibsRange(g,want)?want:null;
+  // The newest day inside the window that GIBS has — one WMTS {time} per request, so a
+  // Range draws its latest covered day. A period longer than a day (the monthly SMAP layers)
+  // is snapped by GIBS itself: 2026-08-15 and 2026-08-01 return byte-identical tiles for
+  // the P1M layer (measured), so span arithmetic is all that is needed.
+  return gibsDayIn(g,fmtDay(tWin.a),fmtDay(tWin.b));
 }
 const gibsTileUrl=(r,day)=>r.gibs.tiles.replace('{time}',day);
 function buildGibsSource(r){
@@ -2304,14 +2331,20 @@ function paintFrame(r,frame){
 // Which frame the playhead sits on. A daily frame covers its own day; an 8-day
 // composite covers the window opening on its stamp. -1 means nothing to draw, which is
 // the honest answer for a date this event does not reach.
-function frameFor(r){
-  const t=r.baked.times;
-  if(!tWin) return r.baked.homeFrame;
-  const day=fmtDay(tWin.a);
+// The NEWEST frame whose period overlaps the window. In Point mode the window is one day,
+// and this is exactly the old rule (the frame on or before the day, if its period reaches
+// it); in Range mode it is the latest frame the range touches — what an "as of the end of
+// this range" picture means for a layer that can only draw one frame at a time.
+function frameIn(t,cadDays){
+  const lo=Date.parse(fmtDay(tWin.a)+'T00:00:00Z'), hi=fmtDay(tWin.b);
   let f=-1;
-  for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
+  for(let i=0;i<t.length;i++){ if(t[i]<=hi) f=i; else break; }
   if(f<0) return -1;
-  return (Date.parse(day)-Date.parse(t[f]))/DAY < (r.baked.cadence==='8-day'?8:1) ? f : -1;
+  return Date.parse(t[f]+'T00:00:00Z')+cadDays*DAY>lo ? f : -1;
+}
+function frameFor(r){
+  if(!tWin) return r.baked.homeFrame;
+  return frameIn(r.baked.times, r.baked.cadence==='8-day'?8:1);
 }
 function buildBakedSource(r){
   const bb=r.baked.grid.bbox;
@@ -2545,12 +2578,8 @@ document.addEventListener('visibilitychange',()=>{
 // The wind row carries a frame list (daily, like the baked layers), so it follows
 // the same playhead. frameFor works on r.baked; wind keeps its own tiny twin.
 function windFrameFor(r){
-  const t=r.wind.times;
   if(!tWin) return r.wind.homeFrame;
-  const day=fmtDay(tWin.a);
-  let f=-1; for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
-  if(f<0) return -1;
-  return (Date.parse(day)-Date.parse(t[f]))/DAY < 1 ? f : -1;
+  return frameIn(r.wind.times,1);
 }
 const windFrameCache=new Map();   // url -> Promise<grid json>
 function loadWindFrame(root,file){
@@ -2585,12 +2614,8 @@ async function refreshWind(r,force){
 // plain raster path (no client-side LUT). Scrubbing swaps the archive URL, which
 // means a source teardown per frame — fine at 8-day cadence.
 function pmtFrameFor(r){
-  const t=r.pmt.times;
   if(!tWin) return r.pmt.homeFrame;
-  const day=fmtDay(tWin.a);
-  let f=-1; for(let i=0;i<t.length;i++){ if(t[i]<=day) f=i; else break; }
-  if(f<0) return -1;
-  return (Date.parse(day)-Date.parse(t[f]))/DAY < (r.pmt.cadence==='8-day'?8:1) ? f : -1;
+  return frameIn(r.pmt.times, r.pmt.cadence==='8-day'?8:1);
 }
 function pmtUrl(r,f){ return `pmtiles://${r.pmt.root}/${r.pmt.frames[f]}`; }
 function addPmtLayer(r){
@@ -2665,7 +2690,8 @@ function postMapState(){
   // some other date. null means the slider is on "all time".
   fetch(stateUrl,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString(),
-                         day:(tWin?fmtDay(tWin.a):null)})}).catch(()=>{});
+                         day:(tWin?fmtDay(tWin.b):null),
+                         range:(tWin&&tMode==='range')?[fmtDay(tWin.a),fmtDay(tWin.b)]:null})}).catch(()=>{});
 }
 function addLayer(d,opts={}){
   if(!map||!d) return;
@@ -3430,7 +3456,7 @@ function outsideWindow(d){
   // A GIBS layer's coverage is a list of spans with gaps in it, not one interval — up to
   // 23 for one layer. Containment in [t0,t1] would call a gap day covered, and the tile
   // for it is a 404 with an HTML body that draws nothing and reports nothing.
-  if(m&&m.kind==='gibs'&&m.ranges) return !inGibsRange(m,fmtDay(tWin.a));
+  if(m&&m.kind==='gibs'&&m.ranges) return !gibsDayIn(m,fmtDay(tWin.a),fmtDay(tWin.b));
   const r=active.get(d.id);
   // Where the dates are known exactly, a gap counts as "no data" too. Without this, an 8-day
   // composite reads as covered on all eight and the tag only ever fired outside the extent —
@@ -3518,7 +3544,12 @@ document.getElementById('mmLink').onclick=async()=>{
   const u=new URL(location.href.split('?')[0]);
   const on=stack.filter(isOn);
   if(on.length) u.searchParams.set('layers',on.join(','));
-  if(tPos!==null&&tDomain) u.searchParams.set('t',fmtDay(dayToMs(tPos)));
+  // Range mode writes its END day as `t` (so an old reader still lands on the right day)
+  // and the start as `tfrom`; Point mode writes the playhead as before.
+  if(tDomain&&tMode==='range'&&tRange){
+    u.searchParams.set('t',fmtDay(tRange.b-DAY));
+    if(tRange.b-tRange.a>DAY) u.searchParams.set('tfrom',fmtDay(tRange.a));
+  }else if(tDomain&&tMode==='point'&&tPos!==null) u.searchParams.set('t',fmtDay(dayToMs(tPos)));
   if(EPH_BASE) u.searchParams.set('eph',EPH_BASE);   // an ephemeral layer is unresolvable without it
   const s=u.toString();
   let ok=false;
@@ -3891,6 +3922,11 @@ const tbPast=document.getElementById('tbPast'), tbHead=document.getElementById('
 const tbScrub=document.getElementById('tbScrub');
 const tNowEl=document.getElementById('tNow'), tPlay=document.getElementById('tPlay');
 let tPos=null, playTimer=null;   // tPos = day index from the domain start, or null = all time
+// Range is the default mode, as in MMGIS. tRange is {a,b} in epoch-ms, [a,b) — a day
+// boundary at each end — or null for "all time". tPos is the Point-mode playhead; the two
+// are converted into each other when the mode is switched, so switching never loses the date.
+let tMode='range', tRange=null;
+const tModeBtn=document.getElementById('tMode'), tbRange=document.getElementById('tbRange');
 let tbClosed=false;              // the user closed the Time UI; initTime must not re-open it
 let playStep=1, playMs=1400;     // days per step and ms per frame, both set in the tune popover
 // The same playhead as an ABSOLUTE instant. tPos is an offset from tDomain.t0, and
@@ -4229,6 +4265,14 @@ function gotoDay(iso){
   const want=msToDay(ms), max=+tT.max;
   tPos=Math.min(max,Math.max(0,want));
   tAnchor=dayToMs(tPos);
+  if(tMode==='range'){
+    // A named day is a one-day range; a shared range link also carries its start (tfrom).
+    const from=deepFrom&&String(iso).slice(0,10)===deepDay?Date.parse(deepFrom+'T00:00:00Z'):NaN;
+    tRange={a:isFinite(from)&&from<tAnchor?Math.max(from,floorTo(tDomain.t0,'day')):tAnchor,b:tAnchor+DAY};
+    // A shared multi-day range opens zoomed onto it, or a month on a decade-wide bar is a
+    // sliver nobody can grab.
+    if(tRange.b-tRange.a>DAY){ const w=tRange.b-tRange.a; fitView(tRange.a-w,tRange.b+w); }
+  }
   tT.value=String(tPos);      // syncTime reads the input but never writes it
   viewTo(tAnchor);            // a deep link to a date outside the zoom must still be visible
   applyTime();
@@ -4241,6 +4285,29 @@ function tTakeOver(){ tUserMoved=true; hideDateNote(); }
 // Reflect the playhead into tWin + the readouts. Does NOT touch the map.
 function syncTime(){
   if(!tDomain) return;
+  tModeBtn.textContent=tMode==='range'?'Range':'Point';
+  tModeBtn.classList.toggle('on',tMode==='point');
+  tbScrub.classList.toggle('range',tMode==='range');
+  if(tMode==='range'){
+    tbHead.hidden=true; tbPast.style.width='0%';
+    tbScrub.classList.remove('off-l','off-r');
+    if(!tRange){
+      tWin=null; tNowEl.textContent='all time'; tbRange.hidden=true;
+    }else{
+      tWin={a:tRange.a,b:tRange.b-1};
+      const d0=fmtDay(tRange.a), d1=fmtDay(tRange.b-DAY);
+      tNowEl.textContent=d0===d1?d0:`${d0} → ${d1}`;
+      const pa=pct(tRange.a), pb=pct(tRange.b);
+      tbRange.hidden=pb<0||pa>100;
+      tbRange.style.left=pa+'%'; tbRange.style.width=Math.max(0.3,pb-pa)+'%';
+      tbScrub.classList.toggle('off-l',pb<0);
+      tbScrub.classList.toggle('off-r',pa>100);
+    }
+    document.getElementById('tAll').classList.toggle('on',!!tRange);
+    renderAvail();
+    return;
+  }
+  tbRange.hidden=true;
   if(tPos===null){
     tWin=null;
     tNowEl.textContent='all time';
@@ -4308,8 +4375,25 @@ function applyTime(){
 }
 tT.oninput=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); syncTime(); };
 tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(); };
+// Range mode: shift the window by its own width (MMGIS's range-shift arrows); with no range
+// yet, start from the labelled period at the domain's end (back) or start (forward).
+function shiftRange(dir){
+  const unit=tickUnit(tView.b-tView.a);
+  if(!tRange){
+    const a=floorTo(dir<0?tDomain.t1:tDomain.t0,unit);
+    tRange={a,b:nextTick(a,unit)};
+  }else{
+    const w=tRange.b-tRange.a;
+    let a=tRange.a+dir*w;
+    if(a>tDomain.t1) a=floorTo(tDomain.t0,'day');           // wrap, as playback does
+    if(a+w<tDomain.t0) a=floorTo(tDomain.t1,'day')+DAY-w;
+    tRange={a,b:a+w};
+  }
+  tAnchor=tRange.b-DAY; tTakeOver(); viewTo(tRange.a); applyTime();
+}
 function stepDay(dir){
   if(!tDomain) return;
+  if(tMode==='range') return shiftRange(dir);
   const max=+tT.max;
   // dir is a SIGN, not a count — the step size comes from the playback popover. One day at a
   // time across a 24-year domain is 8,800 clicks, which is why the setting exists.
@@ -4319,7 +4403,21 @@ function stepDay(dir){
 }
 document.getElementById('tPrev').onclick=()=>stepDay(-1);
 document.getElementById('tNext').onclick=()=>stepDay(1);
-document.getElementById('tAll').onclick=()=>{ setPlaying(false); tPos=null; tAnchor=null; tTakeOver(); applyTime(); };
+document.getElementById('tAll').onclick=()=>{ setPlaying(false); tPos=null; tRange=null; tAnchor=null; tTakeOver(); applyTime(); };
+// Switch mode keeping the date: a range becomes its last day as a playhead, a playhead
+// becomes a one-day range. "All time" stays all time either way.
+tModeBtn.onclick=()=>{
+  setPlaying(false);
+  if(tMode==='range'){
+    tMode='point';
+    if(tRange){ tPos=Math.min(+tT.max,Math.max(0,msToDay(tRange.b-DAY))); tAnchor=dayToMs(tPos); tT.value=String(tPos); }
+    else tPos=null;
+  }else{
+    tMode='range';
+    tRange=tPos===null?null:{a:dayToMs(tPos),b:dayToMs(tPos)+DAY};
+  }
+  applyTime();
+};
 // Play walks a day at a time and wraps. Tiles take a few seconds each, so the map trails the
 // playhead rather than keeping up — MapLibre holds the previous frame until the next arrives.
 function setPlaying(on){
@@ -4329,6 +4427,17 @@ function setPlaying(on){
   tPlay.title=on?'Pause':'Play through time';
   if(!on) return;
   tTakeOver();
+  if(tMode==='range'){
+    // Playback slides the window forward by the step, keeping its width (a one-step window
+    // when there is none yet), and wraps at the end of the domain.
+    if(!tRange){ const a=floorTo(tDomain.t0,'day'); tRange={a,b:a+playStep*DAY}; applyTime(); }
+    playTimer=setInterval(()=>{
+      const w=tRange.b-tRange.a; let a=tRange.a+playStep*DAY;
+      if(a>tDomain.t1) a=floorTo(tDomain.t0,'day');
+      tRange={a,b:a+w}; tAnchor=tRange.b-DAY; viewTo(tRange.a); applyTime();
+    },playMs);
+    return;
+  }
   if(tPos===null){ tPos=0; tAnchor=dayToMs(0); tT.value='0'; applyTime(); }
   playTimer=setInterval(()=>{
     tPos=(tPos+playStep)>+tT.max?0:tPos+playStep;
@@ -4482,6 +4591,31 @@ tbScrub.addEventListener('wheel',e=>{
 let dragX=null, dragView=null, dragged=false, justDragged=0;
 const DRAG_SLOP=3;              // px before a press becomes a pan rather than a click
 const DRAG_LATCH=150;           // ms after a pan in which a click is ignored (MMGIS uses 50)
+// Dragging a range handle moves that edge, snapped to whole days, and redraws the map only
+// on release (a rebuild per pixel would be a tile storm). The handle's pointerdown stops
+// propagation, so the bar underneath does not start a pan.
+let rangeDrag=null;
+tbRange.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.rh'); if(!h||!tRange||e.button!==0) return;
+  e.stopPropagation(); e.preventDefault();
+  rangeDrag={edge:h.dataset.edge, id:e.pointerId};
+  h.setPointerCapture(e.pointerId); setPlaying(false);
+});
+tbRange.addEventListener('pointermove',e=>{
+  if(!rangeDrag) return;
+  const w=tbScrub.clientWidth||600;
+  const ms=floorTo(msAtX(e.clientX-tbScrub.getBoundingClientRect().left,w)+DAY/2,'day');
+  if(rangeDrag.edge==='a') tRange={a:Math.max(floorTo(tDomain.t0,'day'),Math.min(ms,tRange.b-DAY)),b:tRange.b};
+  else tRange={a:tRange.a,b:Math.min(floorTo(tDomain.t1,'day')+DAY,Math.max(ms,tRange.a+DAY))};
+  syncTime();
+});
+const endRangeDrag=e=>{
+  if(!rangeDrag) return;
+  rangeDrag=null; justDragged=Date.now();      // the release must not also count as a click
+  tAnchor=tRange.b-DAY; tTakeOver(); applyTime();
+};
+tbRange.addEventListener('pointerup',endRangeDrag);
+tbRange.addEventListener('pointercancel',endRangeDrag);
 tbScrub.addEventListener('pointerdown',e=>{
   if(!tDomain||!tView||e.button!==0) return;
   dragX=e.clientX; dragView={...tView}; dragged=false;
@@ -4513,6 +4647,14 @@ tbScrub.addEventListener('click',e=>{
   if(Date.now()-justDragged<DRAG_LATCH) return;
   const w=tbScrub.clientWidth||600;
   const ms=msAtX(e.clientX-tbScrub.getBoundingClientRect().left,w);
+  // Range mode, as MMGIS: the click selects the whole labelled period under the cursor —
+  // the month when the bar is showing months, the day when it is showing days.
+  if(tMode==='range'){
+    const unit=tickUnit(tView.b-tView.a), a=floorTo(ms,unit);
+    tRange={a:Math.max(a,floorTo(tDomain.t0,'day')), b:Math.min(nextTick(a,unit),floorTo(tDomain.t1,'day')+DAY)};
+    tAnchor=tRange.b-DAY; setPlaying(false); tTakeOver(); applyTime();
+    return;
+  }
   // Snap to the period start at the displayed unit, then to the day the slider can express:
   // floorTo('decade') would land on 1 January of the decade, which IS a selectable day.
   const snapped=floorTo(ms,tickUnit(tView.b-tView.a));
