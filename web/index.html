@@ -686,9 +686,15 @@ html[data-embed] #mpGrip{display:none}
   transition:bottom .2s ease-in}
 /* left starts at the rail's right edge, not at 0: in MMGIS the Time UI is a panel BESIDE the tool
    column, not a bar laid across it, and the 40 px it gives up is 40 px the rail band keeps. */
-.timebar{position:absolute;left:var(--mm-bar);right:0;bottom:0;z-index:520;display:flex;align-items:center;gap:14px;
-  padding:7px 12px 8px;border-top:1px solid var(--border);
-  background:color-mix(in srgb,var(--surface-1) 93%,transparent);backdrop-filter:blur(8px)}
+/* A floating rounded box, as the MMGIS CoastalZone Time UI draws it (#timeUI: 10px radius,
+   rgba(29,31,32,.92), a 0 -4px 20px shadow, inset from the map edges) rather than a strip
+   welded to the bottom. --tb-gap is the inset, and updateBottomUI adds it to --mm-bottom so
+   everything anchored above the bar clears it by the same margin. */
+.timebar{--tb-gap:10px;position:absolute;left:calc(var(--mm-bar) + var(--tb-gap));right:var(--tb-gap);bottom:var(--tb-gap);
+  z-index:520;display:flex;align-items:center;gap:10px;padding:5px 8px 5px 6px;
+  border:1px solid var(--border);border-radius:10px;
+  background:color-mix(in srgb,var(--surface-1) 92%,transparent);backdrop-filter:blur(8px);
+  box-shadow:0 -4px 20px rgba(0,0,0,.4)}
 .timebar[hidden]{display:none}
 .tb-play{width:29px;height:29px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);
   background:var(--surface-2);color:var(--ink);font-size:10px;line-height:1;
@@ -710,10 +716,13 @@ html[data-embed] #mpGrip{display:none}
    --color-a7 labels, the time accent (--color-h, #ffdd5c) reserved for the playhead. The
    cursor says which gesture you are in — grab to pan, and the pointer handlers turn a press
    into a pan or a snap depending on whether it moved (see DRAG_SLOP). */
-.tb-scrub{position:relative;flex:1;min-width:0;height:40px;border-radius:var(--mm-rad);overflow:hidden;
-  background:color-mix(in srgb,var(--surface-2) 65%,transparent);border:1px solid var(--border);
+.tb-scrub{position:relative;flex:1;min-width:0;height:40px;border-radius:7px;overflow:hidden;
+  /* the darker timeline well inside the box — MMGIS's #mmgisTimeUITimeline, rgb(15,16,16) */
+  background:color-mix(in srgb,#000 30%,var(--surface-2));border:1px solid var(--border);
   cursor:grab;touch-action:none}
 .tb-scrub.panning{cursor:grabbing}
+/* In the light theme a 30%-black well reads as a dark slab; a faint one keeps the inset look. */
+:root[data-theme="light"] .tb-scrub{background:color-mix(in srgb,#000 6%,var(--surface-2))}
 .tb-divs{position:absolute;inset:0;pointer-events:none}
 .tb-divs .dv{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--color-a3) 55%,transparent)}
 .tb-divs .dl{position:absolute;top:3px;font-size:11px;color:var(--color-a5);padding-left:5px;
@@ -4184,7 +4193,10 @@ function initTime(){
 // tool rail, the readout pill, the legend stack, the layer panel's height and MapLibre's own
 // controls — is expressed against it in CSS, so this is the whole reflow.
 function updateBottomUI(){
-  const h=(!timebar||timebar.hidden)?0:timebar.offsetHeight;
+  // The bar floats --tb-gap above the map's bottom edge, so what sits above it clears the
+  // bar's height plus that gap.
+  const gap=timebar?parseFloat(getComputedStyle(timebar).getPropertyValue('--tb-gap'))||0:0;
+  const h=(!timebar||timebar.hidden)?0:timebar.offsetHeight+gap;
   document.documentElement.style.setProperty('--mm-bottom',h+'px');
   // Cesium's credit container is not in our stylesheet, so it is moved directly.
   if(viewer&&viewer.bottomContainer) viewer.bottomContainer.style.bottom=h+'px';
