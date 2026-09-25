@@ -661,7 +661,7 @@ html[data-embed] #mpGrip{display:none}
 .lg-cl i{width:9px;height:9px;border-radius:2px;border:1px solid var(--border);flex:none}
 /* click-to-value popup — one row per visible layer at the clicked pixel */
 /* above the floating panels (500-520) — the legend otherwise sits over the values */
-.maplibregl-popup.pxpop{max-width:300px!important;z-index:700}
+.maplibregl-popup.pxpop{max-width:320px!important;z-index:700}
 .maplibregl-popup.pxpop .maplibregl-popup-content{padding:8px 22px 8px 10px;border-radius:8px;
   border:1px solid var(--border);color:var(--ink);min-width:176px;
   background:color-mix(in srgb,var(--surface-1) 95%,transparent);backdrop-filter:blur(8px);
@@ -672,7 +672,16 @@ html[data-embed] #mpGrip{display:none}
 .px-h{font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
   font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:5px}
 .px-r{display:flex;align-items:center;gap:8px;padding:3px 0}
-.px-r+.px-r{border-top:1px solid var(--border)}
+.px-it+.px-it{border-top:1px solid var(--border)}
+/* the range time series under a row — drawn only when a multi-day Range is selected */
+.px-ts{margin:1px 0 5px 15px;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+.px-ts svg{display:block;width:262px;height:62px;overflow:visible}
+.px-ts .ts-ax{stroke:var(--border);stroke-width:1}
+.px-ts .ts-ln{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.px-ts .ts-pt{stroke:var(--surface-1);stroke-width:.8}
+.px-ts .ts-pt:hover{r:4}
+.px-ts text{fill:var(--muted);font-size:8.5px}
+.px-ts .ts-sum{display:flex;justify-content:space-between;margin-top:1px}
 .px-sw{width:7px;height:7px;border-radius:2px;flex-shrink:0}
 .px-n{font-size:10.5px;color:var(--ink-2);min-width:0;flex:1;line-height:1.3;overflow-wrap:anywhere}
 .px-v{font-size:11.5px;font-weight:650;color:var(--ink);white-space:nowrap;
@@ -3153,6 +3162,139 @@ const ZERO_FILL=/^(C3233942278-POCLOUD-|C4124887231-OB_CLOUD-|C4124887054-OB_CLO
 // _implausible has the scan): whole numbers, land 0 — which read as −273.1 °C.
 const MUR_BAD=/^C2036880657-POCLOUD-(analysed_sst|sst_anomaly)$/;
 let pxPopup=null, pxSeq=0, pxAbort=null;
+
+// ---------- Range time series at the clicked pixel ----------
+// With a multi-day Range selected, each row of the popup also gets the layer's values at
+// that pixel across the range. A baked layer already holds every frame in its filmstrip,
+// so its series is read locally; a pgSTAC layer is one /point over the range interval,
+// which titiler-pgstac answers with a value per item. GIBS, WMS, wind and PMTiles have
+// no per-pixel number to plot and are left without a chart.
+const tsWanted=()=>tMode==='range'&&!!tWin&&(tWin.b-tWin.a)>=DAY;
+function bakedDecode(b,byte){
+  const e=b.enc, t=byte/255;
+  return e.scale==='log'?Math.exp(Math.log(e.vmin)+(Math.log(e.vmax)-Math.log(e.vmin))*t)
+                        :e.vmin+(e.vmax-e.vmin)*t;
+}
+async function bakedSeries(r,lon,lat){
+  const b=r.baked;
+  if(b.classes||!b.enc) return null;
+  if(!b.png){ try{ b.png=await loadBakedPng(b.root||FLORENCE_ROOT,b.file); }catch(_){ return {note:'image unavailable'}; } }
+  const {w:W,h:H,bbox}=b.grid;
+  if(b.png.w!==W||b.png.h!==H*b.times.length) return {note:'stale image — reload'};
+  const ix=Math.floor((lon-bbox[0])/(bbox[2]-bbox[0])*W), iy=Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*H);
+  if(ix<0||iy<0||ix>=W||iy>=H) return {note:'outside footprint'};
+  const cad=(b.cadence==='8-day'?8:1)*DAY, pts=[];
+  let inRange=0;
+  b.times.forEach((t,f)=>{
+    const ms=Date.parse(t+'T00:00:00Z');
+    if(!(ms<=tWin.b&&ms+cad>tWin.a)) return;
+    inRange++;
+    const k=((f*H+iy)*W+ix)*4;
+    if(b.png.px[k+3]) pts.push({t:ms,v:bakedDecode(b,b.png.px[k])});
+  });
+  return {pts,frames:inRange};
+}
+// An item id's timestamp: cog_2025-08-27T120000Z_temp, …_2016-09-21T000000Z_…, or a bare date.
+function itemMs(name){
+  const m=/(\d{4}-\d{2}-\d{2})T(\d{2}):?(\d{2}):?(\d{2})Z/.exec(name||'');
+  if(m) return Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`);
+  const d=/(\d{4}-\d{2}-\d{2})/.exec(name||''); return d?Date.parse(d[1]+'T00:00:00Z'):NaN;
+}
+// titiler-pgstac's /point stops at items_limit=100, newest first, and pays a COG read per
+// item: a fortnight of Matthew's hourly MERRA-2 came back as its last 100 hours (Oct 11-15)
+// after 31 s. So when one answer is capped short of the range start, the layer is sub-daily
+// and is re-read as one request per DAY in parallel, each taking that day's newest item —
+// a daily series the chart labels as such, in seconds instead of minutes.
+const POINT_CAP=100;
+function pointRows(data){
+  return Array.isArray(data&&data.assets)?data.assets.map(a=>[a.name,(a.values||[])[0]])
+        :(Array.isArray(data&&data.values)?data.values.map(v=>[v[0],(v[1]||[])[0]]):[]);
+}
+async function pointFetch(r,lon,lat,a,b,signal){
+  const nd=nodataFor(r.d.id);
+  const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}?assets=asset`
+    +`&datetime=${encodeURIComponent(isoZ(a)+'/'+isoZ(b,true))}`+(nd?`&nodata=${encodeURIComponent(nd)}`:'');
+  const res=await withTimeout(fetch(url,{mode:'cors',signal}),45000);
+  if(res.status===204) return [];
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  return pointRows(await res.json());
+}
+function keepValue(r,v){
+  if(typeof v!=='number'||isFill(v)) return false;
+  if(v===0&&ZERO_FILL.test(r.d.id)) return false;
+  if(/^Kd/.test(r.d.v)&&v<0.01) return false;
+  if(MUR_BAD.test(r.d.id)&&(v===Math.round(v)||(r.d.v==='analysed_sst'&&(v<260||v>320)))) return false;
+  return true;
+}
+// Known sub-daily collections go straight to per-day reads; any other is learned on its
+// first capped answer, so only the first click on it pays for the probe.
+const SUBDAILY_RE=/-PREC(CON|TOT|TOTCORR)$/, subDaily=new Set();
+async function titilerSeries(r,lon,lat,signal){
+  let rows=[], perDay=SUBDAILY_RE.test(r.d.id)||subDaily.has(r.d.id);
+  if(!perDay){
+    try{ rows=await pointFetch(r,lon,lat,tWin.a,tWin.b,signal); }
+    catch(err){ return {note:err&&err.name==='AbortError'?'':String(err.message||'series request failed')}; }
+    const ts=rows.map(([n])=>itemMs(n)).filter(isFinite);
+    perDay=rows.length>=POINT_CAP&&ts.length&&Math.min(...ts)>tWin.a+DAY;
+    if(perDay) subDaily.add(r.d.id);
+  }
+  if(perDay){
+    const days=[]; for(let d=floorTo(tWin.a,'day'); d<=tWin.b; d+=DAY) days.push(d);
+    const out=new Array(days.length).fill(null); let next=0;
+    const worker=async()=>{ while(next<days.length){ const i=next++;
+      try{ const rr=await pointFetch(r,lon,lat,days[i],days[i],signal);
+        const hit=rr.find(([n,v])=>isFinite(itemMs(n))&&keepValue(r,v));
+        if(hit) out[i]={t:itemMs(hit[0]),v:hit[1]};
+      }catch(err){ if(err&&err.name==='AbortError') return; } } };
+    await Promise.all(Array.from({length:6},worker));
+    if(signal&&signal.aborted) return {note:''};
+    return {pts:out.filter(Boolean),frames:days.length,daily:true};
+  }
+  const pts=[];
+  for(const [name,v] of rows){ const t=itemMs(name); if(isFinite(t)&&keepValue(r,v)) pts.push({t,v}); }
+  pts.sort((a,b)=>a.t-b.t);
+  return {pts,frames:rows.length};
+}
+function seriesAt(r,lon,lat,signal){
+  if(r.baked) return bakedSeries(r,lon,lat);
+  if(r.gibs||r.wms||r.wind||r.pmt) return Promise.resolve(null);
+  return titilerSeries(r,lon,lat,signal);
+}
+// A compact SVG chart of one series over the selected range. Log y for the log-encoded
+// fields (Kd, chlorophyll, TSM), where a plume spans decades; linear otherwise.
+function seriesSvg(pts,r,kShift,unit,daily){
+  // The plot stops RM px short of the right edge; that margin carries the y labels, so they
+  // never sit on the line's newest (rightmost) points.
+  const W=262,H=46,L=2,T=4,RM=50, x0=tWin.a, x1=tWin.b+1, PW=W-RM;
+  const vs=pts.map(p=>p.v+kShift);
+  const log=!!(r.enc&&r.enc.scale==='log')&&vs.every(v=>v>0);
+  const fy=v=>log?Math.log(v):v;
+  let lo=Math.min(...vs), hi=Math.max(...vs);
+  if(lo===hi){ const d=Math.abs(lo)*0.05||1; lo-=d; hi+=d; }
+  const ylo=fy(lo), yhi=fy(hi);
+  const X=t=>L+(PW-L*2)*((t-x0)/(x1-x0)), Y=v=>T+(H-T*2)*(1-(fy(v)-ylo)/(yhi-ylo));
+  const col=catHex(r.d.cat);
+  // Break the line across a gap longer than 3× the typical spacing, so a cloudy week reads
+  // as missing data, not as a straight-line interpolation through it.
+  const dts=pts.slice(1).map((p,i)=>p.t-pts[i].t).sort((a,b)=>a-b);
+  const typ=dts.length?dts[Math.floor(dts.length/2)]:DAY;
+  let d='';
+  pts.forEach((p,i)=>{ const cmd=(i===0||p.t-pts[i-1].t>3*typ)?'M':'L'; d+=`${cmd}${X(p.t).toFixed(1)},${Y(p.v+kShift).toFixed(1)}`; });
+  const dots=pts.length<=90?pts.map(p=>`<circle class="ts-pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v+kShift).toFixed(1)}" r="${pts.length>40?1.6:2.3}" fill="${col}"><title>${esc(new Date(p.t).toISOString().slice(0,p.t%DAY?16:10).replace('T',' '))}: ${esc(fmtVal(p.v+kShift))}${unit?' '+esc(unit):''}</title></circle>`).join(''):'';
+  const u=unit?` ${unit}`:'';
+  const mean=vs.reduce((a,b)=>a+b,0)/vs.length;
+  return `<svg viewBox="0 0 ${W} ${H+14}" role="img" aria-label="time series">
+      <line class="ts-ax" x1="${L}" y1="${H-T+2}" x2="${PW-L}" y2="${H-T+2}"/>
+      <line class="ts-ax" x1="${PW-L}" y1="${T}" x2="${PW-L}" y2="${H-T+2}"/>
+      <path class="ts-ln" d="${d}" stroke="${col}"/>${dots}
+      <text x="${PW+4}" y="${T+6}">${esc(fmtVal(hi))}</text>
+      <text x="${PW+4}" y="${(H/2+3).toFixed(0)}">${esc(u.trim())}</text>
+      <text x="${PW+4}" y="${H-T+2}">${esc(fmtVal(lo))}</text>
+      <text x="${L}" y="${H+11}">${esc(fmtDay(tWin.a))}</text>
+      <text x="${PW-L}" y="${H+11}" text-anchor="end">${esc(fmtDay(tWin.b))}</text>
+    </svg>
+    <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
+}
 function showPixelValues(lngLat){
   const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
   if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
@@ -3165,11 +3307,11 @@ function showPixelValues(lngLat){
   const signal=pxAbort.signal;
   const rows=vis.map(id=>{
     const r=active.get(id), {label}=labelUnitFor(r);
-    return `<div class="px-r">
+    return `<div class="px-it"><div class="px-r">
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
       <span class="px-v dim" data-px="${esc(id)}">…</span>
-    </div>`;
+    </div>${tsWanted()?`<div class="px-ts" data-ts="${esc(id)}">loading the range…</div>`:''}</div>`;
   }).join('');
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
   if(!pxPopup){
@@ -3193,6 +3335,16 @@ function showPixelValues(lngLat){
       cell.innerHTML=txt==null
         ? esc(note||'no data')
         : `${esc((bound||'')+txt)}${unit?` <span class="px-u">${esc(unit)}</span>`:''}`;
+    });
+    if(!tsWanted()) continue;
+    seriesAt(r,lon,lat,signal).then(res=>{
+      if(seq!==pxSeq||!el.isConnected) return;
+      const box=el.querySelector(`[data-ts="${CSS.escape(id)}"]`); if(!box) return;
+      if(!res){ box.remove(); return; }                       // no per-pixel numbers to plot
+      if(res.note!=null){ box.textContent=res.note?`series: ${res.note}`:''; return; }
+      if(!res.pts.length){ box.textContent=res.frames?`no values here in ${res.frames} frame${res.frames>1?'s':''} of this range`:'no data in this range'; return; }
+      box.innerHTML=seriesSvg(res.pts,r,kShift,unit,res.daily);
+      if(pxPopup) pxPopup._update&&pxPopup._update();   // re-anchor now the popup is taller
     });
   }
 }
