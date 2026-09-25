@@ -661,7 +661,7 @@ html[data-embed] #mpGrip{display:none}
 .lg-cl i{width:9px;height:9px;border-radius:2px;border:1px solid var(--border);flex:none}
 /* click-to-value popup — one row per visible layer at the clicked pixel */
 /* above the floating panels (500-520) — the legend otherwise sits over the values */
-.maplibregl-popup.pxpop{max-width:320px!important;z-index:700}
+.maplibregl-popup.pxpop{max-width:470px!important;z-index:700}
 .maplibregl-popup.pxpop .maplibregl-popup-content{padding:8px 22px 8px 10px;border-radius:8px;
   border:1px solid var(--border);color:var(--ink);min-width:176px;
   background:color-mix(in srgb,var(--surface-1) 95%,transparent);backdrop-filter:blur(8px);
@@ -675,13 +675,14 @@ html[data-embed] #mpGrip{display:none}
 .px-it+.px-it{border-top:1px solid var(--border)}
 /* the range time series under a row — drawn only when a multi-day Range is selected */
 .px-ts{margin:1px 0 5px 15px;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
-.px-ts svg{display:block;width:262px;height:62px;overflow:visible}
+.px-ts svg{display:block;width:420px;max-width:calc(100vw - 80px);height:auto;overflow:visible}
 .px-ts .ts-ax{stroke:var(--border);stroke-width:1}
+.px-ts .ts-grid{stroke:var(--border);stroke-width:1;stroke-dasharray:2 3}
 .px-ts .ts-ln{fill:none;stroke-width:1.6;stroke-linejoin:round}
 .px-ts .ts-pt{stroke:var(--surface-1);stroke-width:.8}
 .px-ts .ts-pt:hover{r:4}
-.px-ts text{fill:var(--muted);font-size:8.5px}
-.px-ts .ts-sum{display:flex;justify-content:space-between;margin-top:1px}
+.px-ts text{fill:var(--muted);font-size:10px}
+.px-ts .ts-sum{display:flex;justify-content:space-between;margin-top:2px;font-size:10px}
 .px-ts .ts-btn{font-size:9.5px;padding:2px 8px;border-radius:5px;border:1px solid var(--border);
   background:var(--surface-2);color:var(--ink-2);cursor:pointer}
 .px-ts .ts-btn:hover{border-color:var(--color-h);color:var(--ink)}
@@ -3279,7 +3280,7 @@ function seriesAt(r,lon,lat,signal){
 function seriesSvg(pts,r,kShift,unit,daily){
   // The plot stops RM px short of the right edge; that margin carries the y labels, so they
   // never sit on the line's newest (rightmost) points.
-  const W=262,H=46,L=2,T=4,RM=50, x0=tWin.a, x1=tWin.b+1, PW=W-RM;
+  const W=420,H=110,L=2,T=6,RM=58, x0=tWin.a, x1=tWin.b+1, PW=W-RM;
   const vs=pts.map(p=>p.v+kShift);
   const log=!!(r.enc&&r.enc.scale==='log')&&vs.every(v=>v>0);
   const fy=v=>log?Math.log(v):v;
@@ -3294,18 +3295,22 @@ function seriesSvg(pts,r,kShift,unit,daily){
   const typ=dts.length?dts[Math.floor(dts.length/2)]:DAY;
   let d='';
   pts.forEach((p,i)=>{ const cmd=(i===0||p.t-pts[i-1].t>3*typ)?'M':'L'; d+=`${cmd}${X(p.t).toFixed(1)},${Y(p.v+kShift).toFixed(1)}`; });
-  const dots=pts.length<=90?pts.map(p=>`<circle class="ts-pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v+kShift).toFixed(1)}" r="${pts.length>40?1.6:2.3}" fill="${col}"><title>${esc(new Date(p.t).toISOString().slice(0,p.t%DAY?16:10).replace('T',' '))}: ${esc(fmtVal(p.v+kShift))}${unit?' '+esc(unit):''}</title></circle>`).join(''):'';
+  const dots=pts.length<=90?pts.map(p=>`<circle class="ts-pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v+kShift).toFixed(1)}" r="${pts.length>40?2:2.8}" fill="${col}"><title>${esc(new Date(p.t).toISOString().slice(0,p.t%DAY?16:10).replace('T',' '))}: ${esc(fmtVal(p.v+kShift))}${unit?' '+esc(unit):''}</title></circle>`).join(''):'';
   const u=unit?` ${unit}`:'';
   const mean=vs.reduce((a,b)=>a+b,0)/vs.length;
-  return `<svg viewBox="0 0 ${W} ${H+14}" role="img" aria-label="time series">
+  const midT=(tWin.a+tWin.b)/2, midV=log?Math.exp((ylo+yhi)/2):(lo+hi)/2;
+  return `<svg viewBox="0 0 ${W} ${H+16}" role="img" aria-label="time series">
+      <line class="ts-grid" x1="${L}" y1="${Y(midV).toFixed(1)}" x2="${PW-L}" y2="${Y(midV).toFixed(1)}"/>
+      <line class="ts-grid" x1="${X(midT).toFixed(1)}" y1="${T}" x2="${X(midT).toFixed(1)}" y2="${H-T+2}"/>
       <line class="ts-ax" x1="${L}" y1="${H-T+2}" x2="${PW-L}" y2="${H-T+2}"/>
       <line class="ts-ax" x1="${PW-L}" y1="${T}" x2="${PW-L}" y2="${H-T+2}"/>
       <path class="ts-ln" d="${d}" stroke="${col}"/>${dots}
-      <text x="${PW+4}" y="${T+6}">${esc(fmtVal(hi))}</text>
-      <text x="${PW+4}" y="${(H/2+3).toFixed(0)}">${esc(u.trim())}</text>
+      <text x="${PW+4}" y="${T+6}">${esc(fmtVal(hi))}${u?`<tspan dx="3">${esc(u.trim())}</tspan>`:''}</text>
+      <text x="${PW+4}" y="${(Y(midV)+3).toFixed(1)}">${esc(fmtVal(midV))}</text>
       <text x="${PW+4}" y="${H-T+2}">${esc(fmtVal(lo))}</text>
-      <text x="${L}" y="${H+11}">${esc(fmtDay(tWin.a))}</text>
-      <text x="${PW-L}" y="${H+11}" text-anchor="end">${esc(fmtDay(tWin.b))}</text>
+      <text x="${L}" y="${H+13}">${esc(fmtDay(tWin.a))}</text>
+      <text x="${X(midT).toFixed(1)}" y="${H+13}" text-anchor="middle">${esc(fmtDay(midT))}</text>
+      <text x="${PW-L}" y="${H+13}" text-anchor="end">${esc(fmtDay(tWin.b))}</text>
     </svg>
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
@@ -3331,7 +3336,7 @@ function showPixelValues(lngLat){
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
   if(!pxPopup){
     pxPopup=new maplibregl.Popup({className:'pxpop',closeButton:true,closeOnClick:false,
-      offset:10,maxWidth:'300px'});
+      offset:10,maxWidth:'470px'});   // room for the range chart; the CSS cap matches
   }
   pxPopup.setLngLat([lon,lat]).setHTML(html).addTo(map);
   const el=pxPopup.getElement();
