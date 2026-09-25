@@ -1631,7 +1631,7 @@ const ISS=STAC.replace(/\/stac\/?$/,'');
 // so the demo renders the same colors as iss.czdt.smce.nasa.gov.
 const VIZ={
   analysed_sst:['jet','270,310'], sst_anomaly:['jet','0,10'],
-  chlor_a:['turbo','0,10'], carbon_phyto:['turbo','0,1000'], poc:['turbo','-5,5'],
+  chlor_a:['turbo','0,10'], Kd_wavelength_490:['turbo','0.02,4'], carbon_phyto:['turbo','0,1000'], poc:['turbo','-5,5'],
   ssh_karin:['turbo','-5,5'], ssh_karin_2:['turbo','-5,5'],
   // MMGIS ships ssha at -5,5 m — an untuned default copied from ssh. Real KaRIn anomalies
   // are ±0.3 m, so keep the tuned range or the whole swath renders one flat mid-tone.
@@ -1681,7 +1681,24 @@ function cmapGradient(name){
 // near-zero values over the bay drop out instead of painting a flat opaque sheet.
 const ZERO_ANCHORED=new Set(['FloodedFrac_tavg','PRECCON','PRECTOT','PRECTOTCORR',
   'TotalPrecip_tavg','SoilMoist_tavg_0','chlor_a','carbon_phyto','poc','phytoplankton',
-  'impacted_population']);
+  'impacted_population',
+  // Kd(490): clear open water sits at the bottom of the ramp (~0.02-0.04 m⁻¹), and an opaque
+  // dark-purple sheet over it buried the plumes the layer exists to show. Faded like the
+  // others, only turbid water is drawn.
+  'Kd_490','Kd_490_8day','Kd_wavelength_490']);
+// Baked filmstrips are coloured here, not by TiTiler, so the fade has to be applied in
+// paintFrame too. Only the Kd variables for now: baked chlorophyll stays opaque until
+// someone decides it should match its tiled twin.
+const BAKED_FADE=new Set(['Kd_490','Kd_490_8day']);
+// Tiled variables drawn on a LOG ramp: TiTiler's rescale is linear, so the tile asks for
+// expression=log10(b1) and a log10 rescale. The range stays physical everywhere else
+// (VIZ, the legend ticks). The PACE IOP Kd collection spans 0.02 to ~6 m⁻¹, and
+// linearly over the site's 0-10 every real value landed in the first few % of turbo. Its
+// fill (0, and the negative IOP retrievals) has no log, so it falls under the fade.
+const LOG_VAR=new Set(['Kd_wavelength_490']);
+// Whether a layer's low end is drawn transparent — the one test the tiles, the baked
+// painter and the legend all use. PMTiles are pre-coloured RGBA and never fade.
+const fades=r=>!r.pmt&&(r.baked?BAKED_FADE.has(r.d.v):ZERO_ANCHORED.has(r.d.v));
 const hex2rgb=h=>{h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];};
 // Where the transparent→opaque fade sits, as a fraction of the rescale range. The default
 // suits a field whose zeros really are zeros; a variable whose "nothing here" sits at a small
@@ -2006,7 +2023,7 @@ const ID_VIZ={ 'MD_GCS_3m_NAVDm':['viridis','0,300'], 'gpw_v4':['jet','0,6000'] 
 // own answer — but the site's three flood nodes ask for viridis/Greys over 0–1, and both of
 // those ramps start opaque and nearly black. Over a field that is 93% dry baseline that is a
 // sheet across the whole grid, so the ramp AND the range are ours here; see VIZ.
-const VIZ_PIN=new Set(['FloodedFrac_tavg']);
+const VIZ_PIN=new Set(['FloodedFrac_tavg','Kd_wavelength_490']);
 // ID_VIZ first (two ids the mission does not carry), then the mission's own normalised
 // colormap+range, then the per-variable VIZ table. The mission entry beats VIZ because it
 // is the same numbers VIZ was transcribed from — minus the transcription.
@@ -2036,7 +2053,12 @@ function bboxOf(d){
 // Some COGs carry a numeric fill value rather than a nodata mask. ChesROMS keeps the netCDF
 // 1e37 _FillValue over land; unmasked it clamps to the top of the ramp and paints the entire
 // model bbox solid dark red. Masking it lets the basemap show through.
-const NODATA=[[/^chesroms_/,'9.999999933815813e+36']];
+// The single-pass swath collections store 0 outside the pass with no nodata flag. Worse than
+// a stray 0 in the readout: TiTiler mosaics a day's passes with pixel_selection=first, so the
+// first pass's 0 fill covered every later pass's real data and a day with a clear Bay pass
+// drew nothing (PACE Kd 2026-09-20: 0 cells > 0.02 m⁻¹ unflagged, 148 with nodata=0).
+const NODATA=[[/^chesroms_/,'9.999999933815813e+36'],
+  [/^(C3233942278-POCLOUD-|C4124887231-OB_CLOUD-|C4124887054-OB_CLOUD-)/,'0']];
 function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; return null; }
 // Continuous physical fields: the real field is smooth and the grid is only a sampling of it,
 // so interpolating between cells approximates the truth rather than inventing it.
@@ -2065,7 +2087,10 @@ function tileUrlFor(d,cmap,resc){
   // `tilesize=512`, not a `{y}@2x` suffix: the production TiTiler (titiler-pgstac on
   // titiler 3.x) dropped the @{scale} path segment and answers it with a 422 on `y` — which
   // blanked every pgSTAC row at once, the Matthew flood chain being where it was noticed.
+  const logv=LOG_VAR.has(d.v);
+  if(logv) resc=String(resc).split(',').map(x=>Math.log10(Math.max(+x,1e-6)).toFixed(4)).join(',');
   return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?tilesize=512&assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
+    +(logv?`&expression=${encodeURIComponent('log10(b1)')}`:'')
     +(smoothed(d.v)?'&reproject=cubic':'')
     +(nd?`&nodata=${encodeURIComponent(nd)}`:'')
     +datetimeParam(d);
@@ -2240,6 +2265,13 @@ const mercY=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 const mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
 function paintFrame(r,frame){
   const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=lutFor(b.cmap);
+  // The byte IS the position on the layer's ramp (linear or log), so the same fractional
+  // ramp the tiles use applies to it directly.
+  let aLut=null;
+  if(fades(r)){
+    const [t0,t1]=alphaRampFor(r.d.v); aLut=new Uint8Array(256);
+    for(let i=0;i<256;i++){ const f=i/255; aLut[i]=f<=t0?0:f<t1?Math.round(255*(f-t0)/(t1-t0)):255; }
+  }
   const yT=mercY(bbox[3]), yB=mercY(bbox[1]), Ho=H*2;   // 2x rows so no source row is skipped
   const cv=r.canvas; cv.width=W; cv.height=Ho;
   const ctx=cv.getContext('2d');
@@ -2253,7 +2285,7 @@ function paintFrame(r,frame){
       const k=si+i*4, d=di+i*4;
       if(!px[k+3]){ o[d+3]=0; continue; }
       const c=px[k]*3;
-      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=255;
+      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=aLut?aLut[px[k]]:255;
     }
   }
   ctx.putImageData(out,0,0);
@@ -2657,7 +2689,7 @@ function addLayer(d,opts={}){
            label:meta?meta.label:(mi?mi.label:null),
            // GIBS' own matrix set, not zoomForGsd — one level past it is HTTP 400.
            maxzoom:gibs?gibs.maxzoom:zoomForGsd(deg),
-           baked:b?{...b,png:null}:null, enc:b?b.enc:(pmt?pmt.enc:null), frame:null,
+           baked:b?{...b,png:null}:null, enc:b?b.enc:(pmt?pmt.enc:(LOG_VAR.has(d.v)?{scale:'log'}:null)), frame:null,
            wind:wnd?{...wnd}:null, windOverlay:null,
            pmt:pmt?{...pmt}:null,
            gibs:gibs?{...gibs}:null, wms:wms?{...wms}:null, day:null,
@@ -2826,7 +2858,7 @@ function legendHtml(r){
   lo+=kShift; hi+=kShift;
   const stops=CMAP_STOPS[r.cmap]||CMAP_STOPS.viridis;
   let bg;
-  if(!b&&ZERO_ANCHORED.has(d.v)){
+  if(fades(r)){
     // the tiles fade the low end to transparent → mirror that here, over a checkerboard so
     // the see-through end reads as see-through rather than as white. Both thresholds come from
     // the same ALPHA_RAMP the tile colormap is built from, so the bar cannot drift from the
@@ -2896,8 +2928,9 @@ function titilerPoint(r,lon,lat,signal){
     const sp=spanFor(r);
     if(sp) dt=encodeURIComponent(isoZ(sp[1])+'/'+isoZ(sp[1],true));
   }
+  const nd=nodataFor(r.d.id);
   const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}`
-    +`?assets=asset`+(dt?`&datetime=${dt}`:'');
+    +`?assets=asset`+(dt?`&datetime=${dt}`:'')+(nd?`&nodata=${encodeURIComponent(nd)}`:'');
   if(pointCache.has(url)) return pointCache.get(url);
   const p=(async()=>{
     // Two allowances for the fact that this shares an origin with the tiles. `priority`
@@ -2918,9 +2951,11 @@ function titilerPoint(r,lon,lat,signal){
     // answered [[item_id,[value,…],[band,…]], …]; plain TiTiler answers {values:[…]}. Only
     // the old two were read, so every catalog layer's click said "no data" once it upgraded.
     // Lift the first band of the first slice in each.
+    // First slice with a value: with a nodata flag, a pass that misses the point answers
+    // null and the next pass down is the one the map is drawing.
     if(data&&Array.isArray(data.assets)){
-      const a0=data.assets[0];
-      return a0&&Array.isArray(a0.values)&&typeof a0.values[0]==='number'?a0.values[0]:null;
+      const a=data.assets.find(x=>Array.isArray(x.values)&&typeof x.values[0]==='number');
+      return a?a.values[0]:null;
     }
     const vals=(data&&data.values!=null)?data.values:data;
     if(!Array.isArray(vals)||!vals.length) return null;
@@ -3052,6 +3087,9 @@ async function samplePoint(r,lon,lat,signal){
   try{
     const v=await titilerPoint(r,lon,lat,signal);
     if(isFill(v)||(v===0&&ZERO_FILL.test(r.d.id))) return {note:'no data'};
+    // Kd below ~0.01 m⁻¹ is under pure water's own attenuation — a failed retrieval or the
+    // swath edge averaged against fill, which the map's fade already hides.
+    if(/^Kd/.test(r.d.v)&&v<0.01) return {note:'no data'};
     if(MUR_BAD.test(r.d.id)&&(v===Math.round(v)||(r.d.v==='analysed_sst'&&(v<260||v>320))))
       return {note:'corrupted slice (production)'};
     return {value:v};
