@@ -2109,10 +2109,20 @@ function eventHome(d){
   const h=d&&EVENT_HOME.find(([re])=>re.test(d.id));
   return h?h[1]:null;
 }
+// Everything else at "all time" is drawn on its NEWEST day, not unfiltered. Unfiltered,
+// titiler-pgstac mosaics the whole collection newest-first and keeps opening older COGs
+// until a tile is full — which a tile with land, cloud or swath gaps never is. Measured
+// 2026-09-25 per 512 px tile: ChesROMS bottom-forecast phytoplankton 6.5 s unfiltered vs
+// 0.4 s on its newest day, PACE chlor_a 12.4 s vs 0.4 s. With ~30 tiles a view and six
+// connections per host that was most of a minute. It was also a quiet lie: the "all time"
+// picture stitched different dates together wherever the newest one had a hole. The newest
+// day is also what the click readout already queries at full range (spanFor), so the map
+// and the number now agree. All 71 dated collections have an item on their extent's end
+// day; the 4 undated ones (static DEM, population) have no t1 and stay unfiltered.
 function datetimeParam(d){
   const full=!tDomain||!tWin||(tWin.a<=tDomain.t0 && tWin.b>=tDomain.t1);
   if(full){
-    const h=eventHome(d);
+    const h=eventHome(d)||(d&&d.t1?String(d.t1).slice(0,10):null);
     return h?`&datetime=${encodeURIComponent(h+'T00:00:00Z/'+h+'T23:59:59Z')}`:'';
   }
   return `&datetime=${encodeURIComponent(isoZ(tWin.a)+'/'+isoZ(tWin.b,true))}`;
