@@ -3262,15 +3262,44 @@ function catOf(id){
   return 'what-now';
 }
 // ChesROMS ships surface/bottom variants of the same variable — keep the qualifier visible.
+// A row's title. The id and run stay on the row's second line (runOf, the meta line), so
+// the title is free to be the thing a person reads — "Flooded fraction", not
+// "FloodedFrac_tavg" — and 90 of the 128 rows used to show exactly that raw name.
+// Order: the site's own display name when it reads as a name; a baked layer's manifest
+// label; ChesROMS depth + variable; our VMETA / TITLE names; the variable, tidied.
+const TITLE={SurfElev_tavg:'Surface water elevation', ssha:'Sea-surface height anomaly',
+  Kd_wavelength_490:'K_d(490)', a_wavelength_490:'Absorption a(490)',
+  aph_wavelength_490:'Phytoplankton absorption a_ph(490)',
+  precip_imerg:'Precipitation (IMERG)', precip_merra2:'Precipitation (MERRA-2)',
+  Kd_490:'Diffuse attenuation K_d(490)', Kd_490_8day:'K_d(490), 8-day composite',
+  chlor_a_8day:'Chlorophyll-a, 8-day composite', Rrs_665:'Remote-sensing reflectance 665 nm',
+  tsm_nechad:'Total suspended matter (derived)', tl_2024_us_county:'US counties (2024 TIGER)'};
+// A mission label is an identifier, not a name, when it has no space at all or carries the
+// raw variable verbatim ("impacted_population sarah_emergency-coastal_gov").
+const labelIsRaw=(L,d)=>!/\s/.test(L)||(String(d.v).includes('_')&&L.includes(d.v));
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// Two rows whose own names are ids with nothing else to go on.
+const ID_TITLE={'dead_tl_2024_us_county_raster':'US counties (raster)',
+  'wms_ondemand_20260707165456_impacted_aquaculture':'Impacted aquaculture (on-demand run)'};
+const tidy=v=>{const t=String(v).replace(/_/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1);};
 function nameOf(d){
   if(d.v==='wind10m') return '10 m wind (animated)';
   // The site's display name, where it has one — "Dynamic Surface Water Extent (Best,
   // OPERA_L3_DSWx-HLS)" rather than the WMTS layer id we had to derive an id from.
   const mm=MISSION.get(d.id);
-  if(mm&&mm.label&&mm.label!==d.id) return mm.label;
+  if(ID_TITLE[d.id]) return ID_TITLE[d.id];
+  if(mm&&mm.label&&mm.label.trim()!==d.id&&!labelIsRaw(mm.label.trim(),d)) return cap(mm.label.trim());
+  if(d.baked&&d.baked.label) return d.baked.label;
   const m=/^chesroms_ECB_HR_avg-(.+)$/.exec(d.id);
-  if(m){ const p=m[1].split('-'); return p.length>1?`${p[0]} ${p[p.length-1]}`:p[0]; }
-  return d.v;
+  if(m){
+    const p=m[1].split('-'), vn=(VMETA[d.v]||[tidy(d.v)])[0];
+    return p.length>1?`${tidy(p[0])} ${vn.charAt(0).toLowerCase()+vn.slice(1)}`:vn;
+  }
+  if(VMETA[d.v]) return VMETA[d.v][0];
+  if(TITLE[d.v]) return TITLE[d.v];
+  // A test collection whose variable is just its own last word ('curl') keeps its id.
+  if(/^[a-z]+$/.test(d.v)&&String(d.id).startsWith('test-')) return d.id;
+  return tidy(d.v);
 }
 // The catalog carries many runs of the same variable (daily_flood_prediction_20250825-…,
 // none-…, sarah_emergency-coastal_gov-…). The id minus the trailing variable is what
