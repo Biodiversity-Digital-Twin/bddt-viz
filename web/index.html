@@ -815,6 +815,50 @@ html[data-embed] #mpGrip{display:none}
   font-size:11px;color:var(--color-f)}
 #tbCfgPop select{background:var(--color-a-5);color:var(--color-f);border:1px solid var(--color-a1);
   border-radius:var(--mm-rad);font-size:11px;padding:2px 4px}
+/* The date picker: typed Start/End plus a month grid, in the same popover chrome as
+   playback. Selection is MMGIS yellow (--color-h), the colour the range already has on the
+   bar, so the two read as the same thing. */
+/* The bar is z 520 and the lat/lon pill (#mmCoord) 530, so a popover rising out of the bar
+   went UNDER the pill and lost its buttons. Lifted only while one is open, so the pill keeps
+   its place over the bar the rest of the time. */
+.timebar:has(#tbCalPop:not([hidden])),.timebar:has(#tbCfgPop:not([hidden])){z-index:540}
+#tbCalPop{position:absolute;right:12px;bottom:calc(100% + 6px);z-index:4;width:252px;
+  padding:9px 10px;background:var(--color-a);border:1px solid var(--color-a1);
+  border-radius:var(--mm-rad);box-shadow:0 2px 6px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--color-f)}
+#tbCalPop[hidden]{display:none}
+#tbCalPop .pop-h{font-size:12px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:var(--color-h)}
+.cal-top{display:flex;align-items:center;justify-content:space-between}
+.cal-seg{display:flex;border:1px solid var(--color-a1);border-radius:var(--mm-rad);overflow:hidden}
+.cal-seg button{font-size:10.5px;padding:2px 8px;background:var(--color-a-5);color:var(--color-a5);border:0}
+.cal-seg button.on{background:var(--color-o);color:#fff}
+.cal-in{display:flex;flex-direction:column;gap:5px}
+.cal-in label{display:flex;align-items:center;gap:8px}
+.cal-in label[hidden]{display:none}
+.cal-in span{width:32px;color:var(--color-a5)}
+.cal-in input{flex:1;min-width:0;background:var(--color-a-5);color:var(--color-f);border:1px solid var(--color-a1);
+  border-radius:var(--mm-rad);font:11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 6px}
+.cal-in input:focus{outline:none;border-color:var(--color-c)}
+.cal-in input.bad{border-color:var(--s8)}
+.cal-nav{display:flex;align-items:center;gap:4px}
+.cal-nav select{flex:1;min-width:0;background:var(--color-a-5);color:var(--color-f);border:1px solid var(--color-a1);
+  border-radius:var(--mm-rad);font-size:11px;padding:2px 4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}
+.cal-grid .dow{font-size:9.5px;color:var(--color-a4);padding:2px 0}
+.cal-grid button{position:relative;font-size:10.5px;padding:4px 0;border:0;border-radius:var(--mm-rad);
+  background:transparent;color:var(--color-f);cursor:pointer}
+.cal-grid button:hover{background:var(--color-a1);color:var(--color-c-ink)}
+.cal-grid button.other{color:var(--color-a3)}
+.cal-grid button:disabled{color:var(--color-a2);cursor:default;background:transparent}
+.cal-grid button.in{background:color-mix(in srgb,var(--color-h) 22%,transparent)}
+.cal-grid button.end{background:var(--color-h);color:#111;font-weight:700}
+/* A dot under a day that at least one visible layer really has (exact coverage only). */
+.cal-grid button.has::after{content:"";position:absolute;left:50%;bottom:1px;width:3px;height:3px;
+  margin-left:-1.5px;border-radius:50%;background:var(--color-c)}
+.cal-grid button.end.has::after{background:#111}
+.cal-msg{min-height:13px;font-size:10px;color:var(--color-a4)}
+.cal-msg.err{color:var(--s8)}
+.cal-act{display:flex;gap:5px;justify-content:flex-end}
 /* Kept for keyboard access only — arrow keys on a focused range input step the playhead.
    The pointer belongs to .tb-scrub's own handlers: a native thumb cannot pan, and cannot
    tell a drag from a click. */
@@ -870,6 +914,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-calendar-clock" viewBox="0 0 24 24"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></symbol>
   <symbol id="i-calendar-cursor" viewBox="0 0 24 24"><path d="M22.86 17.74C22.77 17.85 22.65 17.91 22.53 17.94L20.66 18.3L21.95 21.14C22.11 21.43 21.97 21.79 21.67 21.93L19.53 22.94C19.44 23 19.36 23 19.27 23C19.05 23 18.84 22.88 18.74 22.66L17.45 19.83L15.96 21.04C15.86 21.12 15.74 21.17 15.59 21.17C15.26 21.17 15 20.9 15 20.57V11.6C15 11.27 15.26 11 15.59 11C15.74 11 15.88 11.05 16 11.13L22.77 16.89C23.04 17.12 23.07 17.5 22.86 17.74M12 15V10H7V15H12M19 3H18V1H16V3H8V1H6V3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H13V19H5V8H19V11.06L21 12.76V5C21 3.9 20.1 3 19 3Z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><path d="M11,2V4.07C7.38,4.53 4.53,7.38 4.07,11H2V13H4.07C4.53,16.62 7.38,19.47 11,19.93V22H13V19.93C16.62,19.47 19.47,16.62 19.93,13H22V11H19.93C19.47,7.38 16.62,4.53 13,4.07V2M11,6.08V8H13V6.09C15.5,6.5 17.5,8.5 17.92,11H16V13H17.91C17.5,15.5 15.5,17.5 13,17.92V16H11V17.91C8.5,17.5 6.5,15.5 6.08,13H8V11H6.09C6.5,8.5 8.5,6.5 11,6.08M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11Z"/></symbol>
+  <symbol id="i-calendar-range" viewBox="0 0 24 24"><path d="M9,10H7V12H9V10M13,10H11V12H13V10M17,10H15V12H17V10M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
   <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
@@ -1093,10 +1138,33 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <div class="tb-range" id="tbRange" hidden><i class="rh l" data-edge="a" title="Drag to move the start"></i><i class="rh r" data-edge="b" title="Drag to move the end"></i></div>
             <input type="range" id="tT" min="0" max="100" value="100" aria-label="Time">
           </div>
-          <button class="tb-btn tb-i" id="tFit" title="Zoom the timeline out to the full catalog range"><svg class="ic"><use href="#i-calendar-expand-horizontal"/></svg></button>
+          <button class="tb-btn tb-i" id="tCal" title="Pick dates — type them or choose on a calendar" aria-haspopup="dialog" aria-expanded="false"><svg class="ic"><use href="#i-calendar-range"/></svg></button>
           <button class="tb-btn" id="tAll" title="Show all time — removes the date filter">All</button>
           <button class="tb-btn tb-i" id="tbCfg" title="Playback settings"><svg class="ic"><use href="#i-tune"/></svg></button>
           <button class="tb-btn tb-i" id="tbExp" title="Expand the timeline — one labelled row per layer"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
+          <div id="tbCalPop" role="dialog" aria-label="Pick dates" hidden>
+            <div class="cal-top">
+              <div class="pop-h">Dates</div>
+              <div class="cal-seg" id="calSeg"><button data-m="range">Range</button><button data-m="point">Point</button></div>
+            </div>
+            <div class="cal-in">
+              <label><span id="calALbl">Start</span><input id="calA" placeholder="YYYY-MM-DD" spellcheck="false" autocomplete="off"></label>
+              <label id="calBRow"><span>End</span><input id="calB" placeholder="YYYY-MM-DD" spellcheck="false" autocomplete="off"></label>
+            </div>
+            <div class="cal-nav">
+              <button class="tb-btn tb-i" id="calPrev" title="Previous month"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+              <select id="calMon" aria-label="Month"></select>
+              <select id="calYr" aria-label="Year"></select>
+              <button class="tb-btn tb-i" id="calNext" title="Next month"><svg class="ic"><use href="#i-chevron-right"/></svg></button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-msg" id="calMsg"></div>
+            <div class="cal-act">
+              <button class="tb-btn" id="tFit" title="Zoom the timeline out to the full catalog range">Fit timeline</button>
+              <button class="tb-btn" id="calAll" title="Show all time — removes the date filter">All time</button>
+              <button class="tb-btn on" id="calGo">Apply</button>
+            </div>
+          </div>
           <div id="tbCfgPop" hidden>
             <div class="pop-h">Playback</div>
             <label>Step
@@ -4731,6 +4799,161 @@ tPlay.onclick=()=>setPlaying(!playTimer);
 // you can zoom, you need one click that says "show me all of it again".
 document.getElementById('tFit').onclick=()=>{ if(tDomain){ tView={a:tDomain.t0,b:tDomain.t1}; drawDivs(); syncTime(); } };
 
+// ---------- The date picker (calendar button) ----------
+// Two ways in, one result: type the dates (Start/End, or paste "2016-08-01 → 2016-10-09" into
+// either box), or click them on the month grid — two clicks for a Range, one for a Point.
+// Either way the outcome is exactly what a click on the bar produces: tRange (or tPos), the
+// timeline fitted onto it, and applyTime(). Dates are UTC days, like everything on the bar; a
+// time is optional ("2026-08-19 18:00") and only meaningful for hourly layers like MERRA-2.
+// An End given as a bare day is INCLUSIVE — "→ 2016-10-09" includes the 9th — because that is
+// how the bar's own readout reads; an End with a time is the instant the range stops.
+const calPop=document.getElementById('tbCalPop'), calBtn=document.getElementById('tCal');
+const calA=document.getElementById('calA'), calB=document.getElementById('calB');
+const calGrid=document.getElementById('calGrid'), calMsg=document.getElementById('calMsg');
+const calMon=document.getElementById('calMon'), calYr=document.getElementById('calYr');
+let calMode='range', calMonth=0;
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+calMon.innerHTML=MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+// "2016-08-01", "2016-8-1", "2016-08-01 18:00", "2016-08-01T18:00Z". Rejects 2016-02-31
+// rather than letting Date.UTC roll it into March.
+function parseWhen(str){
+  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2})(?::(\d{2}))?(?::\d{2})?)?\s*(?:z|utc)?$/i.exec(String(str||'').trim());
+  if(!m) return null;
+  const ms=Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)), d=new Date(ms);
+  if(d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3]||+(m[4]||0)>23) return null;
+  return {ms,timed:m[4]!=null};
+}
+// Split a pasted interval: "a → b", "a -> b", "a to b", "a – b", or ISO "a/b".
+const splitRange=str=>String(str||'').split(/\s*(?:→|->|\bto\b|\s[–—-]\s|\/)\s*/i).filter(Boolean);
+const fmtWhen=ms=>ms%DAY===0?fmtDay(ms):new Date(ms).toISOString().slice(0,16).replace('T',' ');
+function calSetMsg(t,err){ calMsg.textContent=t||''; calMsg.classList.toggle('err',!!err); }
+function calSyncMode(){
+  for(const b of document.querySelectorAll('#calSeg button')) b.classList.toggle('on',b.dataset.m===calMode);
+  document.getElementById('calBRow').hidden=calMode==='point';
+  document.getElementById('calALbl').textContent=calMode==='point'?'Date':'Start';
+}
+// What the typed boxes currently say, as [a,b) in ms — null with a message when they don't parse.
+function calRead(){
+  calA.classList.remove('bad'); calB.classList.remove('bad');
+  const pa=parseWhen(calA.value);
+  if(!pa){ calA.classList.add('bad'); calSetMsg('Start: use YYYY-MM-DD (optionally HH:MM)',true); return null; }
+  if(calMode==='point') return {a:floorTo(pa.ms,'day'),b:floorTo(pa.ms,'day')+DAY};
+  const pb=calB.value.trim()?parseWhen(calB.value):{ms:pa.ms,timed:false};
+  if(!pb){ calB.classList.add('bad'); calSetMsg('End: use YYYY-MM-DD (optionally HH:MM)',true); return null; }
+  let a=pa.ms, b=pb.timed?pb.ms:floorTo(pb.ms,'day')+DAY;     // a bare End day is inclusive
+  if(b<=a){ calB.classList.add('bad'); calSetMsg('End must be after Start',true); return null; }
+  return {a,b};
+}
+// Open on what the bar is showing now; "all time" opens empty.
+function calFill(){
+  calA.classList.remove('bad'); calB.classList.remove('bad'); calSetMsg('');
+  if(calMode==='range'&&tRange){ calA.value=fmtWhen(tRange.a); calB.value=tRange.b%DAY===0?fmtDay(tRange.b-DAY):fmtWhen(tRange.b); }
+  else if(calMode==='point'&&tPos!==null){ calA.value=fmtDay(dayToMs(tPos)); calB.value=''; }
+  else{ calA.value=''; calB.value=''; }
+}
+// Every day in the month's 6x7 grid that a VISIBLE layer really has. Exact coverage only —
+// an advertised extent would dot every day in it, which is the lie the bar's hatching avoids.
+function calCovered(from,to){
+  const spans=[];
+  for(const id of stack){ const r=active.get(id); if(!r||!r.visible) continue;
+    const av=availFor(r); if(av&&av.exact) for(const sp of av.spans) if(sp[1]>from&&sp[0]<to) spans.push(sp); }
+  return d=>spans.some(([x,y])=>y>d&&x<d+DAY);
+}
+function calRender(){
+  const y=new Date(calMonth).getUTCFullYear(), mo=new Date(calMonth).getUTCMonth();
+  calMon.value=String(mo);
+  const y0=new Date(tDomain.t0).getUTCFullYear(), y1=new Date(tDomain.t1).getUTCFullYear();
+  const yrs=[]; for(let i=Math.min(y0,y);i<=Math.max(y1,y);i++) yrs.push(i);
+  calYr.innerHTML=yrs.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('');
+  const start=calMonth-new Date(calMonth).getUTCDay()*DAY, end=start+42*DAY;   // Sunday first
+  const lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day');
+  const has=calCovered(start,end);
+  let sel=null; const pa=parseWhen(calA.value);
+  if(pa){ const pb=calMode==='range'&&calB.value.trim()?parseWhen(calB.value):null;
+    sel={a:floorTo(pa.ms,'day'), b:pb?floorTo(pb.timed?pb.ms-1:pb.ms,'day'):floorTo(pa.ms,'day')}; }
+  let h='<div class="dow">Su</div><div class="dow">Mo</div><div class="dow">Tu</div><div class="dow">We</div><div class="dow">Th</div><div class="dow">Fr</div><div class="dow">Sa</div>';
+  for(let d=start;d<end;d+=DAY){
+    const c=[];
+    if(new Date(d).getUTCMonth()!==mo) c.push('other');
+    if(sel&&(d===sel.a||d===sel.b)) c.push('end'); else if(sel&&d>sel.a&&d<sel.b) c.push('in');
+    if(has(d)) c.push('has');
+    h+=`<button data-d="${d}" class="${c.join(' ')}"${d<lo||d>hi?' disabled':''} title="${fmtDay(d)}">${new Date(d).getUTCDate()}</button>`;
+  }
+  calGrid.innerHTML=h;
+}
+// Clamp into the catalog's days, commit, and fit the bar onto the selection so it is visible.
+function calApply(sel){
+  if(!tDomain||!sel) return;
+  const lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY;
+  let {a,b}=sel; const clamped=a<lo||b>hi;
+  a=Math.max(lo,Math.min(a,hi-HOUR)); b=Math.min(hi,Math.max(b,a+HOUR));
+  setPlaying(false); tTakeOver();
+  if(calMode==='point'){
+    tMode='point'; tRange=null;
+    tPos=Math.min(+tT.max,Math.max(0,msToDay(floorTo(a,'day')))); tAnchor=dayToMs(tPos); tT.value=String(tPos);
+    viewTo(tAnchor);
+  }else{
+    tMode='range'; tRange={a,b}; tAnchor=floorTo(b-1,'day');
+    fitView(a,b);
+  }
+  applyTime();
+  calClose();
+  if(clamped) toast(`Clamped to the catalog's dates: ${fmtDay(lo)} → ${fmtDay(hi-DAY)}`,3500);
+}
+function calOpen(){
+  if(!tDomain) return;
+  tbCfgPop.hidden=true;
+  calMode=tMode; calSyncMode(); calFill();
+  const anchor=(calMode==='range'&&tRange)?tRange.a:(tPos!==null?dayToMs(tPos):tDomain.t1);
+  calMonth=floorTo(anchor,'month');
+  calRender();
+  calPop.hidden=false; calBtn.classList.add('on'); calBtn.setAttribute('aria-expanded','true');
+  calA.focus(); calA.select();
+}
+function calClose(){ calPop.hidden=true; calBtn.classList.remove('on'); calBtn.setAttribute('aria-expanded','false'); }
+calBtn.onclick=e=>{ e.stopPropagation(); calPop.hidden?calOpen():calClose(); };
+document.getElementById('calSeg').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  calMode=b.dataset.m; calSyncMode(); calSetMsg(''); calRender();
+};
+// Typing: a pasted interval in either box fills both; Enter applies; the grid follows the text.
+for(const inp of [calA,calB]){
+  inp.addEventListener('input',()=>{
+    const parts=splitRange(inp.value);
+    if(parts.length===2&&parseWhen(parts[0])&&parseWhen(parts[1])){
+      calA.value=parts[0]; calB.value=parts[1];
+      if(calMode!=='range'){ calMode='range'; calSyncMode(); }
+    }
+    const p=parseWhen(inp.value);
+    if(p){ calMonth=floorTo(p.ms,'month'); }
+    calSetMsg(''); inp.classList.remove('bad'); calRender();
+  });
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); calApply(calRead()); } });
+}
+document.getElementById('calGo').onclick=()=>calApply(calRead());
+document.getElementById('calAll').onclick=()=>{ calClose(); document.getElementById('tAll').click(); };
+const calShift=n=>{ const d=new Date(calMonth); calMonth=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1); calRender(); };
+document.getElementById('calPrev').onclick=()=>calShift(-1);
+document.getElementById('calNext').onclick=()=>calShift(1);
+calMon.onchange=()=>{ calMonth=Date.UTC(new Date(calMonth).getUTCFullYear(),+calMon.value,1); calRender(); };
+calYr.onchange=()=>{ calMonth=Date.UTC(+calYr.value,new Date(calMonth).getUTCMonth(),1); calRender(); };
+// Grid clicks. Point: one click is the day. Range: the first click starts a new range, the
+// second closes it (in either order) and applies — the way every range picker works.
+calGrid.onclick=e=>{
+  const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return;
+  const d=+b.dataset.d;
+  if(calMode==='point'){ calA.value=fmtDay(d); calApply({a:d,b:d+DAY}); return; }
+  const pa=parseWhen(calA.value);
+  if(!pa||calB.value.trim()){ calA.value=fmtDay(d); calB.value=''; calSetMsg('Now pick the end date'); calRender(); return; }
+  const a0=floorTo(pa.ms,'day'), lo=Math.min(a0,d), hi=Math.max(a0,d);
+  calA.value=fmtDay(lo); calB.value=fmtDay(hi); calRender();
+  calApply({a:lo,b:hi+DAY});
+};
+document.addEventListener('pointerdown',e=>{
+  if(!calPop.hidden&&!calPop.contains(e.target)&&!calBtn.contains(e.target)) calClose();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!calPop.hidden){ calClose(); calBtn.focus(); } });
+
 // ---------- Time UI open/close, expand, and playback settings ----------
 const tbTab=document.getElementById('tbTab'), tbExp=document.getElementById('tbExp');
 tbTab.onclick=()=>{
@@ -4758,7 +4981,7 @@ tbExp.onclick=()=>{
 };
 syncExp();
 const tbCfgPop=document.getElementById('tbCfgPop');
-document.getElementById('tbCfg').onclick=e=>{ e.stopPropagation(); tbCfgPop.hidden=!tbCfgPop.hidden; };
+document.getElementById('tbCfg').onclick=e=>{ e.stopPropagation(); tbCfgPop.hidden=!tbCfgPop.hidden; if(!tbCfgPop.hidden&&typeof calClose==='function') calClose(); };
 document.addEventListener('click',e=>{
   if(!tbCfgPop.hidden&&!tbCfgPop.contains(e.target)&&e.target.id!=='tbCfg') tbCfgPop.hidden=true;
 });
