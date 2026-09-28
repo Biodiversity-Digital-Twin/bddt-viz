@@ -1577,6 +1577,14 @@ const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by
 // one, where an rgb is a bin and inverting it would invent a value (see the plan).
 const MPALETTES={};
 let missionSrc='none';        // 'live+mirror' | 'mirror' | 'live' | 'none'
+// A legend row for one class, honouring CLASS_RGB: a hidden class gets an empty dashed box
+// and says so, rather than a white swatch for a colour that is not on the map.
+function classSwatch(name,fallback){
+  if(hasClassRgb(name)&&CLASS_RGB[name]===null)
+    return `<span class="lg-cl"><i style="background:transparent;border-style:dashed"></i>${esc(name)} (not drawn)</span>`;
+  const bg=hasClassRgb(name)?`rgb(${CLASS_RGB[name].join(',')})`:fallback;
+  return `<span class="lg-cl"><i style="background:${esc(bg)}"></i>${esc(name)}</span>`;
+}
 // The LUT read the other way, for the legend's class swatches. Built once per palette.
 const _palRgb=new Map();
 function rgbCss(pal,code){
@@ -2308,10 +2316,48 @@ function gibsDay(r){
   return gibsDayIn(g,fmtDay(tWin.a),fmtDay(tWin.b));
 }
 const gibsTileUrl=(r,day)=>r.gibs.tiles.replace('{time}',day);
+// GIBS tiles arrive already coloured, so drawing a class differently (CLASS_RGB) means
+// repainting the tile. A categorical GIBS layer whose palette CLASS_RGB touches is routed
+// through czdtcls://<palette>/<host/path>: the handler fetches the real tile, swaps the exact
+// palette colours, and hands MapLibre a PNG. Exact matches only — GIBS's occasional
+// continuous-tone bad render (see gibsPoint) passes through untouched. The click readout
+// still fetches the ORIGINAL tile and inverts the published palette, so it is unaffected.
+// Cesium (3D) cannot use a MapLibre protocol and keeps GIBS's own colours.
+function recolorFor(palName){
+  const pal=MPALETTES[palName];
+  if(!pal||!pal.categorical||!pal.lut) return null;
+  const m=new Map();
+  for(const [rgb,code] of Object.entries(pal.lut)){
+    const name=(pal.classes||{})[String(code)];
+    if(hasClassRgb(name)) m.set(rgb,CLASS_RGB[name]);
+  }
+  return m.size?m:null;
+}
+const gibsSrcUrl=(r,day)=>{
+  const u=gibsTileUrl(r,day), pal=r.gibs.palette;
+  return recolorFor(pal)?`czdtcls://${pal}/${u.replace(/^https?:\/\//,'')}`:u;
+};
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('czdtcls',async(params,ctl)=>{
+  const m=/^czdtcls:\/\/([^/]+)\/(.+)$/.exec(params.url);
+  const res=await fetch('https://'+m[2],{signal:ctl.signal});
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const bmp=await createImageBitmap(await res.blob());
+  const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d');
+  cx.drawImage(bmp,0,0);
+  const img=cx.getImageData(0,0,bmp.width,bmp.height), px=img.data, rc=recolorFor(m[1]);
+  if(rc) for(let i=0;i<px.length;i+=4){
+    if(!px[i+3]) continue;
+    const to=rc.get(px[i]+','+px[i+1]+','+px[i+2]);
+    if(to===undefined) continue;
+    if(to===null) px[i+3]=0; else { px[i]=to[0]; px[i+1]=to[1]; px[i+2]=to[2]; }
+  }
+  cx.putImageData(img,0,0);
+  return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
+});
 function buildGibsSource(r){
   r.day=gibsDay(r);
   if(!r.day) return;                  // outside coverage; the tree row says so
-  map.addSource(r.srcId,{type:'raster',tiles:[gibsTileUrl(r,r.day)],tileSize:256,
+  map.addSource(r.srcId,{type:'raster',tiles:[gibsSrcUrl(r,r.day)],tileSize:256,
                          maxzoom:r.maxzoom,attribution:'NASA GIBS'});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
@@ -2419,13 +2465,48 @@ function lutFor(name){
   }
   cmapLut.set(name,a); return a;
 }
+// DSWx class colours we deliberately draw differently from OPERA's published palette, by
+// class NAME so one table serves the GIBS tiles (both DSWx products), their legend, and the
+// on-demand pull. `null` = transparent. Everything not listed keeps GIBS's colour.
+//   Not Water   published white — over the ocean GIBS's z7-8 tiles are solid white sheets
+//               (transparent at z9), which read as a cloud deck; hidden, the basemap shows.
+//   Partial     published 180,213,244 — a pale blue-grey next to Cloud's 175 grey; now a
+//               saturated mid blue, between Open Water's 0,0,255 and Snow/Ice's cyan.
+//   Cloud       published 175 grey was barely darker than Not Water's white; now clearly grey.
+// The pull also needed it: drawn on its 'blues' cmap, Cloud (the top code) came out as the
+// ramp's darkest blue, i.e. deep open water.
+const CLASS_RGB={'Not Water':null, 'Partial Surface Water':[70,160,255], 'Cloud':[110,110,110]};
+const hasClassRgb=name=>Object.prototype.hasOwnProperty.call(CLASS_RGB,name);
+// The byte back to its class: quantize() wrote round((code-vmin)/(vmax-vmin)*255), so the
+// nearest code is exact for every byte a class can produce.
+const classOfByte=(b,byte)=>{ const e=b.enc||{vmin:0,vmax:4};
+  return b.classes[String(Math.round(+e.vmin+byte/255*((+e.vmax)-(+e.vmin))))]; };
+const classLuts=new WeakMap();
+function bakedLut(b){
+  const base=lutFor(b.cmap);
+  if(!b.classes) return base;
+  if(classLuts.has(b)) return classLuts.get(b);
+  const a=base.slice();
+  for(let i=0;i<256;i++){ const rgb=CLASS_RGB[classOfByte(b,i)]; if(rgb) a.set(rgb,i*3); }
+  classLuts.set(b,a); return a;
+}
+// Per-byte alpha for a class-coded layer: 0 where CLASS_RGB hides the class, else null (opaque).
+const classAlphas=new WeakMap();
+function bakedAlpha(b){
+  if(!b.classes) return null;
+  if(classAlphas.has(b)) return classAlphas.get(b);
+  let a=null;
+  for(let i=0;i<256;i++){ const n=classOfByte(b,i);
+    if(hasClassRgb(n)&&CLASS_RGB[n]===null){ a=a||new Uint8Array(256).fill(255); a[i]=0; } }
+  classAlphas.set(b,a); return a;
+}
 // A MapLibre image source stretches its image linearly between the four corners in
 // Mercator, but the data sits on an equirectangular grid. Across 4° of latitude that
 // walks the coastline off by about a pixel, so resample into Mercator rows here.
 const mercY=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 const mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
 function paintFrame(r,frame){
-  const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=lutFor(b.cmap);
+  const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=bakedLut(b), cA=bakedAlpha(b);
   // The byte IS the position on the layer's ramp (linear or log), so the same fractional
   // ramp the tiles use applies to it directly.
   let aLut=null;
@@ -2446,7 +2527,7 @@ function paintFrame(r,frame){
       const k=si+i*4, d=di+i*4;
       if(!px[k+3]){ o[d+3]=0; continue; }
       const c=px[k]*3;
-      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=aLut?aLut[px[k]]:255;
+      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=cA?cA[px[k]]:aLut?aLut[px[k]]:255;
     }
   }
   ctx.putImageData(out,0,0);
@@ -2983,7 +3064,7 @@ function legendHtml(r){
     const g=r.gibs, pal=g.palette&&MPALETTES[g.palette];
     const swatch=(pal&&pal.categorical)
       ? `<div class="lg-cls">${Object.entries(pal.classes).map(([code,name])=>
-          `<span class="lg-cl"><i style="background:${esc(rgbCss(pal,+code))}"></i>${esc(name)}</span>`).join('')}</div>`
+          classSwatch(name,rgbCss(pal,+code))).join('')}</div>`
       : (g.legend?`<img class="lg-img" src="${esc(g.legend)}" alt="${esc(g.label||'')} legend" loading="lazy">`:'');
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}${r.unit?` <span style="font-weight:500;color:var(--muted)">(${esc(r.unit)})</span>`:''}</div>
@@ -3000,7 +3081,7 @@ function legendHtml(r){
       <div class="lg-t">${esc(nameOf(d))} <span style="font-weight:500;color:var(--muted)">(class)</span></div>
       <div class="lg-cls">${Object.entries(b.classes).map(([code,name])=>{
         const t=Math.max(0,Math.min(1,(+code-(+e.vmin))/span));
-        return `<span class="lg-cl"><i style="background:${esc(stops[Math.round(t*(stops.length-1))])}"></i>${esc(name)}</span>`;
+        return classSwatch(name,stops[Math.round(t*(stops.length-1))]);
       }).join('')}</div>
       <div class="lg-f"><span>classes, not quantities</span><span>${esc(b.src||'GIBS palette')}</span></div>
     </div>`;
