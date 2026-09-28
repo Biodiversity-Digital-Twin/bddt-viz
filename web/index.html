@@ -2319,8 +2319,8 @@ const gibsTileUrl=(r,day)=>r.gibs.tiles.replace('{time}',day);
 // GIBS tiles arrive already coloured, so drawing a class differently (CLASS_RGB) means
 // repainting the tile. A categorical GIBS layer whose palette CLASS_RGB touches is routed
 // through czdtcls://<palette>/<host/path>: the handler fetches the real tile, swaps the exact
-// palette colours, and hands MapLibre a PNG. Exact matches only — GIBS's occasional
-// continuous-tone bad render (see gibsPoint) passes through untouched. The click readout
+// palette colours, and hands MapLibre a PNG. Exact matches only, and a tile that is not a
+// class map at all — GIBS's bad render, below — is refetched or dropped. The click readout
 // still fetches the ORIGINAL tile and inverts the published palette, so it is unaffected.
 // Cesium (3D) cannot use a MapLibre protocol and keeps GIBS's own colours.
 function recolorFor(palName){
@@ -2337,22 +2337,41 @@ const gibsSrcUrl=(r,day)=>{
   const u=gibsTileUrl(r,day), pal=r.gibs.palette;
   return recolorFor(pal)?`czdtcls://${pal}/${u.replace(/^https?:\/\//,'')}`:u;
 };
+// GIBS does not serve this layer consistently: the SAME tile URL, fetched ten times on
+// 2026-09-28 (DSWx-HLS 2016-10-08 z9/195/148), came back 6x as the real (empty) tile and 4x as
+// a 67-148 KB continuous-tone image with 0% of its pixels in the palette — horizontal-stripe
+// "scan line" garbage, the striped and false-colour squares on the map. Which one you get
+// depends on the GIBS node that answers. A class map can only contain palette colours, so a
+// tile more than GIBS_BAD_FRAC off-palette is a bad render: fetch again past the cache
+// (`czdt=` is ignored by WMTS, as in gibsPoint), and if every try is bad, draw nothing rather
+// than the garbage. Three tries at ~60% clean each is ~94% of tiles recovered.
+const GIBS_BAD_FRAC=0.02, GIBS_TRIES=3;
+const EMPTY_PNG=(()=>{ let p=null; return ()=>p||(p=new OffscreenCanvas(256,256).convertToBlob({type:'image/png'}).then(b=>b.arrayBuffer())); })();
 if(typeof maplibregl!=='undefined') maplibregl.addProtocol('czdtcls',async(params,ctl)=>{
   const m=/^czdtcls:\/\/([^/]+)\/(.+)$/.exec(params.url);
-  const res=await fetch('https://'+m[2],{signal:ctl.signal});
-  if(!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bmp=await createImageBitmap(await res.blob());
-  const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d');
-  cx.drawImage(bmp,0,0);
-  const img=cx.getImageData(0,0,bmp.width,bmp.height), px=img.data, rc=recolorFor(m[1]);
-  if(rc) for(let i=0;i<px.length;i+=4){
-    if(!px[i+3]) continue;
-    const to=rc.get(px[i]+','+px[i+1]+','+px[i+2]);
-    if(to===undefined) continue;
-    if(to===null) px[i+3]=0; else { px[i]=to[0]; px[i+1]=to[1]; px[i+2]=to[2]; }
+  const pal=MPALETTES[m[1]], known=new Set(Object.keys((pal&&pal.lut)||{})), rc=recolorFor(m[1]);
+  for(let t=0;t<GIBS_TRIES;t++){
+    const res=await fetch('https://'+m[2]+(t?`?czdt=${Date.now()}_${t}`:''),{signal:ctl.signal});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bmp=await createImageBitmap(await res.blob());
+    const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d');
+    cx.drawImage(bmp,0,0);
+    const img=cx.getImageData(0,0,bmp.width,bmp.height), px=img.data;
+    let opaque=0, off=0;
+    for(let i=0;i<px.length;i+=4){
+      if(!px[i+3]) continue;
+      opaque++;
+      const k=px[i]+','+px[i+1]+','+px[i+2];
+      if(!known.has(k)){ off++; continue; }
+      const to=rc&&rc.get(k);
+      if(to===undefined) continue;
+      if(to===null) px[i+3]=0; else { px[i]=to[0]; px[i+1]=to[1]; px[i+2]=to[2]; }
+    }
+    if(known.size&&opaque&&off/opaque>GIBS_BAD_FRAC) continue;     // bad render: ask again
+    cx.putImageData(img,0,0);
+    return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
   }
-  cx.putImageData(img,0,0);
-  return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
+  return {data:await EMPTY_PNG()};
 });
 function buildGibsSource(r){
   r.day=gibsDay(r);
