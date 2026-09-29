@@ -637,6 +637,19 @@ html[data-embed] #mpGrip{display:none}
 .lrow .lclk.miss{color:var(--color-a3)}
 .lop{display:none;width:calc(100% - 34px);margin:0 0 5px 27px;accent-color:var(--color-c);height:3px}
 .lwrap.on .lop{display:block}
+/* Colorbar range row: min – max, lin/log, reset. Same inset as the opacity slider above it. */
+.lsc{display:flex;align-items:center;gap:4px;margin:0 5px 5px 27px;font-size:9.5px;color:var(--muted)}
+.lsc .lsc-h{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;
+  color:var(--color-h);flex-shrink:0;margin-right:2px}
+.lsc input,.lsc select{min-width:0;height:18px;padding:0 4px;font:inherit;font-size:10px;
+  color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a2);border-radius:2px;
+  font-variant-numeric:tabular-nums}
+.lsc input{flex:1;width:0}
+.lsc input:focus,.lsc select:focus{outline:1px solid var(--color-c);outline-offset:0;border-color:var(--color-c)}
+.lsc select{flex:none;padding:0 2px;cursor:pointer}
+.lsc .lsc-r{flex:none;background:none;border:none;color:var(--s1);font-size:12px;line-height:1;padding:0 2px;cursor:pointer}
+.lsc .lsc-r:hover:not(:disabled){color:var(--color-c)}
+.lsc .lsc-r:disabled{opacity:.35;cursor:default}
 /* MMGIS's .timeDisplay drawer: its TIME heading colour (--color-h) on the label, the extent
    beside it, and the "set the window to this extent" crosshair at the end. */
 .ltime{display:flex;align-items:center;gap:6px;margin:0 5px 5px 27px}
@@ -2131,7 +2144,7 @@ function setMapLoading(on){
 // ---------- Multi-layer registry ----------
 // Every collection the user has switched on gets its own raster source + layer, so any number
 // of them can coexist. `stack` holds the draw order (index 0 = bottom-most).
-const active=new Map();   // id -> {d,srcId,lyrId,cmap,resc,opacity,visible,deg,unit,label,maxzoom}
+const active=new Map();   // id -> {d,srcId,lyrId,cmap,resc,scale,opacity,visible,deg,unit,label,maxzoom}
 const stack=[];
 const lid=id=>'r_'+String(id).replace(/[^A-Za-z0-9_]/g,'_');
 const ID_VIZ={ 'MD_GCS_3m_NAVDm':['viridis','0,300'], 'gpw_v4':['jet','0,6000'] };
@@ -2196,7 +2209,7 @@ const CONTINUOUS=new Set(['analysed_sst','sst_anomaly','temp','salt','oxygen',
 // values underneath by a fraction of a cell, changes nothing visible, and costs ~5x the tile
 // bytes (8 KB -> 42 KB), which only makes the coarse overzoomed tile linger longer.
 const smoothed=v=>CONTINUOUS.has(v)&&!ZERO_ANCHORED.has(v);
-function tileUrlFor(d,cmap,resc){
+function tileUrlFor(d,cmap,resc,log=LOG_VAR.has(d.v)){
   // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
   // everything else → the plain named colormap.
   const cmapParam=ZERO_ANCHORED.has(d.v)
@@ -2209,7 +2222,7 @@ function tileUrlFor(d,cmap,resc){
   // `tilesize=512`, not a `{y}@2x` suffix: the production TiTiler (titiler-pgstac on
   // titiler 3.x) dropped the @{scale} path segment and answers it with a 422 on `y` — which
   // blanked every pgSTAC row at once, the Matthew flood chain being where it was noticed.
-  const logv=LOG_VAR.has(d.v);
+  const logv=!!log;
   if(logv) resc=String(resc).split(',').map(x=>Math.log10(Math.max(+x,1e-6)).toFixed(4)).join(',');
   return `${TITILER}/collections/${d.id}/tiles/WebMercatorQuad/{z}/{x}/{y}?tilesize=512&assets=asset&resampling=bilinear&rescale=${resc}&${cmapParam}`
     +(logv?`&expression=${encodeURIComponent('log10(b1)')}`:'')
@@ -2524,8 +2537,27 @@ function bakedAlpha(b){
 // walks the coastline off by about a pixel, so resample into Mercator rows here.
 const mercY=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 const mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
+// The byte in a baked PNG is a position on the ENCODING ramp (manifest enc). When the layer
+// panel moves the display range or scale away from it, each of the 256 bytes is decoded to
+// its value and re-placed on the display ramp. null = identity (display == encoding).
+// Values beyond the encoded range were clipped at bake time, so widening past it saturates.
+function bakedRemap(r){
+  const b=r.baked, e=b.enc;
+  if(b.classes||!e) return null;
+  const [lo,hi]=r.resc.split(',').map(Number), log=r.scale==='log';
+  if(lo===+e.vmin&&hi===+e.vmax&&log===(e.scale==='log')) return null;
+  const key=r.resc+'|'+r.scale;
+  if(r.remapKey===key) return r.remap;
+  const m=new Uint8Array(256), l0=Math.log(lo), l1=Math.log(hi);
+  for(let i=0;i<256;i++){
+    const v=bakedDecode(b,i);
+    const t=log?(v>0?(Math.log(v)-l0)/(l1-l0):0):(v-lo)/(hi-lo);
+    m[i]=Math.round(255*Math.min(1,Math.max(0,t)));
+  }
+  r.remapKey=key; r.remap=m; return m;
+}
 function paintFrame(r,frame){
-  const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=bakedLut(b), cA=bakedAlpha(b);
+  const b=r.baked, {w:W,h:H,bbox}=b.grid, px=b.png.px, lut=bakedLut(b), cA=bakedAlpha(b), rm=bakedRemap(r);
   // The byte IS the position on the layer's ramp (linear or log), so the same fractional
   // ramp the tiles use applies to it directly.
   let aLut=null;
@@ -2545,8 +2577,8 @@ function paintFrame(r,frame){
     for(let i=0;i<W;i++){
       const k=si+i*4, d=di+i*4;
       if(!px[k+3]){ o[d+3]=0; continue; }
-      const c=px[k]*3;
-      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=cA?cA[px[k]]:aLut?aLut[px[k]]:255;
+      const q=rm?rm[px[k]]:px[k], c=q*3;
+      o[d]=lut[c]; o[d+1]=lut[c+1]; o[d+2]=lut[c+2]; o[d+3]=cA?cA[px[k]]:aLut?aLut[q]:255;
     }
   }
   ctx.putImageData(out,0,0);
@@ -2869,7 +2901,7 @@ function buildSource(r){
   // tileSize 256 is the true WebMercatorQuad footprint; the tilesize=512 request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
   // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
-  map.addSource(r.srcId,{type:'raster',tiles:[tileUrlFor(r.d,r.cmap,r.resc)],tileSize:256,maxzoom:r.maxzoom});
+  map.addSource(r.srcId,{type:'raster',tiles:[tileUrlFor(r.d,r.cmap,r.resc,r.scale==='log')],tileSize:256,maxzoom:r.maxzoom});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
@@ -2907,7 +2939,7 @@ function postMapState(){
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
     .map(id=>{const r=active.get(id);
       return {id, kind:missionKind(id)||(r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
-              cmap:r.cmap, rescale:r.resc};});
+              cmap:r.cmap, rescale:r.resc, scale:r.scale};});
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
   // without it, "what do you see" described the newest slice while the user was parked on
@@ -2944,7 +2976,10 @@ function addLayer(d,opts={}){
     :(pmt?[pmt.cmap,`${pmt.enc.vmin},${pmt.enc.vmax}`]
     :(gibs||wms?[null,null]:vizFor(d))));
   const deg=b?b.grid.deg:gsdHint(d.id);
-  const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc,
+  // The DISPLAY scale, which the layer panel can change. A baked layer starts on the scale
+  // its bytes were encoded on; a tiled one on LOG_VAR. `resc0`/`scale0` are what ↺ restores.
+  const scale=(b?(b.enc&&b.enc.scale==='log'):(pmt?(pmt.enc&&pmt.enc.scale==='log'):LOG_VAR.has(d.v)))?'log':'linear';
+  const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc, scale, resc0:resc, scale0:scale,
            opacity:0.85, visible:true, deg, unit:meta?meta.unit:(mi?mi.unit:null),
            label:meta?meta.label:(mi?mi.label:null),
            // GIBS' own matrix set, not zoomForGsd — one level past it is HTTP 400.
@@ -3004,6 +3039,16 @@ function setOpacity(id,v){
   if(r.windOverlay) r.windOverlay.setOpacity(v);
   else if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
   sync3dLayers();
+}
+// Colorbar range + scale, from the layer panel. Only layers whose colours are ours to choose:
+// a tiled layer asks TiTiler again, a baked one repaints its frame. PMTiles, GIBS and WMS
+// arrive pre-coloured and wind has its own fixed ramp, so those rows show no controls.
+const scalable=r=>!!(r&&r.resc&&!r.pmt&&!r.gibs&&!r.wms&&!r.wind&&!(r.baked&&r.baked.classes));
+function setScale(id,lo,hi,scale){
+  const r=active.get(id); if(!scalable(r)) return;
+  r.resc=`${lo},${hi}`; r.scale=scale;
+  if(r.baked) refreshBaked(r,true); else rebuildSource(r);
+  renderTree(); renderLegends(); postMapState();
 }
 function dropLayer(id){
   const r=active.get(id); if(!r) return;
@@ -3142,7 +3187,7 @@ function legendHtml(r){
   // Kd, chlorophyll and TSM are encoded on a log ramp — a river plume spans two or
   // three decades, and linear ticks would put four of the five labels inside the top
   // decade while the whole shelf background sits under the first one.
-  const isLog=!!(r.enc&&r.enc.scale==='log');
+  const isLog=r.scale==='log'&&lo>0&&hi>0;
   const ticks=[0,1,2,3,4].map(i=>isLog
     ? sig2(Math.exp(Math.log(lo)+(Math.log(hi)-Math.log(lo))*i/4))
     : fmt(lo+(hi-lo)*i/4));
@@ -3473,7 +3518,7 @@ function seriesSvg(pts,r,kShift,unit,daily){
   // never sit on the line's newest (rightmost) points.
   const W=420,H=110,L=2,T=6,RM=58, x0=tWin.a, x1=tWin.b+1, PW=W-RM;
   const vs=pts.map(p=>p.v+kShift);
-  const log=!!(r.enc&&r.enc.scale==='log')&&vs.every(v=>v>0);
+  const log=r.scale==='log'&&vs.every(v=>v>0);
   const fy=v=>log?Math.log(v):v;
   let lo=Math.min(...vs), hi=Math.max(...vs);
   if(lo===hi){ const d=Math.abs(lo)*0.05||1; lo-=d; hi+=d; }
@@ -3821,8 +3866,43 @@ function rowHtml(d){
       <span class="lic">${clk}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
     <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
+    ${on?scaleRowHtml(r):''}
     ${timeRow}
   </div>`;
+}
+// Min / max / linear-log for the colorbar. Typed in the legend's units (°C for a Kelvin
+// field), stored in the rescale's. Applied on change (Enter or leaving the box), not per key.
+const numStr=v=>String(+(+v).toPrecision(6));
+function scaleRowHtml(r){
+  if(!scalable(r)) return '';
+  const {unit,kShift}=labelUnitFor(r);
+  const [lo,hi]=r.resc.split(',').map(Number);
+  const dirty=r.resc!==r.resc0||r.scale!==r.scale0;
+  return `<div class="lsc" data-act="sc">
+    <span class="lsc-h">Range</span>
+    <input type="number" step="any" data-sc="lo" value="${esc(numStr(lo+kShift))}" title="Colorbar minimum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar minimum">
+    <span class="lsc-d">–</span>
+    <input type="number" step="any" data-sc="hi" value="${esc(numStr(hi+kShift))}" title="Colorbar maximum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar maximum">
+    <select data-sc="scale" title="Colorbar scale" aria-label="Colorbar scale">
+      <option value="linear"${r.scale==='linear'?' selected':''}>lin</option>
+      <option value="log"${r.scale==='log'?' selected':''}>log</option>
+    </select>
+    <button class="lsc-r" data-sc="reset" title="Reset to the layer's default range and scale"${dirty?'':' disabled'}>↺</button>
+  </div>`;
+}
+function applyScaleRow(row,id){
+  const r=active.get(id); if(!scalable(r)) return;
+  const {kShift}=labelUnitFor(r);
+  const q=k=>row.querySelector(`[data-sc="${k}"]`);
+  let lo=parseFloat(q('lo').value)-kShift, hi=parseFloat(q('hi').value)-kShift;
+  const scale=q('scale').value;
+  if(!isFinite(lo)||!isFinite(hi)||lo===hi){ renderTree(); return; }   // put the old values back
+  if(lo>hi) [lo,hi]=[hi,lo];
+  // A log ramp needs a positive floor. Switching a 0-based range to log would otherwise have
+  // nothing to draw, so the floor becomes two decades under the max instead.
+  if(scale==='log'&&hi<=0){ renderTree(); return; }
+  if(scale==='log'&&lo<=0) lo=+(hi/100).toPrecision(2);
+  setScale(id,lo,hi,scale);
 }
 function grpHtml(path,title,rows,count,sub){
   return `<div class="grp ${sub?'sub ':''}${closed.has(path)?'closed':''}" data-g="${esc(path)}">
@@ -3853,7 +3933,15 @@ function renderTree(){
     }).join('');
     return grpHtml(a,a,body,`${on?on+'/':''}${all.length}`,false);
   }).join('');
+  // The tree re-renders on time steps and late metadata; a half-typed range value (not yet
+  // applied — that waits for Enter/blur) would be wiped with it, so carry it and the focus over.
+  const fa=document.activeElement, fs=fa&&fa.closest&&fa.closest('.lsc')&&fa.dataset.sc;
+  const keep=fs&&{id:fa.closest('.lwrap').dataset.id, sc:fs, v:fa.value};
   lyrList.innerHTML=html||'<div class="lyr-empty">No collections match this filter.</div>';
+  if(keep){
+    const el=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(keep.id)}"] [data-sc="${keep.sc}"]`);
+    if(el){ el.value=keep.v; el.focus(); }
+  }
   onCountEl.textContent=`${stack.filter(isOn).length} on · ${stack.length} loaded`;
   renderAvail();
 }
@@ -3881,6 +3969,11 @@ lyrList.onclick=e=>{
   const w=e.target.closest('.lwrap'); if(!w) return;
   const act=(e.target.closest('[data-act]')||{dataset:{}}).dataset.act;
   if(act==='op') return;                                 // the opacity slider handles itself
+  if(act==='sc'){                                        // colorbar range row: only ↺ acts on click
+    const rs=e.target.closest('[data-sc="reset"]'), r=active.get(w.dataset.id);
+    if(rs&&r){ const [lo,hi]=r.resc0.split(',').map(Number); setScale(w.dataset.id,lo,hi,r.scale0); }
+    return;
+  }
   const id=w.dataset.id, d=CAT.find(x=>x.id===id); if(!d) return;
   if(act==='zoom'){ active.has(id)?(setVisible(id,true),zoomTo(id),renderTree()):addLayer(d); return; }
   // Zoom to the layer in TIME, the counterpart of the row's target icon zooming to it in space. Only changes the
@@ -3895,6 +3988,13 @@ lyrList.onclick=e=>{
   else addLayer(d);
   reqEl.value=`Load the ${nameOf(d)} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
 };
+lyrList.onchange=e=>{
+  const row=e.target.closest('.lsc'); if(!row||!e.target.dataset.sc) return;
+  const w=e.target.closest('.lwrap'); if(w) applyScaleRow(row,w.dataset.id);
+};
+lyrList.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.closest('.lsc')&&e.target.matches('input')) e.target.blur();
+});
 lyrList.oninput=e=>{
   if(!e.target.dataset||e.target.dataset.act!=='op') return;
   const w=e.target.closest('.lwrap'); if(w) setOpacity(w.dataset.id,(+e.target.value)/100);
@@ -4226,7 +4326,7 @@ function spec3d(r){
   if(r.baked){
     if(!r.baked.png||!(r.frame>=0)) return null;
     const f=r.frame;
-    return {key:'baked:'+f, make:()=>{
+    return {key:`baked:${f}:${r.resc}:${r.scale}`, make:()=>{
       paintFrame(r,f);                                // leaves this frame, Mercator rows, on r.canvas
       const cv=document.createElement('canvas');      // own copy: 2D repaints r.canvas on every step
       cv.width=r.canvas.width; cv.height=r.canvas.height;
@@ -4234,7 +4334,7 @@ function spec3d(r){
       return new Cesium.ImageryLayer(new CanvasImagery(cv,r.baked.grid.bbox,r.maxzoom));
     }};
   }
-  const url=tileUrlFor(r.d,r.cmap,r.resc);
+  const url=tileUrlFor(r.d,r.cmap,r.resc,r.scale==='log');
   return {key:`tiles:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
     new Cesium.UrlTemplateImageryProvider({url, tileWidth:512, tileHeight:512,   // tilesize=512 tiles
       maximumLevel:r.maxzoom, rectangle:rect3d(bboxOf(r.d)), hasAlphaChannel:true})))};
