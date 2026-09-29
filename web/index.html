@@ -644,7 +644,9 @@ html[data-embed] #mpGrip{display:none}
 .lsc input,.lsc select{min-width:0;height:18px;padding:0 4px;font:inherit;font-size:10px;
   color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a2);border-radius:2px;
   font-variant-numeric:tabular-nums}
-.lsc input{flex:1;width:0}
+.lsc input{flex:1;width:0;padding:0 3px}
+/* The embed panel is ~230 px of row: the label would squeeze each box to two digits. */
+html[data-embed] .lsc .lsc-h{display:none}
 .lsc input:focus,.lsc select:focus{outline:1px solid var(--color-c);outline-offset:0;border-color:var(--color-c)}
 .lsc select{flex:none;padding:0 2px;cursor:pointer}
 .lsc .lsc-r{flex:none;background:none;border:none;color:var(--s1);font-size:12px;line-height:1;padding:0 2px;cursor:pointer}
@@ -1880,8 +1882,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 // CF-style unit strings ('mg m-3') as they should read on a legend ('mg m⁻³')
 const SUP={'-1':'⁻¹','-2':'⁻²','-3':'⁻³'};
 const prettyUnit=u=>!u?'':(u==='degree_C'?'°C':u.replace(/-([123])\b/g,(_,n)=>SUP['-'+n]));
-// Two significant figures without trailing-zero noise: 0.02, 0.28, 4, 30
-const sig2=v=>{const s=v.toPrecision(2);return s.includes('.')?s.replace(/0+$/,'').replace(/\.$/,''):s;};
+// Two significant figures without trailing-zero noise: 0.02, 0.28, 4, 30, 100 — not the
+// 1.0e+2 that toPrecision itself writes from 100 up. Exponent form only past 1e5 / under 1e-4.
+const sig2=v=>{const n=+v.toPrecision(2), a=Math.abs(n);
+  return a&&(a>=1e5||a<1e-4)?n.toExponential(1).replace('.0e','e'):String(n);};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('timeout')),ms))]);
 
 // ---------- Native resolution ----------
