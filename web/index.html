@@ -663,6 +663,17 @@ html[data-embed] .lsc .lsc-h{display:none}
   line-height:1;padding:0 2px;flex-shrink:0;display:flex;align-items:center}
 .ltime .lt-f .ic{width:14px;height:14px}
 .ltime .lt-f:hover{color:var(--color-c)}
+/* Layer search: sits between the category key and the tree, filters within the current tab. */
+.lyr-search{position:relative;display:flex;align-items:center;margin:0 0 7px}
+.lyr-search>.ic{position:absolute;left:7px;width:14px;height:14px;color:var(--muted);pointer-events:none}
+.lyr-search input{flex:1;min-width:0;height:26px;padding:0 26px 0 26px;font:inherit;font-size:11px;
+  color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a1);border-radius:7px}
+.lyr-search input::placeholder{color:var(--muted)}
+.lyr-search input:focus{outline:none;border-color:var(--s1)}
+.lyr-search button{position:absolute;right:4px;display:flex;align-items:center;justify-content:center;
+  width:18px;height:18px;padding:0;border:none;border-radius:4px;background:none;color:var(--muted);cursor:pointer}
+.lyr-search button:hover{color:var(--ink);background:var(--color-a1-5)}
+.lyr-search button .ic{width:13px;height:13px}
 .lyr-empty{font-size:11px;color:var(--muted);padding:10px 4px;text-align:center}
 /* legend entries */
 .lg-t{font-size:10.5px;font-weight:650;color:var(--ink);line-height:1.3;margin-bottom:4px;overflow-wrap:anywhere}
@@ -930,6 +941,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-calendar-cursor" viewBox="0 0 24 24"><path d="M22.86 17.74C22.77 17.85 22.65 17.91 22.53 17.94L20.66 18.3L21.95 21.14C22.11 21.43 21.97 21.79 21.67 21.93L19.53 22.94C19.44 23 19.36 23 19.27 23C19.05 23 18.84 22.88 18.74 22.66L17.45 19.83L15.96 21.04C15.86 21.12 15.74 21.17 15.59 21.17C15.26 21.17 15 20.9 15 20.57V11.6C15 11.27 15.26 11 15.59 11C15.74 11 15.88 11.05 16 11.13L22.77 16.89C23.04 17.12 23.07 17.5 22.86 17.74M12 15V10H7V15H12M19 3H18V1H16V3H8V1H6V3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H13V19H5V8H19V11.06L21 12.76V5C21 3.9 20.1 3 19 3Z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><path d="M11,2V4.07C7.38,4.53 4.53,7.38 4.07,11H2V13H4.07C4.53,16.62 7.38,19.47 11,19.93V22H13V19.93C16.62,19.47 19.47,16.62 19.93,13H22V11H19.93C19.47,7.38 16.62,4.53 13,4.07V2M11,6.08V8H13V6.09C15.5,6.5 17.5,8.5 17.92,11H16V13H17.91C17.5,15.5 15.5,17.5 13,17.92V16H11V17.91C8.5,17.5 6.5,15.5 6.08,13H8V11H6.09C6.5,8.5 8.5,6.5 11,6.08M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11Z"/></symbol>
   <symbol id="i-calendar-range" viewBox="0 0 24 24"><path d="M9,10H7V12H9V10M13,10H11V12H13V10M17,10H15V12H17V10M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z"/></symbol>
+  <symbol id="i-magnify" viewBox="0 0 24 24"><path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
   <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
@@ -1102,6 +1114,12 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
               <span title="what-now — observed: satellite retrievals and model nowcasts of the present"><i style="background:var(--now)"></i>now</span>
               <span title="what-next — forecast: model prediction of the days ahead"><i style="background:var(--next)"></i>next</span>
               <span title="what-if — on-demand: scenarios, impact assessments and workflow outputs"><i style="background:var(--if)"></i>if</span>
+            </div>
+            <div class="lyr-search">
+              <svg class="ic"><use href="#i-magnify"/></svg>
+              <input id="lyrSearch" type="text" placeholder="Search layers — chlorophyll, rain, SWOT…"
+                     spellcheck="false" autocomplete="off" aria-label="Search layers" title="Search layers (/)">
+              <button id="lyrSearchX" title="Clear search (Esc)" aria-label="Clear search" hidden><svg class="ic"><use href="#i-close"/></svg></button>
             </div>
             <div id="lyrList"></div>
           </div>
@@ -3820,6 +3838,98 @@ const onCountEl=document.getElementById('onCount');
 const reqEl=document.getElementById('req');
 const isOn=id=>{const r=active.get(id);return !!(r&&r.visible);};
 
+// ---------------------------------------------------------------------------
+// Layer search. A row matches when EVERY query word finds itself in the row's text — its
+// title, source, run, id, variable and tree group — either literally, through a synonym
+// ("rain" finds precipitation, "algae" finds chlorophyll-a), or within a typo or two
+// ("chlorofil", "salinty"). Filtering only: the tree keeps its own order and grouping.
+// ---------------------------------------------------------------------------
+const SEARCH_SYN=[
+  ['sst','sea surface temperature','temperature','temp','thermal'],
+  ['ssh','sea surface height','sea level','altimetry','swot','karin'],
+  ['ssha','height anomaly'],
+  ['chlorophyll','chlor','chl','algae','algal','bloom','hab','ocean color','ocean colour','phytoplankton'],
+  ['precipitation','precip','rain','rainfall','imerg'],
+  ['flood','flooding','flooded','inundation','water extent','dswx'],
+  ['salinity','salt','sss','smap'],
+  ['kd490','kd 490','kd','clarity','turbidity','attenuation'],
+  ['sediment','tsm','suspended','turbidity'],
+  ['population','people','impacted','exposure'],
+  ['soil moisture','soilmoist','soil'],
+  ['oxygen','hypoxia','dissolved oxygen'],
+  ['wind','winds','gfs'],
+  ['county','counties','boundary','boundaries'],
+  ['hurricane','storm','cyclone','florence','helene','matthew'],
+  ['forecast','prediction','predicted','next'],
+  ['nowcast','now','observed'],
+  ['reflectance','rrs'],
+];
+const SEARCH_STOP=new Set(['the','a','an','of','for','and','in','on','layer','layers','data','map']);
+const snorm=t=>String(t||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
+  .replace(/[^a-z0-9]+/g,' ').trim();
+function lev(a,b,max){
+  if(Math.abs(a.length-b.length)>max) return max+1;
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i]; let lo=i;
+    for(let j=1;j<=b.length;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(cur[j]<lo) lo=cur[j];
+    }
+    if(lo>max) return max+1;
+    prev=cur;
+  }
+  return prev[b.length];
+}
+// One word of the query against a row: literal substring, then a close-enough word
+// (whole word or its same-length prefix, so "chlorophil" reaches "chlorophyll").
+function wordHits(q,hay){
+  if(hay.text.includes(q)) return true;
+  if(/\d/.test(q)&&hay.compact.includes(q)) return true;       // "kd490" vs "Kd_490"
+  const k=q.length>=8?2:q.length>=4?1:0;
+  if(!k) return false;
+  // Compared after a sound-alike fold, so spelling by ear ("chlorofil") lands as one edit.
+  const pq=phon(q);
+  return hay.words.some(w=>{
+    if(w.length<3) return false;
+    const pw=phon(w);
+    // The prefix form is for a word typed part-way ("chlorophil"); on a short word it is
+    // too loose — "flood" is one edit from "flor", the head of "Florence".
+    return lev(pq,pw,k)<=k||(pq.length>=6&&pw.length>pq.length&&lev(pq,pw.slice(0,pq.length),k)<=k);
+  });
+}
+const phon=w=>w.replace(/ph/g,'f').replace(/ck/g,'k').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
+function termHits(q,hay){
+  if(wordHits(q,hay)) return true;
+  // A synonym group joins when the query word IS one of its terms, or a typo of one. Its
+  // terms then match only at a word start ("now" must not find "snow") and never fuzzily —
+  // typo tolerance is for what the person typed; applied to "flood" it found "Florence".
+  const pq=phon(q), k=q.length>=8?2:1;
+  for(const g of SEARCH_SYN){
+    if(!g.some(t=>t===q||(!t.includes(' ')&&q.length>=4&&lev(pq,phon(t),k)<=k))) continue;
+    if(g.some(t=>hay.text.includes(' '+t))) return true;
+  }
+  return false;
+}
+// Built per render, not cached: a row's title and group change when the mission config lands.
+function hayOf(d){
+  const [a,b]=groupOf(d.id);
+  const text=' '+snorm([nameOf(d),d.src,runOf(d),d.id,d.v,a,b,d.cat].join(' '))+' ';
+  return {text, words:text.trim().split(' '), compact:text.replace(/ /g,'')};
+}
+function searchTerms(q){
+  let t=' '+snorm(q)+' ';
+  // Multi-word names first, so "sea surface height" is one idea and not three loose words.
+  for(const g of SEARCH_SYN) for(const ph of g) if(ph.includes(' ')&&t.includes(' '+ph+' '))
+    t=t.replace(' '+ph+' ',' '+g.find(x=>!x.includes(' '))+' ');
+  return t.split(' ').filter(w=>w&&!SEARCH_STOP.has(w));
+}
+function matchesSearch(d,terms){
+  if(!terms.length) return true;
+  const h=hayOf(d);
+  return terms.every(q=>termHits(q,h));
+}
+let lyrQuery='';
 function renderTabs(){
   const tabs=[['all','All'],['what-now','now'],['what-next','next'],['what-if','if']];
   catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.length:CAT.filter(d=>d.cat===c[0]).length}</span></button>`).join('');
@@ -3916,13 +4026,15 @@ function applyScaleRow(row,id){
   setScale(id,lo,hi,scale);
 }
 function grpHtml(path,title,rows,count,sub){
-  return `<div class="grp ${sub?'sub ':''}${closed.has(path)?'closed':''}" data-g="${esc(path)}">
+  // While searching every group is open: a hit inside a collapsed group is a hit nobody sees.
+  return `<div class="grp ${sub?'sub ':''}${closed.has(path)&&!lyrQuery?'closed':''}" data-g="${esc(path)}">
     <div class="grp-h"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>${esc(title)}<span class="cnt">${count}</span></div>
     <div class="grp-body">${rows}</div>
   </div>`;
 }
 function renderTree(){
-  const items=CAT.filter(d=>curCat==='all'||d.cat===curCat);
+  const terms=searchTerms(lyrQuery);
+  const items=CAT.filter(d=>(curCat==='all'||d.cat===curCat)&&matchesSearch(d,terms));
   const tree=new Map();
   for(const d of items){
     const [a,b]=groupOf(d.id);
@@ -3948,7 +4060,9 @@ function renderTree(){
   // applied — that waits for Enter/blur) would be wiped with it, so carry it and the focus over.
   const fa=document.activeElement, fs=fa&&fa.closest&&fa.closest('.lsc')&&fa.dataset.sc;
   const keep=fs&&{id:fa.closest('.lwrap').dataset.id, sc:fs, v:fa.value};
-  lyrList.innerHTML=html||'<div class="lyr-empty">No collections match this filter.</div>';
+  lyrList.innerHTML=html||(lyrQuery
+    ?`<div class="lyr-empty">No layers match “${esc(lyrQuery.trim())}”${curCat!=='all'?' in this tab':''}.</div>`
+    :'<div class="lyr-empty">No collections match this filter.</div>');
   if(keep){
     const el=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(keep.id)}"] [data-sc="${keep.sc}"]`);
     if(el){ el.value=keep.v; el.focus(); }
@@ -4011,6 +4125,21 @@ lyrList.oninput=e=>{
   const w=e.target.closest('.lwrap'); if(w) setOpacity(w.dataset.id,(+e.target.value)/100);
 };
 catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;renderTabs();renderTree();};
+const lyrSearch=document.getElementById('lyrSearch'), lyrSearchX=document.getElementById('lyrSearchX');
+function setLyrQuery(v){
+  lyrQuery=v; lyrSearch.value=v; lyrSearchX.hidden=!v;
+  renderTree();
+}
+lyrSearch.oninput=()=>setLyrQuery(lyrSearch.value);
+lyrSearch.onkeydown=e=>{ if(e.key==='Escape'){ e.preventDefault(); setLyrQuery(''); lyrSearch.blur(); } };
+lyrSearchX.onclick=()=>{ setLyrQuery(''); lyrSearch.focus(); };
+// "/" jumps to the search from anywhere that is not already a text field.
+document.addEventListener('keydown',e=>{
+  if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey) return;
+  const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const lp=document.getElementById('layerPanel'); if(!lp) return;
+  e.preventDefault(); lp.classList.remove('closed'); syncRail(); lyrSearch.focus(); lyrSearch.select();
+});
 document.getElementById('clearBtn').onclick=()=>{ for(const id of [...stack]) dropLayer(id); };
 
 // Collapse/expand the floating panels
