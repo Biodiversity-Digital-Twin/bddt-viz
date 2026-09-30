@@ -1,9 +1,9 @@
 {
  "mission": "CoastalZone",
  "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
- "generated": "2026-09-29T14:10:32Z",
+ "generated": "2026-09-30T02:49:34Z",
  "counts": {
-  "stac": 38,
+  "stac": 42,
   "dead": 4,
   "basemap": 4,
   "wms": 5,
@@ -935,13 +935,13 @@
     ],
     [
      "2026-03-21",
-     "2026-09-28",
+     "2026-09-29",
      "P1D"
     ]
    ],
    "t0": "2024-02-25",
-   "t1": "2026-09-28",
-   "default_day": "2026-09-28",
+   "t1": "2026-09-29",
+   "default_day": "2026-09-29",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -952,7 +952,7 @@
     "collection": "C3620139643-OB_CLOUD-chlor_a",
     "note": "PACE is daily-only when recent; the pgSTAC collection ends 2026-03-25"
    },
-   "age_days": 1,
+   "age_days": 0,
    "palette": "MODIS_Chlorophyll",
    "categorical": false
   },
@@ -977,7 +977,7 @@
    "ranges": [
     [
      "2016-01-07",
-     "2019-06-30",
+     "2019-07-07",
      "P1D"
     ],
     [
@@ -997,17 +997,17 @@
     ],
     [
      "2025-08-08",
-     "2026-09-26",
+     "2026-09-28",
      "P1D"
     ]
    ],
    "t0": "2016-01-07",
-   "t1": "2026-09-26",
-   "default_day": "2026-09-26",
+   "t1": "2026-09-28",
+   "default_day": "2026-09-28",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml",
    "maxzoom": 12,
    "equivalent": null,
-   "age_days": 3,
+   "age_days": 1,
    "palette": "OPERA_Dynamic_Surface_Water_Extent",
    "categorical": true
   },
@@ -1087,17 +1087,17 @@
     ],
     [
      "2025-10-24",
-     "2026-09-24",
+     "2026-09-28",
      "P1D"
     ]
    ],
    "t0": "2023-12-15",
-   "t1": "2026-09-24",
-   "default_day": "2026-09-24",
+   "t1": "2026-09-28",
+   "default_day": "2026-09-28",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent_S1.xml",
    "maxzoom": 12,
    "equivalent": null,
-   "age_days": 5,
+   "age_days": 1,
    "palette": "OPERA_Dynamic_Surface_Water_Extent_S1",
    "categorical": true
   },
@@ -1227,20 +1227,20 @@
     ],
     [
      "2026-03-29",
-     "2026-09-19",
+     "2026-09-26",
      "P1D"
     ]
    ],
    "t0": "2015-05-08",
-   "t1": "2026-09-19",
-   "default_day": "2026-09-19",
+   "t1": "2026-09-26",
+   "default_day": "2026-09-26",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
    "maxzoom": 6,
    "equivalent": {
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
     "variable": "sss_smap"
    },
-   "age_days": 10,
+   "age_days": 3,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
   },
@@ -1447,7 +1447,7 @@
    "time_enabled": true
   },
   {
-   "label": "precipitation convective (MERRA2 C1276812838)",
+   "label": "precipitation convective (MERRA2 C1276812838).",
    "group": [
     "Nowcast",
     "Atmospheric"
@@ -1589,6 +1589,90 @@
     10
    ],
    "unit": " Kelvin",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "SSH (SWOT) (TBD: better name)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssh_karin",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    -50,
+    130
+   ],
+   "unit": "m",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Sea Surface Height (SWOT Level 2 KaRIn Low Rate)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssh_karin_2",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    -50,
+    150
+   ],
+   "unit": "m",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "SSHA (SWOT) (TBD: better name)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssha_karin",
+   "cmap": "bwr",
+   "cmap_upstream": "bwr",
+   "rescale": [
+    -10,
+    10
+   ],
+   "unit": "m",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Sea Surface Height Anomaly (SWOT Level 2 KaRIn Low Rate)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssha_karin_2",
+   "cmap": "bwr",
+   "cmap_upstream": "bwr",
+   "rescale": [
+    -10,
+    10
+   ],
+   "unit": "m",
    "minzoom": 3,
    "maxzoom": 30,
    "time_enabled": true

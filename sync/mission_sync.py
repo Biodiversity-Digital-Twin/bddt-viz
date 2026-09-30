@@ -110,7 +110,7 @@ for _k, _v in OVERRIDES.items():
 
 # Exactly the ramps index.html's CMAP_STOPS can draw. Anything else in the config
 # is reported, not silently swapped for viridis.
-CMAPS = {"jet", "turbo", "rdbu_r", "viridis", "haline", "blues", "reds", "greys"}
+CMAPS = {"jet", "turbo", "rdbu_r", "bwr", "viridis", "haline", "blues", "reds", "greys"}
 
 # GIBS layers are pictures. The way to a NUMBER is the float source carrying the
 # same geophysical quantity — already in pgSTAC for SST and chlorophyll, reachable
