@@ -3723,9 +3723,18 @@ function missionGroupOf(id){
   const sub=g[1]||(g[0]==='Other'?null:g[0]);
   return sub?[MGROUP_TOP[g[0]]||'Other',sub]:null;
 }
+// The site's tree wins where it has a real group: SWOT sits under Nowcast > Sea Surface
+// Height as it does in MMGIS, not under our Collections > SWOT. Two exceptions keep GROUPS:
+// a bare 'Other' (missionGroupOf returns null — the site files all 18 ChesROMS rows there),
+// and a top-level-only site group ('Events', 'Impact Assessment') where GROUPS names a
+// subgroup under the same heading — otherwise Matthew's three precipitation rows would
+// leave the Hurricane Matthew 2016 group that holds the rest of that scenario.
 function groupOf(id){
-  for(const [re,a,b] of GROUPS) if(re.test(id)) return [a,b];
-  return missionGroupOf(id)||['Other','Uncategorized'];
+  let mine=null;
+  for(const [re,a,b] of GROUPS) if(re.test(id)){ mine=[a,b]; break; }
+  const site=missionGroupOf(id);
+  if(site&&!(mine&&mine[0]===site[0]&&!(MISSION.get(id).group||[])[1])) return site;
+  return mine||['Other','Uncategorized'];
 }
 // An id names its variable after the last '-'. One collection does not: `lis_FloodedFrac_tavg`
 // joins with an underscore, so the dash split hands back the whole id, which matches nothing in
@@ -3761,10 +3770,14 @@ const TITLE={SurfElev_tavg:'Surface water elevation', ssha:'Sea-surface height a
   Kd_490:'Diffuse attenuation K_d(490)', Kd_490_8day:'K_d(490), 8-day composite',
   chlor_a_8day:'Chlorophyll-a, 8-day composite', Rrs_665:'Remote-sensing reflectance 665 nm',
   tsm_nechad:'Total suspended matter (derived)', tl_2024_us_county:'US counties (2024 TIGER)'};
-// A mission label is an identifier, not a name, when it has no space at all or carries the
-// raw variable verbatim ("impacted_population sarah_emergency-coastal_gov").
-const labelIsRaw=(L,d)=>!/\s/.test(L)||(String(d.v).includes('_')&&L.includes(d.v));
-const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// A mission label is an identifier, not a name, when at least half its words are identifiers
+// (carry an underscore): "chesroms_ECB_HR_avg-temp", "tl_2024_us_county raster",
+// "impacted_population sarah_emergency-coastal_gov". "Daily Flood Prediction -
+// SoilMoist_tavg_0" is a name the site wrote, raw variable and all, and is shown as written.
+const labelIsRaw=L=>{
+  const w=L.split(/\s+/).filter(t=>/[A-Za-z0-9]/.test(t));
+  return !w.length||w.filter(t=>t.includes('_')).length*2>=w.length||(w.length===1&&!/^[A-Z]/.test(L));
+};
 // Two rows whose own names are ids with nothing else to go on.
 const ID_TITLE={'dead_tl_2024_us_county_raster':'US counties (raster)',
   'wms_ondemand_20260707165456_impacted_aquaculture':'Impacted aquaculture (on-demand run)'};
@@ -3798,13 +3811,14 @@ function scenarioTitle(d){
   return `${t[0]} (${t[1]}${nrt}${cad?', '+cad:''})`;
 }
 function nameOf(d){
+  // The site's display name first, exactly as MMGIS shows it — "Dynamic Surface Water Extent
+  // (Best, OPERA_L3_DSWx-HLS)", "Daily Flood Prediction - SoilMoist_tavg_0". Our own titles
+  // below are only for the rows where the site's "name" is an identifier.
+  const mm=MISSION.get(d.id);
+  if(mm&&mm.label&&mm.label.trim()!==d.id&&!labelIsRaw(mm.label.trim())) return mm.label.trim();
   const st=scenarioTitle(d); if(st) return st;
   if(d.v==='wind10m') return '10 m wind (animated)';
-  // The site's display name, where it has one — "Dynamic Surface Water Extent (Best,
-  // OPERA_L3_DSWx-HLS)" rather than the WMTS layer id we had to derive an id from.
-  const mm=MISSION.get(d.id);
   if(ID_TITLE[d.id]) return ID_TITLE[d.id];
-  if(mm&&mm.label&&mm.label.trim()!==d.id&&!labelIsRaw(mm.label.trim(),d)) return cap(mm.label.trim());
   if(d.baked&&d.baked.label) return d.baked.label;
   const m=/^chesroms_ECB_HR_avg-(.+)$/.exec(d.id);
   if(m){
