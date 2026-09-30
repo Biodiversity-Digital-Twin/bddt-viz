@@ -1,12 +1,12 @@
 {
  "mission": "CoastalZone",
  "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
- "generated": "2026-09-30T02:54:18Z",
+ "generated": "2026-09-30T16:05:15Z",
  "counts": {
-  "stac": 40,
-  "dead": 4,
+  "stac": 36,
+  "dead": 8,
   "basemap": 4,
-  "wms": 5,
+  "wms": 4,
   "gibs": 12,
   "unreachable": 1
  },
@@ -232,6 +232,98 @@
    "why": "the site's config lists this collection; pgSTAC does not have it"
   },
   {
+   "label": "convective precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Atmospheric"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECCON/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.5848931924611138e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.5848931924611138e-05%2C2.5118864315095805e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B2.5118864315095805e-05%2C3.981071705534973e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B3.981071705534973e-05%2C6.309573444801933e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B6.309573444801933e-05%2C0.0001%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.0001%2C0.00015848931924611134%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.00015848931924611134%2C0.00025118864315095795%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.00025118864315095795%2C0.00039810717055349735%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.00039810717055349735%2C0.0006309573444801933%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.0006309573444801933%2C0.001%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.001%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D",
+   "config_bug": "url is missing the 'stac-collection:' prefix",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": "kg m-2 s-1",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "total precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Atmospheric"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOT/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D",
+   "config_bug": "url is missing the 'stac-collection:' prefix",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": "kg m-2 s-1",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "bias-corrected total precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Atmospheric"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOTCORR/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D",
+   "config_bug": "url is missing the 'stac-collection:' prefix",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": "kg m-2 s-1",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "Daily Flood Prediction Forecast - FloodedFrac_tavg",
+   "group": [
+    "Forecast",
+    "Flooding"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/daily_flood_prediction_forecast-FloodedFrac_tavg/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C0.05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B0.05%2C0.16875%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B0.16875%2C0.2875%5D%2C%5B70%2C50%2C127%2C255%5D%5D%2C%5B%5B0.2875%2C0.40624999999999994%5D%2C%5B54%2C92%2C141%2C255%5D%5D%2C%5B%5B0.40624999999999994%2C0.525%5D%2C%5B39%2C127%2C142%2C255%5D%5D%2C%5B%5B0.525%2C0.64375%5D%2C%5B31%2C161%2C135%2C255%5D%5D%2C%5B%5B0.64375%2C0.7625%5D%2C%5B74%2C194%2C109%2C255%5D%5D%2C%5B%5B0.7625%2C0.88125%5D%2C%5B159%2C218%2C58%2C255%5D%5D%2C%5B%5B0.88125%2C1.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B1.0%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D",
+   "config_bug": "url is missing the 'stac-collection:' prefix",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    1
+   ],
+   "unit": "fraction",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
    "label": "Chlorophyll A (L2, MODIS, Aqua)",
    "group": [
     "Nowcast",
@@ -292,7 +384,7 @@
      "sensor": "modis"
     }
    },
-   "age_days": 0,
+   "age_days": 1,
    "palette": "MODIS_Chlorophyll",
    "categorical": false
   },
@@ -444,7 +536,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 151,
+   "age_days": 152,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -596,7 +688,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 151,
+   "age_days": 152,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -733,7 +825,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 151,
+   "age_days": 152,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -843,13 +935,13 @@
     ],
     [
      "2025-09-21",
-     "2026-09-29",
+     "2026-09-30",
      "P1D"
     ]
    ],
    "t0": "2000-02-24",
-   "t1": "2026-09-29",
-   "default_day": "2026-09-29",
+   "t1": "2026-09-30",
+   "default_day": "2026-09-30",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -939,13 +1031,13 @@
     ],
     [
      "2026-03-21",
-     "2026-09-29",
+     "2026-09-30",
      "P1D"
     ]
    ],
    "t0": "2024-02-25",
-   "t1": "2026-09-29",
-   "default_day": "2026-09-29",
+   "t1": "2026-09-30",
+   "default_day": "2026-09-30",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -981,7 +1073,7 @@
    "ranges": [
     [
      "2016-01-07",
-     "2019-07-07",
+     "2019-07-14",
      "P1D"
     ],
     [
@@ -1011,7 +1103,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml",
    "maxzoom": 12,
    "equivalent": null,
-   "age_days": 1,
+   "age_days": 2,
    "palette": "OPERA_Dynamic_Surface_Water_Extent",
    "categorical": true
   },
@@ -1091,13 +1183,13 @@
     ],
     [
      "2025-10-24",
-     "2026-09-28",
+     "2026-09-29",
      "P1D"
     ]
    ],
    "t0": "2023-12-15",
-   "t1": "2026-09-28",
-   "default_day": "2026-09-28",
+   "t1": "2026-09-29",
+   "default_day": "2026-09-29",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent_S1.xml",
    "maxzoom": 12,
    "equivalent": null,
@@ -1244,7 +1336,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
     "variable": "sss_smap"
    },
-   "age_days": 3,
+   "age_days": 4,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
   },
@@ -1292,7 +1384,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
     "variable": "sss_smap"
    },
-   "age_days": 59,
+   "age_days": 60,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
   },
@@ -1340,7 +1432,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
     "variable": "sss_smap"
    },
-   "age_days": 1541,
+   "age_days": 1542,
    "stale": true,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
@@ -1379,7 +1471,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
     "variable": "sss_smap"
    },
-   "age_days": 1581,
+   "age_days": 1582,
    "stale": true,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
@@ -1439,69 +1531,6 @@
    "opacity": 1,
    "kind": "stac",
    "id": "2016_hurricane_matthew-PRECTOTCORR",
-   "cmap": "viridis",
-   "cmap_upstream": "viridis",
-   "rescale": [
-    0,
-    0.001
-   ],
-   "unit": null,
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
-   "label": "precipitation convective (MERRA2 C1276812838).",
-   "group": [
-    "Nowcast",
-    "Atmospheric"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "C1276812838-GES_DISC-PRECCON",
-   "cmap": "viridis",
-   "cmap_upstream": "viridis",
-   "rescale": [
-    0,
-    0.001
-   ],
-   "unit": null,
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
-   "label": "precipitation (MERRA2 C1276812838)",
-   "group": [
-    "Nowcast",
-    "Atmospheric"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "C1276812838-GES_DISC-PRECTOT",
-   "cmap": "viridis",
-   "cmap_upstream": "viridis",
-   "rescale": [
-    0,
-    0.001
-   ],
-   "unit": null,
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
-   "label": "bias-corrected total precipitation (MERRA-2 C1276812838)",
-   "group": [
-    "Nowcast",
-    "Atmospheric"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "C1276812838-GES_DISC-PRECTOTCORR",
    "cmap": "viridis",
    "cmap_upstream": "viridis",
    "rescale": [
@@ -2136,27 +2165,6 @@
    "time_enabled": true
   },
   {
-   "label": "Daily Flood Prediction Forecast - FloodedFrac_tavg",
-   "group": [
-    "Forecast",
-    "Flooding"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "daily_flood_prediction_forecast-FloodedFrac_tavg",
-   "cmap": "viridis",
-   "cmap_upstream": "viridis",
-   "rescale": [
-    0,
-    1
-   ],
-   "unit": null,
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
    "label": "Gridded Population of the World v4",
    "group": [
     "Other"
@@ -2365,67 +2373,6 @@
    "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
   },
   {
-   "label": "impacted_aquaculture",
-   "group": [
-    "Impact Assessment"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "wms",
-   "id": "wms_ondemand_20260707165456_impacted_aquaculture",
-   "type_name": "czdt:ondemand_20260707165456_impacted_aquaculture",
-   "geoserver": "https://iss.czdt.smce.nasa.gov/geoserver/czdt",
-   "style": {
-    "color": "#ff8800",
-    "fillColor": "#ff8800",
-    "fillOpacity": 0.5,
-    "weight": 2
-   },
-   "wfs_max_features": 10000,
-   "geometry_field": "geom",
-   "attrs": [
-    {
-     "name": "AREA_NAME",
-     "type": "string"
-    },
-    {
-     "name": "time",
-     "type": "dateTime"
-    },
-    {
-     "name": "num_samples",
-     "type": "double"
-    },
-    {
-     "name": "impacted_fraction",
-     "type": "double"
-    },
-    {
-     "name": "min_value",
-     "type": "double"
-    },
-    {
-     "name": "max_value",
-     "type": "double"
-    },
-    {
-     "name": "mean_value",
-     "type": "double"
-    },
-    {
-     "name": "median_value",
-     "type": "double"
-    }
-   ],
-   "label_field": "AREA_NAME",
-   "value_fields": [
-    "impacted_fraction",
-    "mean_value"
-   ],
-   "wms": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/wms",
-   "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
-  },
-  {
    "label": "Shellfish",
    "group": [
     "Other"
@@ -2569,13 +2516,21 @@
   "OVERRIDE  chesroms_ECB_HR_avg-surface-nowcast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
   "OVERRIDE  chesroms_ECB_HR_avg-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
   "OVERRIDE  chesroms_ECB_HR_avg-bottom-nowcast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "UPSTREAM  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/daily_flood_prediction_forecast-FloodedFrac_tavg/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C0.05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B0.05%2C0.16875%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B0.16875%2C0.2875%5D%2C%5B70%2C50%2C127%2C255%5D%5D%2C%5B%5B0.2875%2C0.40624999999999994%5D%2C%5B54%2C92%2C141%2C255%5D%5D%2C%5B%5B0.40624999999999994%2C0.525%5D%2C%5B39%2C127%2C142%2C255%5D%5D%2C%5B%5B0.525%2C0.64375%5D%2C%5B31%2C161%2C135%2C255%5D%5D%2C%5B%5B0.64375%2C0.7625%5D%2C%5B74%2C194%2C109%2C255%5D%5D%2C%5B%5B0.7625%2C0.88125%5D%2C%5B159%2C218%2C58%2C255%5D%5D%2C%5B%5B0.88125%2C1.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B1.0%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 url is missing the 'stac-collection:' prefix",
+  "UPSTREAM  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECCON/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.5848931924611138e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.5848931924611138e-05%2C2.5118864315095805e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B2.5118864315095805e-05%2C3.981071705534973e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B3.981071705534973e-05%2C6.309573444801933e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B6.309573444801933e-05%2C0.0001%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.0001%2C0.00015848931924611134%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.00015848931924611134%2C0.00025118864315095795%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.00025118864315095795%2C0.00039810717055349735%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.00039810717055349735%2C0.0006309573444801933%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.0006309573444801933%2C0.001%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.001%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 url is missing the 'stac-collection:' prefix",
+  "UPSTREAM  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOT/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 url is missing the 'stac-collection:' prefix",
+  "UPSTREAM  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOTCORR/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 url is missing the 'stac-collection:' prefix",
   "SKIPPED   dead_tl_2024_us_county_raster \u2014 plain HTTP on a bare IP \u2014 blocked as mixed content on an HTTPS console. The same layer is served over HTTPS as czdt:tl_2024_us_county",
   "DEAD  18be8ecd-343c-4648-b51a-ef5af2bf0265_population \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/daily_flood_prediction_forecast-FloodedFrac_tavg/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C0.05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B0.05%2C0.16875%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B0.16875%2C0.2875%5D%2C%5B70%2C50%2C127%2C255%5D%5D%2C%5B%5B0.2875%2C0.40624999999999994%5D%2C%5B54%2C92%2C141%2C255%5D%5D%2C%5B%5B0.40624999999999994%2C0.525%5D%2C%5B39%2C127%2C142%2C255%5D%5D%2C%5B%5B0.525%2C0.64375%5D%2C%5B31%2C161%2C135%2C255%5D%5D%2C%5B%5B0.64375%2C0.7625%5D%2C%5B74%2C194%2C109%2C255%5D%5D%2C%5B%5B0.7625%2C0.88125%5D%2C%5B159%2C218%2C58%2C255%5D%5D%2C%5B%5B0.88125%2C1.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B1.0%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECCON/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.5848931924611138e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.5848931924611138e-05%2C2.5118864315095805e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B2.5118864315095805e-05%2C3.981071705534973e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B3.981071705534973e-05%2C6.309573444801933e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B6.309573444801933e-05%2C0.0001%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.0001%2C0.00015848931924611134%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.00015848931924611134%2C0.00025118864315095795%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.00025118864315095795%2C0.00039810717055349735%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.00039810717055349735%2C0.0006309573444801933%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.0006309573444801933%2C0.001%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.001%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOT/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  https://iss.czdt.smce.nasa.gov/titilerpgstac/collections/C1276812838-GES_DISC-PRECTOTCORR/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=asset&datetime={starttime}/{endtime}&exitwhenfull=false&skipcovered=false&colormap=%5B%5B%5B-1000000000.0%2C1e-05%5D%2C%5B0%2C0%2C0%2C0%5D%5D%2C%5B%5B1e-05%2C1.768936020474426e-05%5D%2C%5B68%2C1%2C84%2C255%5D%5D%2C%5B%5B1.768936020474426e-05%2C3.129134644531898e-05%5D%2C%5B72%2C40%2C120%2C255%5D%5D%2C%5B%5B3.129134644531898e-05%2C5.535238985626913e-05%5D%2C%5B62%2C74%2C137%2C255%5D%5D%2C%5B%5B5.535238985626913e-05%2C9.79148362360977e-05%5D%2C%5B49%2C104%2C142%2C255%5D%5D%2C%5B%5B9.79148362360977e-05%2C0.00017320508075688776%5D%2C%5B38%2C130%2C142%2C255%5D%5D%2C%5B%5B0.00017320508075688776%2C0.0003063887062800405%5D%2C%5B31%2C158%2C137%2C255%5D%5D%2C%5B%5B0.0003063887062800405%2C0.0005419820188053225%5D%2C%5B53%2C183%2C121%2C255%5D%5D%2C%5B%5B0.0005419820188053225%2C0.000958731515514183%5D%2C%5B109%2C205%2C89%2C255%5D%5D%2C%5B%5B0.000958731515514183%2C0.001695934711757074%5D%2C%5B180%2C222%2C44%2C255%5D%5D%2C%5B%5B0.001695934711757074%2C0.003%5D%2C%5B253%2C231%2C37%2C255%5D%5D%2C%5B%5B0.003%2C1000000000.0%5D%2C%5B253%2C231%2C37%2C255%5D%5D%5D \u2014 in the mission config, absent from pgSTAC",
   "DEAD  chesroms_ECB_HR_avg-oxygen \u2014 in the mission config, absent from pgSTAC",
   "DEAD  chesroms_ECB_HR_avg-salt \u2014 in the mission config, absent from pgSTAC",
   "DEAD  chesroms_ECB_HR_avg-temp \u2014 in the mission config, absent from pgSTAC",
-  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean \u2014 newest day 2022-07-11 (1541 days old); still on the site's tree",
-  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly \u2014 newest day 2022-06-01 (1581 days old); still on the site's tree",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean \u2014 newest day 2022-07-11 (1542 days old); still on the site's tree",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly \u2014 newest day 2022-06-01 (1582 days old); still on the site's tree",
   "UPSTREAM  all 12 GIBS nodes carry the site's blanket maxNativeZoom=13; the matrix set is the real cap and one level past it returns HTTP 400. Using capabilities: gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1 (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OCI_PACE_Chlorophyll_a (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Terra_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6)",
   "NOTE      palette MODIS_Chlorophyll is a continuous ramp (255 bins over [0.01, 20.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
   "NOTE      palette MODIS_Sea_Surface_Temperature is a continuous ramp (215 bins over [0.0, 32.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
