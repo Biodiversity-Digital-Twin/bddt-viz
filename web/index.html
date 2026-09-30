@@ -1591,6 +1591,9 @@ const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by
 // `lut` is "r,g,b" -> class code for a CATEGORICAL palette, and absent for a continuous
 // one, where an rgb is a bin and inverting it would invent a value (see the plan).
 const MPALETTES={};
+// Site layers left off our tree (the mirror's `hidden`, from czdt-mission-sync.py's HIDE).
+// They stay in pgSTAC, so loadCatalog drops them too, not just the mission rows.
+const MISSION_HIDDEN=new Set(['C3233942278-POCLOUD-ssh_karin','C3233942278-POCLOUD-ssha_karin']);
 let missionSrc='none';        // 'live+mirror' | 'mirror' | 'live' | 'none'
 // A legend row for one class, honouring CLASS_RGB: a hidden class gets an empty dashed box
 // and says so, rather than a white swatch for a colour that is not on the map.
@@ -1626,6 +1629,7 @@ const MGROUP_CAT={Nowcast:'what-now', Forecast:'what-next', 'Impact Assessment':
 const M_OVERRIDES=[
   [/^chesroms_.*-temp$/,            [0,30]],     // config says 0-100 °C; the bay is 0-30
   [/-impacted_population$/,         [0,4500]],   // head count, not the 0-1 fraction twin
+  [/^C3233942278-POCLOUD-ssh_karin_2$/, [-35,-20]],
 ];
 const mslug=s=>String(s).replace(/[^A-Za-z0-9_]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
 // The same classification czdt-mission-sync.py's classify() makes, kept to what the
@@ -1667,6 +1671,7 @@ async function loadMission(){
     const r=await withTimeout(fetch(`${ISS}/api/configure/get?mission=CoastalZone`,{mode:'cors'}),8000);
     if(r.ok) live=await r.json();
   }catch(_){ /* off-VPN / blocked — the mirror is the fallback, which is the whole point */ }
+  for(const id of ((mirror||{}).hidden||[])) MISSION_HIDDEN.add(id);
   if(!mirror&&!live) return;                   // nothing to show; the tree is unchanged
   const rows=new Map();
   for(const m of ((mirror||{}).rows||[])) rows.set(m.id,{...m});
@@ -1675,6 +1680,7 @@ async function loadMission(){
     const flat=[]; for(const top of (live.layers||[])) walkLive(top,[],flat);
     for(const [node,path] of flat){
       const c=classifyLive(node,path.filter(Boolean));
+      if(MISSION_HIDDEN.has(c.id)) continue;
       const prev=rows.get(c.id);
       // The live config wins on everything it can state without validation (label,
       // group, colour, range). The mirror keeps what only a capabilities fetch knows.
@@ -3800,7 +3806,7 @@ function runOf(d){
   return '';
 }
 
-let CAT=DATA.slice(), catSrc='cached', curCat='all';
+let CAT=DATA.filter(d=>!MISSION_HIDDEN.has(d.id)), catSrc='cached', curCat='all';
 // Collapsed on load. 'Ocean' became 'Water temperature' when salinity moved out (see
 // GROUPS); Salinity is deliberately NOT here — it is the group the raster rows were moved
 // into, and a group that opens closed is the state they were already effectively in.
@@ -5399,6 +5405,7 @@ async function loadCatalog(){
     for(const d of DATA) if(!merged.some(m=>m.id===d.id)) merged.push(d);
     CAT=merged; catSrc='live';
   }catch(_){ CAT=DATA.slice(); catSrc='cached'; }
+  CAT=CAT.filter(d=>!MISSION_HIDDEN.has(d.id));
   catCountEl.textContent=`${CAT.length} · ${catSrc}`;
   renderTabs(); initTime(); renderTree();
 }
@@ -5432,7 +5439,7 @@ function resolve(text){
     [['sst','sea surface','temperature','mur'],'analysed_sst'],
     [['anomaly'],'sst_anomaly'],
     [['chlor','chlorophyll','ocean color','ocean colour','hab','algae'],'chlor_a'],
-    [['ssh','sea surface height','swot','altimet'],'ssha_karin'],
+    [['ssh','sea surface height','swot','altimet'],'ssha_karin_2'],
     [['salin','salt'],'salt'],
     [['oxygen','hypox','dissolved'],'oxygen'],
     [['flood','inundation'],'FloodedFrac_tavg'],

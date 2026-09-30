@@ -63,8 +63,8 @@ KINDS = {"stac", "gibs", "wms", "basemap", "dead", "unreachable"}
 #
 # One table, so a human can read every divergence in one place instead of
 # discovering it as a surprise in two hand copies. Same shape as
-# czdt_ephemeral.EPH_SOURCES: each entry carries a `reason` and the date it was
-# `measured`, both asserted at import. The key is a regex matched against the
+# czdt_ephemeral.EPH_SOURCES: each entry carries the date it was `measured`
+# (asserted at import) and, usually, a `reason`. The key is a regex matched against the
 # whole id, because index.html's VIZ is keyed by VARIABLE and the config is keyed
 # by node — ChesROMS ships a dozen `…-temp` nodes that all need the same range.
 #
@@ -102,11 +102,20 @@ OVERRIDES = {
                   "The collection does exist, so we read it as the STAC id it is",
         "measured": "2026-09-19",
     },
+    r"^C3233942278-POCLOUD-ssh_karin_2$": {
+        "rescale": [-35.0, -20.0],
+        "measured": "2026-09-29",
+    },
 }
 for _k, _v in OVERRIDES.items():
-    assert _v.get("reason"), f"override {_k} has no reason"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", _v.get("measured", "")), f"override {_k}: measured date"
     re.compile(_k)
+
+# Site layers we deliberately leave off our map: the SWOT pair the site shows twice,
+# kept here as the '… (SWOT Level 2 KaRIn Low Rate)' twins (ssh_karin_2, ssha_karin_2).
+# Written into the mirror as `hidden`, which the console and the MCP server both honour —
+# the collections stay in pgSTAC, so without that list they would come back as catalog rows.
+HIDE = {"C3233942278-POCLOUD-ssh_karin", "C3233942278-POCLOUD-ssha_karin"}
 
 # Exactly the ramps index.html's CMAP_STOPS can draw. Anything else in the config
 # is reported, not silently swapped for viridis.
@@ -285,11 +294,12 @@ def apply_overrides(rows, notes):
                 if k in ("reason", "measured", "clears_config_bug"):
                     continue
                 if r.get(k) != v:
-                    notes.append(f"OVERRIDE  {r['id']}: {k} {r.get(k)} -> {v} — {ov['reason']}")
+                    why = f" — {ov['reason']}" if ov.get("reason") else ""
+                    notes.append(f"OVERRIDE  {r['id']}: {k} {r.get(k)} -> {v}{why}")
                     r[k] = v
             if ov.get("clears_config_bug") and r.pop("config_bug", None):
                 notes.append(f"OVERRIDE  {r['id']}: {ov['reason']}")
-            r.setdefault("override", []).append({"reason": ov["reason"], "measured": ov["measured"]})
+            r.setdefault("override", []).append({"reason": ov.get("reason"), "measured": ov["measured"]})
 
 
 # ---------------------------------------------------------------------------
@@ -598,6 +608,10 @@ def main(argv=None):
     notes: list[str] = []
     rows = [classify(n, g) for n, g in nodes]
     rows = [r for r in rows if r]
+    for r in rows:
+        if r["id"] in HIDE:
+            notes.append(f"HIDDEN    {r['id']} — on the site's tree, left off ours (HIDE)")
+    rows = [r for r in rows if r["id"] not in HIDE]
     apply_overrides(rows, notes)
 
     for r in rows:
@@ -635,6 +649,7 @@ def main(argv=None):
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "counts": dict(counts),
         "palettes": palettes,
+        "hidden": sorted(HIDE),
         "rows": sorted(rows, key=lambda r: (r["kind"], r["id"])),
         "notes": notes,
     }

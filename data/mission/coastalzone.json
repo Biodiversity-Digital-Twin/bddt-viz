@@ -1,9 +1,9 @@
 {
  "mission": "CoastalZone",
  "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
- "generated": "2026-09-30T02:49:34Z",
+ "generated": "2026-09-30T02:54:18Z",
  "counts": {
-  "stac": 42,
+  "stac": 40,
   "dead": 4,
   "basemap": 4,
   "wms": 5,
@@ -94,6 +94,10 @@
    "bins": 255
   }
  },
+ "hidden": [
+  "C3233942278-POCLOUD-ssh_karin",
+  "C3233942278-POCLOUD-ssha_karin"
+ ],
  "rows": [
   {
    "label": "Buildings",
@@ -1594,27 +1598,6 @@
    "time_enabled": true
   },
   {
-   "label": "SSH (SWOT) (TBD: better name)",
-   "group": [
-    "Nowcast",
-    "Sea Surface Height"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "C3233942278-POCLOUD-ssh_karin",
-   "cmap": "jet",
-   "cmap_upstream": "jet",
-   "rescale": [
-    -50,
-    130
-   ],
-   "unit": "m",
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
    "label": "Sea Surface Height (SWOT Level 2 KaRIn Low Rate)",
    "group": [
     "Nowcast",
@@ -1627,34 +1610,19 @@
    "cmap": "jet",
    "cmap_upstream": "jet",
    "rescale": [
-    -50,
-    150
+    -35.0,
+    -20.0
    ],
    "unit": "m",
    "minzoom": 3,
    "maxzoom": 30,
-   "time_enabled": true
-  },
-  {
-   "label": "SSHA (SWOT) (TBD: better name)",
-   "group": [
-    "Nowcast",
-    "Sea Surface Height"
-   ],
-   "visible_upstream": false,
-   "opacity": 1,
-   "kind": "stac",
-   "id": "C3233942278-POCLOUD-ssha_karin",
-   "cmap": "bwr",
-   "cmap_upstream": "bwr",
-   "rescale": [
-    -10,
-    10
-   ],
-   "unit": "m",
-   "minzoom": 3,
-   "maxzoom": 30,
-   "time_enabled": true
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": null,
+     "measured": "2026-09-29"
+    }
+   ]
   },
   {
    "label": "Sea Surface Height Anomaly (SWOT Level 2 KaRIn Low Rate)",
@@ -2589,9 +2557,12 @@
   }
  ],
  "notes": [
+  "HIDDEN    C3233942278-POCLOUD-ssh_karin \u2014 on the site's tree, left off ours (HIDE)",
+  "HIDDEN    C3233942278-POCLOUD-ssha_karin \u2014 on the site's tree, left off ours (HIDE)",
   "OVERRIDE  sujen_shah_jpl_nasa_gov-impacted_population: rescale [0, 4499.10791015625] -> [0.0, 4500.0] \u2014 MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
   "OVERRIDE  joshua_d_rodriguez_jpl_nasa_gov-FloodedFrac_tavg: site config bug: the 'Josh Flood' node's url is missing the 'stac-collection:' prefix, so MMGIS treats a real pgSTAC id as a raw URL. The collection does exist, so we read it as the STAC id it is",
   "OVERRIDE  sarah_emergency-coastal_gov-impacted_population: rescale [0, 1] -> [0.0, 4500.0] \u2014 MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
+  "OVERRIDE  C3233942278-POCLOUD-ssh_karin_2: rescale [-50, 150] -> [-35.0, -20.0]",
   "OVERRIDE  2016_hurricane_matthew-PRECCON: rescale [0.0001, 0.001] -> [0.0, 0.0005] \u2014 config floor 1e-4 kg m-2 s-1 (0.36 mm/h) hides the field: MERRA-2's convective share of Matthew's rain is small, and at landfall (2016-10-08 12:30) only 3.6% of the East Coast box exceeds it, max 9e-4. 0-5e-4 on the zero-anchored ramp shows the rain bands",
   "OVERRIDE  chesroms_ECB_HR_avg-bottom-forecast-temp: rescale [0, 102] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
   "OVERRIDE  chesroms_ECB_HR_avg-surface-forecast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
