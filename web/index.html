@@ -2219,11 +2219,17 @@ function bboxOf(d){
 // SWOT only, since 2026-09-25: the PACE L2 collections (C4124887054, C4124887231) were
 // re-run through pipeline v0.2.10, which writes NaN nodata. With nodata=0 forced on those
 // files TiTiler masked EVERY pixel (Kd 2026-09-20: 22,155 valid unflagged, 0 with it), so
-// the override that rescued the old 0-filled passes blanked the repaired ones. SWOT still
-// mixes v0.1.5 passes with v0.2.10 and reads the same either way, so it keeps it.
+// the override that rescued the old 0-filled passes blanked the repaired ones. SWOT keeps
+// it — its v0.2.2 and catalog-fix passes are 0-filled — and pairs it with a colormap whose
+// index 0 is transparent, which is where the other passes' unmasked NaNs land (tileUrlFor).
 const NODATA=[[/^chesroms_/,'9.999999933815813e+36'],
   [/^C3233942278-POCLOUD-/,'0']];
 function nodataFor(id){ for(const [re,v] of NODATA) if(re.test(id)) return v; return null; }
+// Single-pass swath collections (SWOT KaRIn L2, the PACE L2 scenes) store 0 outside the
+// swath with no nodata flag, and the pgSTAC mosaic hands back the newest pass's 0 for any
+// point it does not cover — the readout said "0 m" / "0 mg m⁻³" everywhere. Exact 0.0 in
+// these fields is not a physical reading, so it is read as no data.
+const ZERO_FILL=/^C3233942278-POCLOUD-/;   // PACE dropped 2026-09-25 — see NODATA
 // Continuous physical fields: the real field is smooth and the grid is only a sampling of it,
 // so interpolating between cells approximates the truth rather than inventing it.
 // Deliberately NOT listed — flooded fraction, soil moisture, precipitation, population:
@@ -2241,8 +2247,14 @@ const smoothed=v=>CONTINUOUS.has(v)&&!ZERO_ANCHORED.has(v);
 function tileUrlFor(d,cmap,resc,log=LOG_VAR.has(d.v)){
   // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
   // everything else → the plain named colormap.
+  // SWOT passes disagree on their fill: NaN in v0.1.5/v0.2.10, a bare 0 in v0.2.2 and the
+  // catalog-fix runs. NODATA's &nodata=0 masks the zeros but replaces the file's NaN mask,
+  // and an unmasked NaN lands on index 0 — the 2026-09-26 pass painted 64% of a z4 tile
+  // navy outside its swath. Index 0 transparent drops the NaNs; nodata still drops the 0s.
   const cmapParam=ZERO_ANCHORED.has(d.v)
     ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap,...alphaRampFor(d.v))))}`
+    : ZERO_FILL.test(d.id)
+    ? `colormap=${encodeURIComponent(JSON.stringify(buildAlphaCmap(cmap,0,1/255)))}`
     : `colormap_name=${cmap}`;
   const nd=nodataFor(d.id);
   // Two different knobs, easily confused: `resampling` is the read/decimation method, which
@@ -3433,11 +3445,6 @@ async function samplePoint(r,lon,lat,signal){
   }
 }
 
-// Single-pass swath collections (SWOT KaRIn L2, the PACE L2 scenes) store 0 outside the
-// swath with no nodata flag, and the pgSTAC mosaic hands back the newest pass's 0 for any
-// point it does not cover — the readout said "0 m" / "0 mg m⁻³" everywhere. Exact 0.0 in
-// these fields is not a physical reading, so it is read as no data.
-const ZERO_FILL=/^C3233942278-POCLOUD-/;   // PACE dropped 2026-09-25 — see NODATA
 // The production MUR slices corrupted to 8-bit-wrapped integers (czdt_mcp_server
 // _implausible has the scan): whole numbers, land 0 — which read as −273.1 °C.
 const MUR_BAD=/^C2036880657-POCLOUD-(analysed_sst|sst_anomaly)$/;
