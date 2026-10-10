@@ -1,7 +1,7 @@
 {
  "mission": "CoastalZone",
  "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
- "generated": "2026-10-08T16:27:11Z",
+ "generated": "2026-10-10T00:44:14Z",
  "counts": {
   "stac": 40,
   "dead": 4,
@@ -277,13 +277,13 @@
     ],
     [
      "2025-12-29",
-     "2026-10-08",
+     "2026-10-09",
      "P1D"
     ]
    ],
    "t0": "2002-07-04",
-   "t1": "2026-10-08",
-   "default_day": "2026-10-08",
+   "t1": "2026-10-09",
+   "default_day": "2026-10-09",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -444,7 +444,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 160,
+   "age_days": 161,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -596,7 +596,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 160,
+   "age_days": 161,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -733,7 +733,7 @@
     "collection": "C2036880657-POCLOUD-analysed_sst",
     "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
    },
-   "age_days": 160,
+   "age_days": 161,
    "palette": "MODIS_Sea_Surface_Temperature",
    "categorical": false
   },
@@ -843,13 +843,13 @@
     ],
     [
      "2025-09-21",
-     "2026-10-08",
+     "2026-10-09",
      "P1D"
     ]
    ],
    "t0": "2000-02-24",
-   "t1": "2026-10-08",
-   "default_day": "2026-10-08",
+   "t1": "2026-10-09",
+   "default_day": "2026-10-09",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -939,13 +939,13 @@
     ],
     [
      "2026-03-21",
-     "2026-10-08",
+     "2026-10-09",
      "P1D"
     ]
    ],
    "t0": "2024-02-25",
-   "t1": "2026-10-08",
-   "default_day": "2026-10-08",
+   "t1": "2026-10-09",
+   "default_day": "2026-10-09",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
    "maxzoom": 7,
    "equivalent": {
@@ -1001,13 +1001,13 @@
     ],
     [
      "2025-08-08",
-     "2026-10-06",
+     "2026-10-07",
      "P1D"
     ]
    ],
    "t0": "2016-01-07",
-   "t1": "2026-10-06",
-   "default_day": "2026-10-06",
+   "t1": "2026-10-07",
+   "default_day": "2026-10-07",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml",
    "maxzoom": 12,
    "equivalent": null,
@@ -1091,17 +1091,17 @@
     ],
     [
      "2025-10-24",
-     "2026-10-07",
+     "2026-10-09",
      "P1D"
     ]
    ],
    "t0": "2023-12-15",
-   "t1": "2026-10-07",
-   "default_day": "2026-10-07",
+   "t1": "2026-10-09",
+   "default_day": "2026-10-09",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent_S1.xml",
    "maxzoom": 12,
    "equivalent": null,
-   "age_days": 1,
+   "age_days": 0,
    "palette": "OPERA_Dynamic_Surface_Water_Extent_S1",
    "categorical": true
   },
@@ -1231,20 +1231,20 @@
     ],
     [
      "2026-03-29",
-     "2026-10-04",
+     "2026-10-06",
      "P1D"
     ]
    ],
    "t0": "2015-05-08",
-   "t1": "2026-10-04",
-   "default_day": "2026-10-04",
+   "t1": "2026-10-06",
+   "default_day": "2026-10-06",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
    "maxzoom": 6,
    "equivalent": {
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
     "variable": "sss_smap"
    },
-   "age_days": 4,
+   "age_days": 3,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
   },
@@ -1292,7 +1292,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
     "variable": "sss_smap"
    },
-   "age_days": 37,
+   "age_days": 38,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
   },
@@ -1340,7 +1340,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
     "variable": "sss_smap"
    },
-   "age_days": 1550,
+   "age_days": 1551,
    "stale": true,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
@@ -1379,7 +1379,7 @@
     "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
     "variable": "sss_smap"
    },
-   "age_days": 1590,
+   "age_days": 1591,
    "stale": true,
    "palette": "SMAP_Sea_Surface_Salinity",
    "categorical": false
@@ -2513,8 +2513,8 @@
   "DEAD  chesroms_ECB_HR_avg-oxygen \u2014 in the mission config, absent from pgSTAC",
   "DEAD  chesroms_ECB_HR_avg-salt \u2014 in the mission config, absent from pgSTAC",
   "DEAD  chesroms_ECB_HR_avg-temp \u2014 in the mission config, absent from pgSTAC",
-  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean \u2014 newest day 2022-07-11 (1550 days old); still on the site's tree",
-  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly \u2014 newest day 2022-06-01 (1590 days old); still on the site's tree",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean \u2014 newest day 2022-07-11 (1551 days old); still on the site's tree",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly \u2014 newest day 2022-06-01 (1591 days old); still on the site's tree",
   "UPSTREAM  all 12 GIBS nodes carry the site's blanket maxNativeZoom=13; the matrix set is the real cap and one level past it returns HTTP 400. Using capabilities: gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1 (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OCI_PACE_Chlorophyll_a (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Terra_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6)",
   "NOTE      palette MODIS_Chlorophyll is a continuous ramp (255 bins over [0.01, 20.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
   "NOTE      palette MODIS_Sea_Surface_Temperature is a continuous ramp (215 bins over [0.0, 32.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
