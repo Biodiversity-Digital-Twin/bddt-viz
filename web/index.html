@@ -1259,6 +1259,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <b>Hurricane Florence 2018</b> — backfilled here, not from the CZDT catalog: MODIS-Aqua ocean color and
         GHRSST MUR SST via <a href="https://coastwatch.pfeg.noaa.gov/erddap" target="_blank" rel="noopener">NOAA CoastWatch ERDDAP</a>,
         reflectance from ESA Ocean Colour CCI v6.0. Suspended matter is derived (Nechad et al. 2010), not a NASA product.
+        <b>Florence water-quality scenarios</b> — derived here from those layers; wetland cover from NLCD 2016 (MRLC),
+        facilities from NC DEQ permit records, floodplain from the FEMA NFHL, river flow and samples from USGS and the
+        Water Quality Portal. The <i>no wetlands</i> and <i>hardened infrastructure</i> layers are first-order scenarios, not model runs.
         <b>Tool icons</b> — <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a>
         (Pictogrammers, Apache 2.0), the set <a href="https://github.com/NASA-AMMOS/MMGIS" target="_blank" rel="noopener">MMGIS</a> uses.
       </div>
@@ -1406,6 +1409,26 @@ async function loadKatrina(){
                  t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
   }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
   DATA.push(...rows);
+}
+
+// Hurricane Florence (2018) — the water-quality scenarios. Not another backfill: these are
+// derived from the Florence layers above by florence-wq.py, one static frame each, and they
+// answer three stakeholder questions (plume extent / wetlands / infrastructure). The
+// what-now rows are thresholds on measurements; the what-if rows are first-order scenarios,
+// and say so in their own names. No PLANNED stand-ins: a scenario that has not been run
+// has nothing honest to show.
+const FLORENCE_WQ_ROOT='data/florence-wq';
+let WQ_QUESTIONS={};            // key -> {ask, tool, layers}, from the manifest
+async function loadFlorenceWq(){
+  try{
+    const r=await withTimeout(fetch(`${FLORENCE_WQ_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    WQ_QUESTIONS=m.questions||{};
+    DATA.push(...m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src, t0:m.t0, t1:m.t1, bbox:L.grid.bbox,
+      baked:{...L, homeFrame:0, root:FLORENCE_WQ_ROOT}})));
+  }catch(_){ /* not built here — the scenario simply is not offered */ }
 }
 
 // Hurricane Helene (2024) over the Chesapeake / Virginia Beach — a second event
@@ -2678,7 +2701,9 @@ function frameIn(t,cadDays){
   return Date.parse(t[f]+'T00:00:00Z')+cadDays*DAY>lo ? f : -1;
 }
 function frameFor(r){
-  if(!tWin) return r.baked.homeFrame;
+  // A 'static' layer is one summary of a whole window (a peak, a count of days), not a
+  // moment in it: it has no frame to lose when the playhead moves off its date stamp.
+  if(!tWin||r.baked.cadence==='static') return r.baked.homeFrame;
   return frameIn(r.baked.times, r.baked.cadence==='8-day'?8:1);
 }
 function buildBakedSource(r){
@@ -3713,6 +3738,7 @@ const GROUPS=[
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2005_hurricane_katrina/,                   'Scenarios','Hurricane Katrina 2005'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
+  [/^2018_hurricane_florence-wq_/,              'Scenarios','Florence 2018 · water quality'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
   [/impacted_population/,                       'Assess','Impacted population'],
@@ -3920,6 +3946,9 @@ const SEARCH_SYN=[
   ['wind','winds','gfs'],
   ['county','counties','boundary','boundaries'],
   ['hurricane','storm','cyclone','florence','helene','matthew','katrina'],
+  ['plume','turbidity','turbid','sediment','suspended','tsm','outflow'],
+  ['wetland','wetlands','marsh','marshes','swamp','buffer'],
+  ['swine','hog','hogs','lagoon','cafo','livestock','floodplain','infrastructure'],
   ['forecast','prediction','predicted','next'],
   ['nowcast','now','observed'],
   ['reflectance','rrs'],
@@ -5606,7 +5635,7 @@ catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // mints a plain TiTiler row for any ?layer= it does not recognise, which for a mirrored
 // id would draw a blank map with no error — the same trap the baked layers hit (see the
 // comment above openFromLink).
-const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadMatthew(),loadKatrina(),loadLive(),loadPace(),
+const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loadMatthew(),loadKatrina(),loadLive(),loadPace(),
                                 loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
@@ -5749,12 +5778,78 @@ function drawPipe(state){
 }
 drawPipe([]);
 
+// ---------- Water-quality questions ----------
+// The three Florence questions are not ingest requests, so they do not go down the DAG
+// below: the answer already exists, computed by florence-wq.py, in summary.json. This reads
+// it back and switches on the layers that show it. Same numbers the MCP wq_* tools return
+// at default parameters — one file, two readers.
+const WQ_KEYS=[
+  ['wetlands',/wetland|marsh|swamp|buffer|carbon/],
+  ['infrastructure',/infrastructure|lagoon|hog|swine|cafo|wastewater|sewage|coal.?ash|livestock|poultry|cattle|farm/],
+  ['plume',/plume|turbid|outflow|riverine|public.?health|threshold|tsm\b|how far|how long/]];
+function wqIntent(text){
+  const t=text.toLowerCase();
+  if(!Object.keys(WQ_QUESTIONS).length) return null;
+  for(const [k,re] of WQ_KEYS) if(re.test(t)) return k;
+  return null;
+}
+const km2=v=>v==null?'—':`${Math.round(v).toLocaleString()} km²`;
+const WQ_SAY={
+  plume(s){ const p=s.plume, h=p.headline, x=p.thresholds_exceeded, ph=p.public_health;
+    return [
+     ['t-ok',`  ✓ turbidity plume peaked at <b>${km2(h.turbidity_plume_peak_km2)}</b> on <b>${h.peak_day}</b> — ${h.times_the_worst_pre_storm_day}× the worst pre-storm day; footprint ${km2(h.footprint_km2)}, reaching ~${h.reach_offshore_km} km offshore`],
+     ['t-ok',`  ✓ duration: sediment (TSM) pulse <b>${h.sediment_plume_days} days</b>; colour plume (Kd490) <b>${h.colour_plume_days}+ days</b>${h.colour_plume_still_there_when_michael_arrived?', still there when Hurricane Michael arrived':''}`],
+     ['t-ok',`  ✓ over NC limits: chlorophyll-a > ${x.chlorophyll_a.limit} µg/L over <b>${km2(x.chlorophyll_a.area_km2)}</b>; turbidity > 25 NTU (TSM ≥ ${x.turbidity.limit} g/m³) over <b>${km2(x.turbidity.area_km2)}</b> (range ${x.turbidity.area_km2_range.join('–')})`],
+     ['t-ok',`  ✓ public health: plume in the waters of <b>${ph.counties_with_plume_in_their_waters} counties</b> (${ph.residents_of_those_counties_2020.toLocaleString()} residents); a limit crossed in ${ph.counties_with_a_limit_exceeded}`],
+     ...ph.reported_closures.map(c=>['t-msg',`  ✉ ${c.what} <span class="muted">(${c.source})</span>`])];},
+  wetlands(s){ const w=s.wetlands, q=w.water_quality, c=w.carbon, d=w.storm_damage_avoided;
+    return [
+     ['t-do',`  wetlands in the box: ${km2(w.wetland_area.woody_wetland_km2)} swamp forest + ${km2(w.wetland_area.marsh_km2)} marsh (${Math.round(w.wetland_area.share_of_land*100)}% of land, NLCD 2016)`],
+     ['t-ok',`  ✓ without them the storm load is <b>${q.load_without_wetlands_vs_observed.sediment}×</b> observed → sediment plume ${km2(q.sediment_plume.observed_km2)} → <b>${km2(q.sediment_plume.no_wetland_km2)}</b> (+${q.sediment_plume.added_km2_range.map(v=>Math.round(v).toLocaleString()).join(' to +')})`],
+     ['t-ok',`  ✓ chlorophyll over 40 µg/L: ${km2(q.over_chlorophyll_limit.observed_km2)} → <b>${km2(q.over_chlorophyll_limit.no_wetland_km2)}</b>`],
+     ['t-ok',`  ✓ carbon: marsh soils hold <b>${c.central.soil_carbon_Mt_C} Mt C</b> (${c.low.soil_carbon_Mt_C}–${c.high.soil_carbon_Mt_C}); burying ${c.central.burial_kt_C_per_year} kt C/yr ≈ $${c.central.burial_value_usd_M_per_year} M/yr`],
+     ['t-ok',`  ✓ storm damage: with 10% less wetland, NC's $${d.florence_damage_in_nc_usd_B} B Florence loss rises by ~<b>$${d.if_wetland_cover_had_been_lower[1].added_damage_usd_B} B</b>`],
+     ['t-msg',`  ⚠ ${d.total_removal}`]];},
+  infrastructure(s){ const i=s.infrastructure, q=i.water_quality, f=i.floodplain_exposure, n=i.inventory, t=n.county_populations_2017.totals;
+    return [
+     ['t-do',`  permitted (NC DEQ): <b>${n.swine.permitted_head.toLocaleString()}</b> swine at ${n.swine.operations.toLocaleString()} operations · ${n.cattle.permitted_head.toLocaleString()} cattle · ${n.poultry_wet_litter.permitted_birds.toLocaleString()} wet-litter poultry`],
+     ['t-do',`  county populations 2017 (EPA NEI): ${t.swine.toLocaleString()} swine · ${(t.beef+t.dairy).toLocaleString()} cattle · ${(t.broilers+t.layers).toLocaleString()} poultry`],
+     ['t-ok',`  ✓ in the FEMA floodplain: <b>${f.swine_operations}</b> swine operations (${f.swine_head.toLocaleString()} head) and <b>${f.sewage_plants}</b> sewage plants (${Math.round(f.share_of_sewage_capacity*100)}% of capacity)`],
+     ['t-ok',`  ✓ lagoons + sewage were <b>${(q.point_source_share_of_storm_nitrogen*100).toFixed(1)}%</b> of the rivers' storm nitrogen (range ${(q.point_source_share_range[0]*100).toFixed(2)}–${(q.point_source_share_range[1]*100).toFixed(1)}%)`],
+     ['t-ok',`  ✓ hardened: chlorophyll plume ${km2(q.chlorophyll_plume.observed_km2)} → <b>${km2(q.chlorophyll_plume.hardened_km2)}</b>; largest drop at any pixel ${q.largest_chlorophyll_drop_at_any_pixel_mg_m3} mg/m³`],
+     ['t-msg',`  ⚠ ${q.reading}`]];}
+};
+async function runWq(key){
+  const Q=WQ_QUESTIONS[key];
+  line('t-plan','● PLAN  this is a question about a scenario, not an ingest request');
+  line('t-do',`  question: <b>${esc(Q.ask)}</b>`);
+  line('t-do',`  → GET <code>${FLORENCE_WQ_ROOT}/summary.json</code> <span class="muted">(same answer as the MCP tool <b>${Q.tool}</b>)</span>`);
+  let s;
+  try{ const r=await fetch(`${FLORENCE_WQ_ROOT}/summary.json`,{cache:'no-cache'}); if(!r.ok) throw 0; s=await r.json(); }
+  catch(_){ line('t-msg','  ⚠ summary.json unreachable — run <code>python florence-wq.py</code>'); return; }
+  line('t-dec',`  ⟐ ${esc(s[key].kind)}`);
+  for(const [cls,txt] of WQ_SAY[key](s)){ line(cls,txt); await sleep(120); }
+  const ids=Q.layers.map(v=>`2018_hurricane_florence-${v}`);
+  const rows=ids.map(id=>CAT.find(d=>d.id===id)).filter(Boolean);
+  // One question at a time: the previous question's scenario layers come off first, or the
+  // map ends up as three answers stacked and the legend names none of them.
+  for(const id of [...active.keys()]) if(/^2018_hurricane_florence-wq_/.test(id)&&!ids.includes(id)) dropLayer(id);
+  for(const d of rows) addLayer(d);
+  const b=s.aoi; map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:30,duration:600});
+  line('t-ok',`● DONE  ${rows.length} layers on the map under Scenarios › Florence 2018 · water quality. Full numbers, ranges and caveats: summary.json › ${key}.`);
+}
+
 let running=false;
 async function runAgent(){
   if(running)return; running=true;
   document.getElementById('runBtn').disabled=true;
   trace.innerHTML='';
   const text=document.getElementById('req').value;
+  const wq=wqIntent(text);
+  if(wq){
+    try{ await runWq(wq); } finally{ running=false; document.getElementById('runBtn').disabled=false; }
+    return;
+  }
   const d=resolve(text);
   line('t-plan','● PLAN  parse request → identify variable, category, AOI');
   await sleep(420);
@@ -5896,7 +5991,10 @@ const EX=[
  "Publish the ChesROMS bottom-oxygen forecast as a what-next layer.",
  "Run an on-demand what-if flood impact scenario and add impacted-population.",
  "Add SWOT sea-surface-height observations over the bay.",
- "Ingest ocean-color chlorophyll for harmful algal bloom monitoring."
+ "Ingest ocean-color chlorophyll for harmful algal bloom monitoring.",
+ "Florence: what was the maximum extent and duration of the turbidity plume, and the public-health exposure?",
+ "Florence: how much damage did coastal marshes and wetlands avoid by buffering pollutants and storing carbon?",
+ "Florence: what would infrastructure improvements at hog lagoons, wastewater plants and coal-ash pits prevent?"
 ];
 document.getElementById('examples').innerHTML=EX.map(e=>`<button class="chip">${e}</button>`).join('');
 document.getElementById('examples').onclick=e=>{if(e.target.classList.contains('chip'))document.getElementById('req').value=e.target.textContent;};
