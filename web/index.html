@@ -1370,6 +1370,44 @@ async function loadMatthew(){
   DATA.push(...rows);
 }
 
+// Hurricane Katrina (2005) over the northern Gulf of Mexico — the Florence panel, on the
+// storm it is most often compared to:
+//   python czdt-ingest-agent.py --event katrina    (the plan)
+//   python florence-backfill.py --event katrina    (the run)
+// The window ends 2005-09-20, the day Hurricane Rita entered the same box. No stand-in
+// sensors here: MODIS-Aqua and the MUR reanalysis both cover 2005.
+const KATRINA_BBOX=[-94.0,23.0,-80.0,31.0];     // Texas/Louisiana shelf to the Florida peninsula
+const KATRINA_PLANNED=[
+  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2005 backfill"],
+  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2005 backfill"],
+  ["ssha","what-now","Gridded L4 SSHA (Jason-1 + Envisat)"],
+  ["chlor_a","what-now","MODIS Aqua ocean color (OB.DAAC)"],
+  ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC)"],
+  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
+  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
+  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+].map(([v,cat,src])=>({id:`2005_hurricane_katrina-${v}`,v,cat,src,
+  t0:"2005-08-10",t1:"2005-09-20",bbox:KATRINA_BBOX,pend:1}));
+
+const KATRINA_ROOT='data/katrina';
+async function loadKatrina(){
+  let rows=KATRINA_PLANNED;
+  try{
+    const r=await withTimeout(fetch(`${KATRINA_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    rows=m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+      baked:{...L, homeFrame:L.home||0, root:KATRINA_ROOT}}));
+    for(const u of (m.unbuilt||[]))
+      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
+                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
+  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
+  DATA.push(...rows);
+}
+
 // Hurricane Helene (2024) over the Chesapeake / Virginia Beach — a second event
 // scenario, same baked-filmstrip shape as Florence plus one new kind of row: the
 // animated NOAA GFS wind field (data/helene/wind/, rendered by WindOverlay).
@@ -3673,6 +3711,7 @@ const GROUPS=[
   [/^gibs_.*(Chlorophyll|_SST_)/i,              'Other','GIBS imagery (no values)'],
   // then: the keep-up ids carry variable names that later patterns also match
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
+  [/^2005_hurricane_katrina/,                   'Scenarios','Hurricane Katrina 2005'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
@@ -3880,7 +3919,7 @@ const SEARCH_SYN=[
   ['oxygen','hypoxia','dissolved oxygen'],
   ['wind','winds','gfs'],
   ['county','counties','boundary','boundaries'],
-  ['hurricane','storm','cyclone','florence','helene','matthew'],
+  ['hurricane','storm','cyclone','florence','helene','matthew','katrina'],
   ['forecast','prediction','predicted','next'],
   ['nowcast','now','observed'],
   ['reflectance','rrs'],
@@ -5567,7 +5606,7 @@ catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // mints a plain TiTiler row for any ?layer= it does not recognise, which for a mirrored
 // id would draw a blank map with no error — the same trap the baked layers hit (see the
 // comment above openFromLink).
-const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadMatthew(),loadLive(),loadPace(),
+const catalogReady=Promise.all([loadFlorence(),loadHelene(),loadMatthew(),loadKatrina(),loadLive(),loadPace(),
                                 loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
