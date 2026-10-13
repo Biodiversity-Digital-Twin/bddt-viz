@@ -3738,7 +3738,6 @@ const GROUPS=[
   [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
   [/^2005_hurricane_katrina/,                   'Scenarios','Hurricane Katrina 2005'],
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
-  [/^2018_hurricane_florence-wq_/,              'Scenarios','Florence 2018 · water quality'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
   [/impacted_population/,                       'Assess','Impacted population'],
@@ -5836,7 +5835,7 @@ async function runWq(key){
   for(const id of [...active.keys()]) if(/^2018_hurricane_florence-wq_/.test(id)&&!ids.includes(id)) dropLayer(id);
   for(const d of rows) addLayer(d);
   const b=s.aoi; map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:30,duration:600});
-  line('t-ok',`● DONE  ${rows.length} layers on the map under Scenarios › Florence 2018 · water quality. Full numbers, ranges and caveats: summary.json › ${key}.`);
+  line('t-ok',`● DONE  ${rows.length} layers on the map under Scenarios › Hurricane Florence 2018. Full numbers, ranges and caveats: summary.json › ${key}.`);
 }
 
 let running=false;
