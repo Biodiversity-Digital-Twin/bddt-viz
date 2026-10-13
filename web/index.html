@@ -3299,7 +3299,7 @@ function legendHtml(r){
         const t=Math.max(0,Math.min(1,(+code-(+e.vmin))/span));
         return classSwatch(name,stops[Math.round(t*(stops.length-1))]);
       }).join('')}</div>
-      <div class="lg-f"><span>classes, not quantities</span><span>${esc(b.src||'GIBS palette')}</span></div>
+      <div class="lg-f"><span>${esc(b.src||'GIBS palette')}</span></div>
     </div>`;
   }
   if(r.wms){
