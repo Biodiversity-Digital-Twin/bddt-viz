@@ -1479,6 +1479,54 @@ async function loadHelene(){
   DATA.push(...rows);
 }
 
+// East Coast Nor'easter (2025-26) — the first scenario that is not a hurricane:
+//   python czdt-ingest-agent.py --event noreaster    (the plan)
+//   python florence-backfill.py --event noreaster    (the run)
+// Built on the coastal low of 2025-10-10..13 over the mid-Atlantic shelf. The ocean rows
+// are the Florence panel; the three rows after them are what the scenario is really for
+// and are NOT data — CNES Shoreliner waterlines are a collaboration still to be agreed
+// (PROPOSED), and the NOAA tide gauges and buoys are point series this page has no ingest
+// path for yet (PLANNED). They stay greyed, with the reason, until that changes.
+const NOREASTER_BBOX=[-77.6,34.0,-70.0,41.5];   // Cape Lookout to Cape Cod
+const NOREASTER_PARTNER=[
+  ["shoreline","CNES Shoreliner — Sentinel-2 sub-pixel waterline","PROPOSED",
+   "Potential CNES collaboration, not agreed and not ingested."],
+  ["water_level","NOAA CO-OPS tide gauges — observed minus predicted water level","PLANNED",
+   "NOAA asset; station series, not a grid — no ingest path for point time series yet."],
+  ["wave_height","NOAA NDBC buoys — significant wave height","PLANNED",
+   "NOAA asset; station series, not a grid — no ingest path for point time series yet."],
+];
+const NOREASTER_PLANNED=[
+  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2025 NRT"],
+  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2025 NRT"],
+  ["chlor_a","what-now","MODIS Aqua ocean color (NRT)"],
+  ["Kd_490","what-now","MODIS Aqua ocean color (NRT)"],
+  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
+  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
+  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
+  ...NOREASTER_PARTNER.map(([v,src,tag,why])=>[v,"what-now",src,tag,why]),
+].map(([v,cat,src,tag,why])=>({id:`2025_noreaster-${v}`,v,cat,src,tag,why,
+  t0:"2025-10-01",t1:"2025-10-31",bbox:NOREASTER_BBOX,pend:1}));
+
+const NOREASTER_ROOT='data/noreaster';
+async function loadNoreaster(){
+  let rows=NOREASTER_PLANNED;
+  try{
+    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
+    if(!r.ok) throw 0;
+    const m=await r.json();
+    rows=m.layers.map(L=>({
+      id:L.id, v:L.var, cat:L.cat, src:L.src,
+      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+      baked:{...L, homeFrame:L.home||0, root:NOREASTER_ROOT}}));
+    for(const u of (m.unbuilt||[]))
+      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason, tag:u.tag,
+                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
+  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
+  DATA.push(...rows);
+}
+
 // The keep-up store: the same baked-filmstrip shape as Florence, but a rolling
 // window that czdt-keepup-crawler.py extends instead of a closed event. Absent
 // until the crawler has run at least once, which is why nothing here is a
@@ -3740,6 +3788,7 @@ const GROUPS=[
   [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
   [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
   [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
+  [/^2025_noreaster/,                           'Scenarios',"East Coast Nor'easter 2025-26"],
   [/impacted_population/,                       'Assess','Impacted population'],
   // Salinity and temperature split out of the old shared 'Ocean' subgroup. The site's own
   // config has a Nowcast/Salinity menu and puts FOUR GIBS SMAP layers in it — pre-coloured
@@ -3858,6 +3907,8 @@ const SCEN_TITLE={
   Rrs_665:['Red reflectance, Rrs665','ESA CCI'], tsm_nechad:['Suspended sediment, TSM','derived from Rrs665'],
   wind10m:['10 m wind','NOAA GFS'], precip_imerg:['Precipitation','GPM IMERG Final'],
   precip_merra2:['Precipitation','MERRA-2'], ssha:['Sea-surface height anomaly','planned'],
+  shoreline:['Shoreline position','CNES Shoreliner'], water_level:['Storm surge, water level','NOAA CO-OPS'],
+  wave_height:['Significant wave height','NOAA NDBC'],
   PRECCON:['Convective precipitation','MERRA-2'], PRECTOT:['Total precipitation','MERRA-2'],
   PRECTOTCORR:['Bias-corrected precipitation','MERRA-2'],
   TotalPrecip_tavg:['Total precipitation','LIS'], SoilMoist_tavg_0:['Soil moisture','LIS'],
@@ -3865,7 +3916,7 @@ const SCEN_TITLE={
 // Cadence for the pgSTAC event rows, which carry none on the row itself.
 const SCEN_CADENCE={PRECCON:'hourly',PRECTOT:'hourly',PRECTOTCORR:'hourly',
   TotalPrecip_tavg:'daily',SoilMoist_tavg_0:'daily',FloodedFrac_tavg:'daily',impacted_population:'daily'};
-const SCEN_RE=/^(20\d\d_hurricane_|czdt_keepup-)/;
+const SCEN_RE=/^(20\d\d_hurricane_|20\d\d_noreaster-|czdt_keepup-)/;
 function scenarioTitle(d){
   if(!SCEN_RE.test(d.id)) return null;
   const t=SCEN_TITLE[d.v]; if(!t) return null;
@@ -3945,6 +3996,7 @@ const SEARCH_SYN=[
   ['wind','winds','gfs'],
   ['county','counties','boundary','boundaries'],
   ['hurricane','storm','cyclone','florence','helene','matthew','katrina'],
+  ['noreaster',"nor'easter",'storm','erosion','shoreline','shoreliner','surge'],
   ['plume','turbidity','turbid','sediment','suspended','tsm','outflow'],
   ['wetland','wetlands','marsh','marshes','swamp','buffer'],
   ['swine','hog','hogs','lagoon','cafo','livestock','floodplain','infrastructure'],
@@ -5634,7 +5686,7 @@ catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // mints a plain TiTiler row for any ?layer= it does not recognise, which for a mirrored
 // id would draw a blank map with no error — the same trap the baked layers hit (see the
 // comment above openFromLink).
-const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loadMatthew(),loadKatrina(),loadLive(),loadPace(),
+const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loadMatthew(),loadKatrina(),loadNoreaster(),loadLive(),loadPace(),
                                 loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
