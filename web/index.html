@@ -192,6 +192,29 @@ button{font-family:inherit;cursor:pointer}
    other messages here self-destruct. --warn matches the "no data on this date" row tag. */
 #tSnap{top:118px;max-width:86%;text-align:center;border-color:var(--warn);color:var(--warn)}
 #tSnap b{color:var(--warn)}
+/* Agent callouts (annotate_map). A marker is a zero-size anchor; everything hangs off it, so
+   the geographic point stays exactly under the dot at every zoom. --c is the callout colour. */
+.ann{position:relative;width:0;height:0;pointer-events:none}
+.ann-dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--c);
+  box-shadow:0 0 0 2px #fff,0 0 14px var(--c)}
+.ann-ring{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid var(--c);
+  animation:annPulse 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.ann-ring.r2{animation-delay:1.2s}
+/* Corner brackets: the "this one" lock-on box, closing in once when the callout lands. */
+.ann-box{position:absolute;left:-19px;top:-19px;width:38px;height:38px;--b:linear-gradient(var(--c),var(--c));
+  background:var(--b) 0 0/11px 2px,var(--b) 0 0/2px 11px,var(--b) 100% 0/11px 2px,var(--b) 100% 0/2px 11px,
+             var(--b) 0 100%/11px 2px,var(--b) 0 100%/2px 11px,var(--b) 100% 100%/11px 2px,var(--b) 100% 100%/2px 11px;
+  background-repeat:no-repeat;animation:annLock .7s cubic-bezier(.2,.7,.2,1) both}
+.ann-lbl{position:absolute;left:26px;top:-13px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;
+  font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:#fff;
+  background:rgba(10,12,16,.84);border-left:3px solid var(--c);padding:5px 9px;border-radius:2px;
+  box-shadow:0 2px 12px rgba(0,0,0,.45);animation:annIn .5s .25s ease-out both}
+.ann.area .ann-lbl{left:0;top:0;transform:translate(-50%,-50%)}
+.ann.still .ann-ring{display:none}
+@keyframes annPulse{0%{transform:scale(1);opacity:.95}100%{transform:scale(4.2);opacity:0}}
+@keyframes annLock{0%{transform:scale(2.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes annIn{0%{opacity:0;clip-path:inset(0 100% 0 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.ann-ring,.ann-box,.ann-lbl{animation:none}}
 #tSnap .x{margin-left:8px;cursor:pointer;opacity:.7;display:inline-flex;vertical-align:-3px}
 #tSnap .x .ic{width:13px;height:13px}
 #tSnap .x:hover{opacity:1}
@@ -2253,6 +2276,9 @@ try{
     });
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
     postMapState();   // report the restored layer set once the map is ready
+    // …and the camera whenever it settles, so map_status knows where the user is looking.
+    // Debounced: a fling fires several moveends.
+    if(bridge){ let mvT=0; map.on('moveend',()=>{ clearTimeout(mvT); mvT=setTimeout(postMapState,800); }); }
     // MapLibre sizes its GL canvas to the container at init; inside a Sandpack artifact
     // the pane can still be growing then, so the map renders small in a full-size
     // container (tiles fill only the top-left). Re-assert the size: a few nudges right
@@ -3099,7 +3125,24 @@ function postMapState(){
   fetch(stateUrl,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString(),
                          day:(tWin?fmtDay(tWin.b):null),
-                         range:(tWin&&tMode==='range')?[fmtDay(tWin.a),fmtDay(tWin.b)]:null})}).catch(()=>{});
+                         range:(tWin&&tMode==='range')?[fmtDay(tWin.a),fmtDay(tWin.b)]:null,
+                         view:currentView()})}).catch(()=>{});
+}
+// The camera as the agent should read it (map_status). In photoreal 3D the MapLibre camera is
+// parked, so the point under the Cesium camera and its heading/tilt are reported instead.
+function currentView(){
+  if(!map) return null;
+  const r5=v=>+(+v).toFixed(5), r2=v=>+(+v).toFixed(2);
+  if(is3d&&viewer){
+    const cam=viewer.camera, cc=cam.positionCartographic;
+    return {mode:'3d', center:[r5(Cesium.Math.toDegrees(cc.longitude)),r5(Cesium.Math.toDegrees(cc.latitude))],
+            height_m:Math.round(cc.height), bearing:r2(Cesium.Math.toDegrees(cam.heading)),
+            pitch:r2(Cesium.Math.toDegrees(cam.pitch)+90)};
+  }
+  const c=map.getCenter(), b=map.getBounds();
+  return {mode:isGlobe?'globe':'2d', center:[r5(c.lng),r5(c.lat)], zoom:r2(map.getZoom()),
+          bearing:r2(map.getBearing()), pitch:r2(map.getPitch()),
+          bounds:[r5(b.getWest()),r5(b.getSouth()),r5(b.getEast()),r5(b.getNorth())]};
 }
 function addLayer(d,opts={}){
   if(!map||!d) return;
@@ -4470,6 +4513,7 @@ async function buildViewer(){
     (ts.loadProgress||ts.tileLoadProgressEvent)?.addEventListener((pending,processing)=>{
       if(is3d) show3dMsg(pending||processing?'<span class="spin"></span> streaming photoreal tiles…':null);
     });
+    v.camera.moveEnd.addEventListener(()=>{ if(is3d) postMapState(); });   // map_status sees the 3D camera too
   }catch(e){ v.destroy(); throw e; }
   return v;
 }
@@ -4685,6 +4729,7 @@ async function set3d(on){
     is3d=true;
     mapToCesium();
     sync3dLayers();
+    syncAnn3d();
     // The time slider now stays up in 3D; keep Google's and Cesium's required credits above it.
     updateBottomUI();
   }else{
@@ -6099,6 +6144,37 @@ async function openFromLink(){
   if(seed){ const el=document.getElementById('req'); if(el) el.value=seed; }
 
   const ids=(p.get('layer')||p.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const {resolved,missingEph}=await resolveLinkIds(ids);
+  // ephSettle may have added rows to CAT, so redraw before anything reads the tree.
+  // Same trio loadCatalog ends with — initTime included, because the timebar domain is
+  // recomputed from CAT and a new layer can widen it.
+  renderTabs(); initTime(); renderTree();
+  // Park the playhead BEFORE the layers are built. initTime() ends in syncTime(), which
+  // rebuilds tWin entirely from tPos, so a tWin set any earlier is destroyed; and doing it
+  // before addLayer means datetimeParam() is already right on the first buildSource — no
+  // layer is created at the wrong date and then torn down.
+  if(deepDay&&!tUserMoved) showDateNote(gotoDay(deepDay));
+  // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
+  resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  // A baked layer whose window does not reach the parked day paints BLANK_PX and would
+  // otherwise just look broken. (The server's focus snap normally prevents this; a shared
+  // link plus a layer since re-ingested over a different window still gets here.)
+  if(deepDay&&!tUserMoved){
+    const blank=resolved.filter(d=>{ const r=active.get(d.id); return r&&r.baked&&frameFor(r)<0; });
+    if(blank.length) appendDateNote(blank.map(d=>nameOf(d)).join(', ')+' has no frame on this date');
+  }
+  if(resolved.length){
+    const last=resolved[resolved.length-1];
+    const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(last.id)}"]`);
+    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+  if(missingEph.length) ephGoneToast(missingEph);
+
+  if(p.get('run')) runAgent();
+}
+// Layer ids (from a deep link or an agent's set_map_layers) to catalog rows, the same way for
+// both: known catalog first, then an ephemeral layer still baking, then the live STAC catalog.
+async function resolveLinkIds(ids){
   const resolved=[], missingEph=[];
   // An ephemeral id the first pass did not resolve is worth a second look before it is
   // written off: the console is routinely opened while the layer is still baking, or an
@@ -6129,32 +6205,7 @@ async function openFromLink(){
     }
     resolved.push(d);
   }
-  // ephSettle may have added rows to CAT, so redraw before anything reads the tree.
-  // Same trio loadCatalog ends with — initTime included, because the timebar domain is
-  // recomputed from CAT and a new layer can widen it.
-  renderTabs(); initTime(); renderTree();
-  // Park the playhead BEFORE the layers are built. initTime() ends in syncTime(), which
-  // rebuilds tWin entirely from tPos, so a tWin set any earlier is destroyed; and doing it
-  // before addLayer means datetimeParam() is already right on the first buildSource — no
-  // layer is created at the wrong date and then torn down.
-  if(deepDay&&!tUserMoved) showDateNote(gotoDay(deepDay));
-  // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
-  resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
-  // A baked layer whose window does not reach the parked day paints BLANK_PX and would
-  // otherwise just look broken. (The server's focus snap normally prevents this; a shared
-  // link plus a layer since re-ingested over a different window still gets here.)
-  if(deepDay&&!tUserMoved){
-    const blank=resolved.filter(d=>{ const r=active.get(d.id); return r&&r.baked&&frameFor(r)<0; });
-    if(blank.length) appendDateNote(blank.map(d=>nameOf(d)).join(', ')+' has no frame on this date');
-  }
-  if(resolved.length){
-    const last=resolved[resolved.length-1];
-    const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(last.id)}"]`);
-    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
-  }
-  if(missingEph.length) ephGoneToast(missingEph);
-
-  if(p.get('run')) runAgent();
+  return {resolved,missingEph};
 }
 
 // Said once, briefly, instead of leaving a dead row on the map. Distinguishes the two
@@ -6214,7 +6265,7 @@ let ephMsgTimer=0;
 // above, which builds a `d` with no `baked` — so a Florence filmstrip was rendered down
 // the TiTiler path, asked iss.czdt for a collection that does not exist, and drew nothing.
 // Which layers lost the race depended on how many awaits ran before them.
-catalogReady.then(openFromLink);
+const linkReady=catalogReady.then(openFromLink);
 
 // Keep the tree honest about a store that changes underneath us. The in-chat map gets a
 // fresh frame per ingest (the &fresh= stamp on the embed URL), but a console opened in
@@ -6252,6 +6303,186 @@ if(ephBaseOk()) setInterval(async()=>{
     if(el&&!ephWanted.size){ clearTimeout(ephMsgTimer); el.hidden=true; }
   }
 },30000);
+
+// ---------- Agent → map commands ----------
+// The other half of the click bridge: the MCP server queues fly_to / set_map_layers /
+// set_map_date / annotate_map commands at /map-command and this page polls for anything past
+// its cursor. ?cmd= is the cursor at the moment open_map built this frame, so commands the
+// agent sent in the same turn — before the frame existed — still land. Embed mode only.
+const CMD_URL=(()=>{ const b=new URLSearchParams(location.search).get('bridge');
+  return b?b.replace(/\/map-click$/,'/map-command'):null; })();
+let cmdSeq=(()=>{ const v=new URLSearchParams(location.search).get('cmd');
+  return v!==null&&/^\d+$/.test(v)?+v:-1; })();   // -1: take the live cursor, replay nothing
+const FLY_PAD={top:40,bottom:96,left:80,right:80};
+
+async function pollCmds(){
+  let next=1500;
+  try{
+    if(document.visibilityState!=='visible') next=5000;
+    else if(mapReady){
+      const r=await withTimeout(fetch(`${CMD_URL}?after=${cmdSeq}`,{cache:'no-store',mode:'cors'}),5000);
+      if(r.ok){
+        const j=await r.json();
+        // A counter below our cursor means the server restarted: resync, replay nothing.
+        if(cmdSeq>=0&&j.seq>=cmdSeq) for(const c of j.cmds||[]){
+          try{ await applyCmd(c); }catch(e){ console.warn('[map-command]',c.op,e); }
+        }
+        cmdSeq=j.seq;
+      }
+    }
+  }catch(_){ next=5000; }   // server unreachable: back off, keep trying
+  setTimeout(pollCmds,next);
+}
+async function applyCmd(c){
+  const a=c.args||{};
+  if(c.op==='fly') return agentFly(a);
+  if(c.op==='layers') return agentLayers(a);
+  if(c.op==='date'){
+    const exact=gotoDay(a.day);
+    toast(exact?`Assistant moved the map to ${a.day}`
+               :`${a.day} is outside these layers' coverage — showing ${tWin?fmtDay(tWin.b):'all time'}`,exact?2500:6000);
+    postMapState(); return;
+  }
+  if(c.op==='annotate') return addAnnotation(a);
+  if(c.op==='clear') return clearAnnotations();
+}
+
+// In 3D a bounding sphere with range 0 lets Cesium fit the view to it; a flat request is tilted to
+// 45° as mapToCesium does, because straight down on photoreal tiles reads as plain imagery.
+function agentFly(a){
+  const dur=a.duration??2.5, bb=a.bbox;
+  if(is3d&&viewer){
+    let ctr, radius;
+    if(bb){
+      ctr=[(bb[0]+bb[2])/2,(bb[1]+bb[3])/2];
+      radius=Math.hypot((bb[2]-bb[0])*111320*Math.cos(ctr[1]*Math.PI/180),(bb[3]-bb[1])*110540)/2;
+    }else{
+      ctr=a.center;
+      radius=EARTH_CIRC*Math.cos(ctr[1]*Math.PI/180)/(512*2**a.zoom)*cesiumEl.clientHeight/2;
+    }
+    const pitch=a.pitch>=5?a.pitch:45;
+    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(ctr[0],ctr[1],0),radius),
+      {offset:new Cesium.HeadingPitchRange(Cesium.Math.toRadians(a.bearing||0),Cesium.Math.toRadians(pitch-90),0),duration:dur});
+    return;
+  }
+  const opts={pitch:a.pitch||0,bearing:a.bearing||0,duration:dur*1000,essential:true};
+  if(bb){
+    const lb=[[bb[0],bb[1]],[bb[2],bb[3]]];
+    // cameraForBounds gives up when the padding does not fit a small frame; fit without it then.
+    const cam=map.cameraForBounds(lb,{padding:FLY_PAD,bearing:opts.bearing})||map.cameraForBounds(lb,{bearing:opts.bearing});
+    if(cam) map.flyTo({...cam,...opts});
+  }else map.flyTo({center:a.center,zoom:a.zoom,...opts});
+}
+
+async function agentLayers(a){
+  const ids=a.ids||[];
+  if(a.mode==='remove'){ ids.forEach(dropLayer); return; }
+  if(a.mode==='replace') for(const id of [...stack]) if(!ids.includes(id)) dropLayer(id);
+  const {resolved,missingEph}=await resolveLinkIds(ids);
+  renderTabs(); initTime(); renderTree();
+  resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  if(missingEph.length) ephGoneToast(missingEph);
+  if(resolved.length) toast('Assistant updated the layers: '+resolved.map(nameOf).join(', '),3500);
+}
+
+// Callouts. `anns` is the source of truth; 2D draws it as HTML markers plus one GeoJSON source
+// for lines and areas, 3D rebuilds Cesium entities from it whenever it changes or 3D opens.
+const anns=[]; let annMarkers=[];
+const annProps=(a,f)=>(f.properties&&(f.properties.label||f.properties.name))||'';
+function coordsOf(g,out=[]){
+  if(!g) return out;
+  if(g.type==='GeometryCollection'){ (g.geometries||[]).forEach(x=>coordsOf(x,out)); return out; }
+  (function walk(c){ if(typeof c[0]==='number') out.push(c); else c.forEach(walk); })(g.coordinates||[]);
+  return out;
+}
+function annBbox(feats){
+  const cs=feats.flatMap(f=>coordsOf(f.geometry));
+  if(!cs.length) return null;
+  return [Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1])),Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))];
+}
+function annMarker(lnglat,label,color,cls){
+  const el=document.createElement('div');
+  el.className='ann '+cls; el.style.setProperty('--c',color);
+  el.innerHTML=cls.includes('area')?'':'<span class="ann-ring"></span><span class="ann-ring r2"></span><span class="ann-box"></span><span class="ann-dot"></span>';
+  if(label){ const l=document.createElement('span'); l.className='ann-lbl'; l.textContent=label; el.appendChild(l); }
+  return new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(lnglat).addTo(map);
+}
+function ensureAnnLayers(){
+  if(map.getSource('agent-ann')) return;
+  map.addSource('agent-ann',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  const col=['to-color',['get','c'],'#ffb000'];
+  map.addLayer({id:'ann-fill',type:'fill',source:'agent-ann',
+    filter:['in',['geometry-type'],['literal',['Polygon','MultiPolygon']]],
+    paint:{'fill-color':col,'fill-opacity':0.16}});
+  map.addLayer({id:'ann-glow',type:'line',source:'agent-ann',paint:{'line-color':col,'line-width':9,'line-blur':6,'line-opacity':0.45}});
+  map.addLayer({id:'ann-line',type:'line',source:'agent-ann',paint:{'line-color':col,'line-width':2.4}});
+}
+function drawAnn2d(){
+  annMarkers.forEach(m=>m.remove()); annMarkers=[];
+  const shapes=[];
+  for(const a of anns){
+    const pts=a.features.filter(f=>/Point/.test(f.geometry?.type||''));
+    const rest=a.features.filter(f=>f.geometry&&!/Point/.test(f.geometry.type));
+    pts.forEach((f,i)=>coordsOf(f.geometry).forEach((c,j)=>annMarkers.push(
+      annMarker(c,annProps(a,f)||(i===0&&j===0?a.label:''),a.color,a.pulse?'':'still'))));
+    rest.forEach(f=>shapes.push({...f,properties:{...(f.properties||{}),c:a.color}}));
+    if(rest.length&&a.label&&!pts.length){
+      const b=annBbox(rest); annMarkers.push(annMarker([(b[0]+b[2])/2,(b[1]+b[3])/2],a.label,a.color,'area'));
+    }
+  }
+  ensureAnnLayers();
+  map.getSource('agent-ann').setData({type:'FeatureCollection',features:shapes});
+  for(const id of ['ann-fill','ann-glow','ann-line']) map.moveLayer(id);   // above every raster
+}
+function addAnnotation(a){
+  anns.push({features:a.features||[],label:a.label||'',color:a.color||'#ffb000',pulse:a.pulse!==false});
+  drawAnn2d(); syncAnn3d();
+  if(a.fly){
+    const b=annBbox(a.features||[]);
+    if(b&&b[2]-b[0]<1e-6&&b[3]-b[1]<1e-6) agentFly({center:[b[0],b[1]],zoom:Math.max(map.getZoom(),11),pitch:is3d?55:0});
+    else if(b) agentFly({bbox:b});
+  }
+}
+function clearAnnotations(){ anns.length=0; drawAnn2d(); syncAnn3d(); }
+
+let ann3d=[], ann3dGen=0;
+async function syncAnn3d(){
+  if(!is3d||!viewer) return;
+  const gen=++ann3dGen, made=[];
+  const hr=Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND;
+  const ink=Cesium.Color.fromCssColorString('#0a0c10').withAlpha(0.84);
+  const label=(text,col)=>text?{text, font:'600 13px ui-monospace, Menlo, monospace', fillColor:Cesium.Color.WHITE,
+    showBackground:true, backgroundColor:ink, backgroundPadding:new Cesium.Cartesian2(9,5),
+    horizontalOrigin:Cesium.HorizontalOrigin.LEFT, verticalOrigin:Cesium.VerticalOrigin.CENTER,
+    pixelOffset:new Cesium.Cartesian2(16,0), heightReference:hr, disableDepthTestDistance:Number.POSITIVE_INFINITY}:undefined;
+  try{
+    const pts=new Cesium.CustomDataSource('ann-pts'); made.push(pts);
+    for(const a of anns){
+      const col=Cesium.Color.fromCssColorString(a.color);
+      const rest=a.features.filter(f=>f.geometry&&!/Point/.test(f.geometry.type));
+      if(rest.length) made.push(await Cesium.GeoJsonDataSource.load({type:'FeatureCollection',features:rest},
+        {stroke:col,fill:col.withAlpha(0.2),strokeWidth:3,clampToGround:true}));
+      const pf=a.features.filter(f=>/Point/.test(f.geometry?.type||''));
+      pf.forEach((f,i)=>coordsOf(f.geometry).forEach((c,j)=>pts.entities.add({
+        position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
+        point:{pixelSize:12,color:col,outlineColor:Cesium.Color.WHITE,outlineWidth:2,heightReference:hr,
+               disableDepthTestDistance:Number.POSITIVE_INFINITY},
+        label:label(annProps(a,f)||(i===0&&j===0?a.label:''),col)})));
+      if(rest.length&&a.label&&!pf.length){
+        const b=annBbox(rest);
+        pts.entities.add({position:Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2),
+          label:{...label(a.label,col),horizontalOrigin:Cesium.HorizontalOrigin.CENTER,pixelOffset:Cesium.Cartesian2.ZERO}});
+      }
+    }
+  }catch(e){ console.warn('[annotations 3D]',e); }
+  if(gen!==ann3dGen){ made.forEach(ds=>ds.entities.removeAll()); return; }   // a newer sync superseded this one
+  for(const ds of ann3d) viewer.dataSources.remove(ds,true);
+  ann3d=made;
+  for(const ds of made) await viewer.dataSources.add(ds);
+}
+
+// After openFromLink, so an agent's set_map_layers never races the link's own layer set.
+if(CMD_URL) linkReady.finally(()=>setTimeout(pollCmds,300));
 </script>
 </body>
 </html>
