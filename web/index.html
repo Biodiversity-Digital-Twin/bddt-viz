@@ -205,7 +205,7 @@ button{font-family:inherit;cursor:pointer}
   background:var(--b) 0 0/11px 2px,var(--b) 0 0/2px 11px,var(--b) 100% 0/11px 2px,var(--b) 100% 0/2px 11px,
              var(--b) 0 100%/11px 2px,var(--b) 0 100%/2px 11px,var(--b) 100% 100%/11px 2px,var(--b) 100% 100%/2px 11px;
   background-repeat:no-repeat;animation:annLock .7s cubic-bezier(.2,.7,.2,1) both}
-.ann-lbl{position:absolute;left:26px;top:-13px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;
+.ann-lbl{position:absolute;left:26px;top:-13px;white-space:nowrap;max-width:400px;overflow:hidden;text-overflow:ellipsis;
   font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:#fff;
   background:rgba(10,12,16,.84);border-left:3px solid var(--c);padding:5px 9px;border-radius:2px;
   box-shadow:0 2px 12px rgba(0,0,0,.45);animation:annIn .5s .25s ease-out both}
@@ -215,6 +215,46 @@ button{font-family:inherit;cursor:pointer}
 @keyframes annLock{0%{transform:scale(2.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes annIn{0%{opacity:0;clip-path:inset(0 100% 0 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.ann-ring,.ann-box,.ann-lbl{animation:none}}
+/* Story tour caption card (play_tour, ?tour=). Above the time bar so the playhead it moves stays
+   in view; yellow is the date (MMGIS's TIME colour), cyan the controls (INTERACTION). */
+.lwrap.tourrow{--lc:var(--color-c)}
+.tour-go{flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;
+  background:var(--color-c);color:#06131a}
+.tour-go .ic{width:14px;height:14px}
+.lwrap.tourrow.on .tour-go{background:var(--color-h)}
+.tour{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:610;width:min(640px,calc(100% - 32px));
+  background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(10px);
+  border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.55);overflow:hidden;
+  animation:tourIn .45s cubic-bezier(.2,.7,.2,1)}
+.tour-body{padding:12px 16px 8px}
+.tour-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  font:600 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tour-top b{color:var(--ink-2);font-weight:600}
+.tour-title{margin-top:4px;font-size:17px;font-weight:650;line-height:1.25;color:var(--ink)}
+.tour-cap{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.tour-meta{margin-top:7px;font:11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.tour-meta .d{color:var(--color-h);font-weight:600}
+.tour-basis{margin-top:4px;font-size:11.5px;color:var(--muted)}
+.tour-basis summary{cursor:pointer;width:max-content;list-style:none}
+.tour-basis summary::before{content:'ⓘ ';}
+.tour-basis[open] summary{color:var(--ink-2)}
+.tour-basis div{margin-top:3px;line-height:1.45}
+.tour-ctl{display:flex;align-items:center;gap:4px;padding:4px 10px 8px}
+.tour-ctl button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--ink-2)}
+.tour-ctl button:hover{background:var(--color-a1);color:var(--color-c)}
+.tour-ctl button .ic{width:18px;height:18px}
+.tour-ctl .pp{background:var(--color-c);color:#06131a}
+.tour-ctl .pp:hover{background:var(--color-c2);color:#06131a}
+.tour-dots{display:flex;gap:5px;margin:0 auto;padding:0 8px}
+.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--color-a2);cursor:pointer;transition:background .2s,transform .2s}
+.tour-dots i.done{background:var(--color-a4)}
+.tour-dots i.on{background:var(--color-c);transform:scale(1.35)}
+.tour-prog{height:2px;background:var(--color-a1)}
+.tour-prog i{display:block;height:100%;width:0;background:var(--color-c)}
+.tour.swap .tour-title,.tour.swap .tour-cap{animation:tourText .5s ease-out}
+@keyframes tourIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes tourText{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tour,.tour.swap .tour-title,.tour.swap .tour-cap{animation:none}}
 #tSnap .x{margin-left:8px;cursor:pointer;opacity:.7;display:inline-flex;vertical-align:-3px}
 #tSnap .x .ic{width:13px;height:13px}
 #tSnap .x:hover{opacity:1}
@@ -3126,7 +3166,7 @@ function postMapState(){
     body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString(),
                          day:(tWin?fmtDay(tWin.b):null),
                          range:(tWin&&tMode==='range')?[fmtDay(tWin.a),fmtDay(tWin.b)]:null,
-                         view:currentView()})}).catch(()=>{});
+                         view:currentView(), tour:tourState()})}).catch(()=>{});
 }
 // The camera as the agent should read it (map_status). In photoreal 3D the MapLibre camera is
 // parked, so the point under the Cesium camera and its heading/tilt are reported instead.
@@ -4208,6 +4248,22 @@ function applyScaleRow(row,id){
   if(scale==='log'&&lo<=0) lo=+(hi/100).toPrecision(2);
   setScale(id,lo,hi,scale);
 }
+// Story tours offered in the tree (data/tours/index.json), and the running tour's state. Declared
+// up here, not with the player at the end of the script, because renderTree runs during startup.
+let TOURS=[];
+const tour={spec:null,i:-1,gen:0,timer:0,paused:false,endsAt:0,remain:0,total:1,el:null,panelWasOpen:false};
+// A tour row sits at the top of its scenario's group: a play button in the checkbox's place.
+function tourRowHtml(t){
+  const live=tour.spec&&tour.spec.id===t.id;
+  const dur=t.duration_s?`${Math.floor(t.duration_s/60)}:${String(Math.round(t.duration_s%60)).padStart(2,'0')}`:'';
+  const meta=live?`Playing shot ${tour.i+1} / ${tour.spec.shots.length}${tour.paused?' (paused)':''} · click to stop`
+                 :[t.shots?`${t.shots} shots`:'',dur,'captions, callouts and camera moves'].filter(Boolean).join(' · ');
+  return `<div class="lwrap tourrow${live?' on':''}" data-tour="${esc(t.id)}">
+    <div class="lrow" title="${live?'Stop the tour':'Play this story tour on the map'}">
+      <button class="tour-go" aria-label="${live?'Stop':'Play'} story tour">${ic(live?'close':'play')}</button>
+      <div class="lbl"><div class="ln">Story tour: ${esc(t.title||t.id)}</div><div class="lm">${esc(meta)}</div></div>
+    </div></div>`;
+}
 function grpHtml(path,title,rows,count,sub){
   // While searching every group is open: a hit inside a collapsed group is a hit nobody sees.
   return `<div class="grp ${sub?'sub ':''}${closed.has(path)&&!lyrQuery?'closed':''}" data-g="${esc(path)}">
@@ -4232,7 +4288,8 @@ function renderTree(){
     const all=[...sub.values()].flat();
     const on=all.filter(d=>isOn(d.id)).length;
     const body=[...sub.keys()].sort().map(b=>{
-      const rows=sub.get(b).slice()
+      const tours=TOURS.filter(t=>t.event&&sub.get(b).some(d=>d.id.startsWith(t.event+'-')));
+      const rows=tours.map(tourRowHtml).join('')+sub.get(b).slice()
         .sort((p,q)=>(nameOf(p)+'|'+runOf(p)).localeCompare(nameOf(q)+'|'+runOf(q)))
         .map(rowHtml).join('');
       return grpHtml(`${a}/${b}`,b,rows,sub.get(b).length,true);
@@ -4274,6 +4331,8 @@ function outsideWindow(d){
 lyrList.onclick=e=>{
   const gh=e.target.closest('.grp-h');
   if(gh){ const g=gh.parentElement.dataset.g; closed.has(g)?closed.delete(g):closed.add(g); renderTree(); return; }
+  const tw=e.target.closest('.tourrow');
+  if(tw){ const id=tw.dataset.tour; (tour.spec&&tour.spec.id===id)?stopTour():playTourById(id); return; }
   const w=e.target.closest('.lwrap'); if(!w) return;
   const act=(e.target.closest('[data-act]')||{dataset:{}}).dataset.act;
   if(act==='op') return;                                 // the opacity slider handles itself
@@ -6345,6 +6404,8 @@ async function applyCmd(c){
   }
   if(c.op==='annotate') return addAnnotation(a);
   if(c.op==='clear') return clearAnnotations();
+  if(c.op==='tour') return startTour(a.spec);
+  if(c.op==='tour_stop') return stopTour();
 }
 
 // In 3D a bounding sphere with range 0 lets Cesium fit the view to it; a flat request is tilted to
@@ -6369,20 +6430,29 @@ function agentFly(a){
   if(bb){
     const lb=[[bb[0],bb[1]],[bb[2],bb[3]]];
     // cameraForBounds gives up when the padding does not fit a small frame; fit without it then.
-    const cam=map.cameraForBounds(lb,{padding:FLY_PAD,bearing:opts.bearing})||map.cameraForBounds(lb,{bearing:opts.bearing});
+    // While a tour plays its caption card covers the lower map; frame the shot above it.
+    const card=document.getElementById('tourCard');
+    const pad=card?{...FLY_PAD,bottom:card.offsetHeight+84}:FLY_PAD;
+    const cam=map.cameraForBounds(lb,{padding:pad,bearing:opts.bearing})||map.cameraForBounds(lb,{bearing:opts.bearing});
     if(cam) map.flyTo({...cam,...opts});
-  }else map.flyTo({center:a.center,zoom:a.zoom,...opts});
+  }else{
+    // `offset`, not `padding`: MapLibre keeps a flight's padding on the map afterwards.
+    const card=document.getElementById('tourCard');
+    map.flyTo({center:a.center,zoom:a.zoom,...opts,...(card?{offset:[0,-Math.round((card.offsetHeight+20)/2)]}:{})});
+  }
 }
 
-async function agentLayers(a){
+// `quiet` (tours): no auto-zoom and no toast — the shot sets its own camera and has a caption.
+async function agentLayers(a,{quiet=false}={}){
   const ids=a.ids||[];
   if(a.mode==='remove'){ ids.forEach(dropLayer); return; }
   if(a.mode==='replace') for(const id of [...stack]) if(!ids.includes(id)) dropLayer(id);
+  const fresh=ids.filter(id=>!active.has(id));
   const {resolved,missingEph}=await resolveLinkIds(ids);
-  renderTabs(); initTime(); renderTree();
-  resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  if(fresh.length){ renderTabs(); initTime(); renderTree(); }
+  resolved.forEach((d,i)=>addLayer(d,{zoom:!quiet&&i===resolved.length-1}));
   if(missingEph.length) ephGoneToast(missingEph);
-  if(resolved.length) toast('Assistant updated the layers: '+resolved.map(nameOf).join(', '),3500);
+  if(resolved.length&&!quiet) toast('Assistant updated the layers: '+resolved.map(nameOf).join(', '),3500);
 }
 
 // Callouts. `anns` is the source of truth; 2D draws it as HTML markers plus one GeoJSON source
@@ -6413,7 +6483,7 @@ function ensureAnnLayers(){
   const col=['to-color',['get','c'],'#ffb000'];
   map.addLayer({id:'ann-fill',type:'fill',source:'agent-ann',
     filter:['in',['geometry-type'],['literal',['Polygon','MultiPolygon']]],
-    paint:{'fill-color':col,'fill-opacity':0.16}});
+    paint:{'fill-color':col,'fill-opacity':0.06}});   // a tint, not a veil over the data
   map.addLayer({id:'ann-glow',type:'line',source:'agent-ann',paint:{'line-color':col,'line-width':9,'line-blur':6,'line-opacity':0.45}});
   map.addLayer({id:'ann-line',type:'line',source:'agent-ann',paint:{'line-color':col,'line-width':2.4}});
 }
@@ -6481,8 +6551,167 @@ async function syncAnn3d(){
   for(const ds of made) await viewer.dataSources.add(ds);
 }
 
+// ---------- Story tours ----------
+// A tour is a list of shots — layers, a day, a camera move, callouts, a caption — played in
+// order with a hold on each. Built only from the commands above, so a tour can show nothing an
+// agent could not show one tool call at a time. Shots arrive either normalised by the server
+// (play_tour) or straight from data/tours/<id>.json (?tour=<id>), so callouts accept both forms.
+function tourState(){
+  return tour.spec?{id:tour.spec.id||null,title:tour.spec.title||'',shot:tour.i+1,of:tour.spec.shots.length,paused:tour.paused}:null;
+}
+function tourAnn(a){
+  if(Array.isArray(a.features)) return a;
+  let g=null;
+  if(Array.isArray(a.bbox)&&a.bbox.length===4){ const [w,s,e,n]=a.bbox; g={type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}; }
+  else if(a.lon!=null&&a.lat!=null) g={type:'Point',coordinates:[+a.lon,+a.lat]};
+  const feats=g?[{type:'Feature',properties:{},geometry:g}]
+    :(a.geojson?.type==='FeatureCollection'?a.geojson.features:a.geojson?[a.geojson.type==='Feature'?a.geojson:{type:'Feature',properties:{},geometry:a.geojson}]:[]);
+  return {features:feats||[],label:a.label||'',color:a.color||'#ffb000',pulse:a.pulse!==false};
+}
+function buildTourCard(){
+  const el=document.createElement('div');
+  el.className='tour'; el.id='tourCard';
+  el.innerHTML=`<div class="tour-body"><div class="tour-top"><span class="k"></span><span class="n"></span></div>
+    <div class="tour-title"></div><div class="tour-cap"></div><div class="tour-meta"></div>
+    <details class="tour-basis"><summary>How this was measured</summary><div></div></details></div>
+    <div class="tour-ctl"><button class="prev" title="Previous (←)">${ic('chevron-left')}</button>
+      <button class="pp" title="Pause / play (space)"></button>
+      <button class="next" title="Next (→)">${ic('chevron-right')}</button>
+      <div class="tour-dots"></div><button class="x" title="End tour (Esc)">${ic('close')}</button></div>
+    <div class="tour-prog"><i></i></div>`;
+  el.querySelector('.prev').onclick=()=>goShot(tour.i-1);
+  el.querySelector('.next').onclick=()=>goShot(tour.i+1);
+  el.querySelector('.pp').onclick=()=>pauseTour(!tour.paused);
+  el.querySelector('.x').onclick=()=>stopTour();
+  const dots=el.querySelector('.tour-dots');
+  tour.spec.shots.forEach((s,k)=>{ const d=document.createElement('i'); d.title=s.title||`Shot ${k+1}`; d.onclick=()=>goShot(k); dots.appendChild(d); });
+  document.getElementById('map').appendChild(el);
+  tour.el=el;
+}
+function renderTourCard(s,i){
+  const el=tour.el, sp=tour.spec; if(!el) return;
+  el.querySelector('.k').textContent='Story · '+(sp.title||'Tour');
+  el.querySelector('.n').innerHTML=`<b>${i+1}</b> / ${sp.shots.length}`;
+  el.querySelector('.tour-title').textContent=s.title||'';
+  el.querySelector('.tour-cap').textContent=s.caption||'';
+  // The meta line names what is on screen in the console's own words, so a caption can always be
+  // traced to a layer row: day · layer · source.
+  const d=(s.layers||[]).map(id=>CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id)).filter(Boolean)[0];
+  const meta=el.querySelector('.tour-meta'); meta.textContent='';
+  if(s.date){ const b=document.createElement('span'); b.className='d'; b.textContent=s.date; meta.appendChild(b); }
+  if(d) meta.append((s.date?'  ·  ':'')+nameOf(d)+(d.src?'  ·  '+d.src:''));
+  const bs=el.querySelector('.tour-basis'); bs.hidden=!s.basis; bs.querySelector('div').textContent=s.basis||'';
+  el.querySelectorAll('.tour-dots i').forEach((dot,k)=>{ dot.className=k===i?'on':(k<i?'done':''); });
+  el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+  syncTourPlay();
+}
+function syncTourPlay(){
+  if(!tour.el) return;
+  const pp=tour.el.querySelector('.pp'); pp.innerHTML=ic(tour.paused?'play':'pause');
+  const bar=tour.el.querySelector('.tour-prog i');
+  bar.style.transition='none';
+  bar.style.width=(100*(1-tour.remain/tour.total)).toFixed(2)+'%';
+  if(tour.paused) return;
+  void bar.offsetWidth;
+  bar.style.transition=`width ${tour.remain}ms linear`; bar.style.width='100%';
+}
+// A baked layer's filmstrip is one PNG of a few hundred kB; fetched only when its shot starts,
+// the shot's hold ran out over an empty map. Warm them all up front (loadPng is memoised).
+function tourPreload(ids){
+  return Promise.all((ids||[]).map(id=>{
+    const d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
+    return d&&d.baked?loadBakedPng(d.baked.root||FLORENCE_ROOT,d.baked.file).catch(()=>{}):null;
+  }));
+}
+function startTour(spec){
+  if(!spec||!Array.isArray(spec.shots)||!spec.shots.length) return;
+  stopTour();
+  tour.spec=spec; tour.paused=false;
+  // The layer panel would cover a third of every shot; it comes back when the tour ends.
+  const panel=document.getElementById('layerPanel');
+  tour.panelWasOpen=!!panel&&!panel.classList.contains('closed');
+  if(tour.panelWasOpen){ panel.classList.add('closed'); syncRail(); }
+  buildTourCard();
+  renderTree();
+  tourPreload([...new Set(spec.shots.flatMap(s=>s.layers||[]))]);
+  goShot(0);
+}
+async function goShot(i){
+  const sp=tour.spec; if(!sp) return;
+  clearTimeout(tour.timer);
+  if(i<0) i=0;
+  if(i>=sp.shots.length){ stopTour(); return; }
+  const my=++tour.gen, s=sp.shots[i];
+  tour.i=i;
+  const fd=s.fly?(s.fly.duration??2.5):0;
+  tour.total=tour.remain=(fd+(s.hold??6))*1000;
+  renderTourCard(s,i);
+  renderTree();                            // the tree's tour row says which shot is playing
+  clearAnnotations();
+  if(s.layers){
+    await withTimeout(tourPreload(s.layers),5000).catch(()=>{});   // this shot's pixels first
+    await agentLayers({ids:s.layers,mode:'replace'},{quiet:true});
+  }
+  if(my!==tour.gen) return;               // the user stepped on while layers resolved
+  if(s.date) gotoDay(s.date);
+  if(s.fly) agentFly(s.fly);
+  // Callouts land as the camera settles, so their lock-on is seen rather than flown past.
+  setTimeout(()=>{ if(my===tour.gen) (s.annotate||[]).forEach(a=>addAnnotation(tourAnn(a))); },fd*750);
+  postMapState();
+  if(!tour.paused) scheduleShot();
+}
+function scheduleShot(){
+  clearTimeout(tour.timer);
+  tour.endsAt=Date.now()+tour.remain;
+  tour.timer=setTimeout(()=>goShot(tour.i+1),tour.remain);
+  syncTourPlay();
+}
+function pauseTour(on){
+  if(!tour.spec||on===tour.paused) return;
+  tour.paused=on;
+  if(on){ clearTimeout(tour.timer); tour.remain=Math.max(0,tour.endsAt-Date.now()); syncTourPlay(); }
+  else scheduleShot();
+  renderTree(); postMapState();
+}
+function stopTour(){
+  if(!tour.spec) return;
+  clearTimeout(tour.timer); tour.gen++;
+  tour.spec=null; tour.i=-1;
+  if(tour.el){ tour.el.remove(); tour.el=null; }
+  clearAnnotations();
+  if(tour.panelWasOpen){ document.getElementById('layerPanel')?.classList.remove('closed'); syncRail(); }
+  renderTree(); postMapState();
+}
+document.addEventListener('keydown',e=>{
+  if(!tour.spec||e.target.closest('input,textarea,select,[contenteditable]')) return;
+  const k=e.key;
+  if(k===' '){ pauseTour(!tour.paused); }
+  else if(k==='ArrowRight') goShot(tour.i+1);
+  else if(k==='ArrowLeft') goShot(tour.i-1);
+  else if(k==='Escape') stopTour();
+  else return;
+  e.preventDefault(); e.stopPropagation();
+},true);
+// A user who grabs the map wants to look around: hold the tour rather than fly away from them.
+if(map) map.on('dragstart',()=>{ if(tour.spec) pauseTour(true); });
+
 // After openFromLink, so an agent's set_map_layers never races the link's own layer set.
 if(CMD_URL) linkReady.finally(()=>setTimeout(pollCmds,300));
+async function playTourById(id){
+  if(!/^[a-z0-9_-]{1,60}$/i.test(id)) return;
+  try{
+    const r=await fetch(`data/tours/${id}.json`,{cache:'no-cache'});
+    if(r.ok) startTour({...await r.json(),id}); else toast(`Tour "${id}" not found`,4000);
+  }catch(e){ console.warn('[tour]',e); toast('Could not load the tour',4000); }
+}
+// The tree's tour rows. Missing index = no rows; the tours still play from play_tour and ?tour=.
+fetch('data/tours/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null)
+  .then(j=>{ if(j&&Array.isArray(j.tours)){ TOURS=j.tours; renderTree(); } }).catch(()=>{});
+// ?tour=<id> plays data/tours/<id>.json — the demo link for a room with no chat in it.
+{
+  const tid=(new URLSearchParams(location.search).get('tour')||'').trim();
+  if(tid) linkReady.finally(()=>playTourById(tid));
+}
 </script>
 </body>
 </html>
