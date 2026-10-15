@@ -215,6 +215,17 @@ button{font-family:inherit;cursor:pointer}
 @keyframes annLock{0%{transform:scale(2.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes annIn{0%{opacity:0;clip-path:inset(0 100% 0 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.ann-ring,.ann-box,.ann-lbl{animation:none}}
+/* NOAA station popup (tide gauges, buoys): facts for the playhead's window, then charts. */
+.stpop .st-id{font-size:11px;color:var(--muted);margin:-2px 0 6px}
+.stpop .st-f{font-size:12px;line-height:1.55;color:var(--ink-2)}
+.stpop .st-f b{color:var(--ink)}
+.stpop .dim{color:var(--muted)}
+.stpop .st-ch{display:block;margin-top:8px}
+.stpop .st-k{font-size:10.5px;color:var(--muted);margin-top:1px}
+.stpop .st-qc{color:var(--warn);margin-top:6px}
+.st-lk{font-size:10.5px;color:var(--muted);margin:3px 0 1px;line-height:1.6}
+.st-lk span+span{white-space:nowrap}
+.st-ring{display:inline-block;width:9px;height:9px;border-radius:50%;border:2.5px solid var(--rc);margin:0 3px 0 6px;vertical-align:-1px}
 /* Story tour caption card (play_tour, ?tour=). Above the time bar so the playhead it moves stays
    in view; yellow is the date (MMGIS's TIME colour), cyan the controls (INTERACTION). */
 .lwrap.tourrow{--lc:var(--color-c)}
@@ -1546,18 +1557,19 @@ async function loadHelene(){
 //   python czdt-ingest-agent.py --event noreaster    (the plan)
 //   python florence-backfill.py --event noreaster    (the run)
 // Built on the coastal low of 2025-10-10..13 over the mid-Atlantic shelf. The ocean rows
-// are the Florence panel; the three rows after them are what the scenario is really for
-// and are NOT data — CNES Shoreliner waterlines are a collaboration still to be agreed
-// (PROPOSED), and the NOAA tide gauges and buoys are point series this page has no ingest
-// path for yet (PLANNED). They stay greyed, with the reason, until that changes.
+// are the Florence panel; the three rows after them are what the scenario is really for.
+// CNES Shoreliner waterlines are a collaboration still to be agreed (PROPOSED) and stay
+// greyed. The NOAA tide gauges and buoys are built — hourly station series baked by
+// noreaster-stations.py into stations.json — and only fall back to these greyed rows
+// when that file is missing.
 const NOREASTER_BBOX=[-77.6,34.0,-70.0,41.5];   // Cape Lookout to Cape Cod
 const NOREASTER_PARTNER=[
   ["shoreline","CNES Shoreliner — Sentinel-2 sub-pixel waterline","PROPOSED",
    "Potential CNES collaboration, not agreed and not ingested."],
-  ["water_level","NOAA CO-OPS tide gauges — observed minus predicted water level","PLANNED",
-   "NOAA asset; station series, not a grid — no ingest path for point time series yet."],
-  ["wave_height","NOAA NDBC buoys — significant wave height","PLANNED",
-   "NOAA asset; station series, not a grid — no ingest path for point time series yet."],
+  ["water_level","NOAA CO-OPS tide gauges — observed minus predicted water level","NOT BAKED",
+   "Run noreaster-stations.py to bake the gauge series (data/noreaster/stations.json)."],
+  ["wave_height","NOAA NDBC buoys — significant wave height","NOT BAKED",
+   "Run noreaster-stations.py to bake the buoy series (data/noreaster/stations.json)."],
 ];
 const NOREASTER_PLANNED=[
   ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2025 NRT"],
@@ -1587,6 +1599,40 @@ async function loadNoreaster(){
       rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason, tag:u.tag,
                  t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
   }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
+  // The NOAA partner rows, built: hourly gauge and buoy series (noreaster-stations.py). Each
+  // replaces its PLANNED placeholder; without the file the placeholder stays, greyed.
+  try{
+    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/stations.json`,{cache:'no-cache'}),8000);
+    if(r.ok){
+      const sj=await r.json();
+      for(const L of sj.layers||[]){
+        if(!L.stations||!L.stations.length) continue;
+        const xs=L.stations.map(s=>s.lon), ys=L.stations.map(s=>s.lat);
+        const row={id:L.id, v:L.var, cat:'what-now', src:L.src, t0:sj.t0, t1:sj.t1,
+                   bbox:[Math.min(...xs)-0.4,Math.min(...ys)-0.4,Math.max(...xs)+0.4,Math.max(...ys)+0.4],
+                   st:{...L}};
+        const i=rows.findIndex(x=>x.id===L.id);
+        if(i>=0) rows[i]=row; else rows.push(row);
+      }
+    }
+  }catch(_){ /* no station bake — the partner rows stay PLANNED */ }
+  // Impact layers (noreaster-impact.py): MRMS rain, the bathtub flood ESTIMATES, and the county
+  // exposure table. Built outside the catalog, which has no October 2025 impact run.
+  try{
+    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/impact.json`,{cache:'no-cache'}),8000);
+    if(r.ok){
+      const im=await r.json();
+      for(const L of im.layers||[]) rows.push({id:L.id, v:L.var, cat:L.cat, src:L.src,
+        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
+        baked:{...L, homeFrame:L.home||0, root:NOREASTER_ROOT}});
+      const C=im.counties;
+      if(C){
+        const gj=await (await withTimeout(fetch(`${NOREASTER_ROOT}/${C.file}`,{cache:'no-cache'}),8000)).json();
+        rows.push({id:C.id, v:C.var, cat:'what-if', src:C.src, t0:'2025-10-09', t1:'2025-10-15',
+                   bbox:NOREASTER_BBOX, vec:{...C, geojson:gj, summary:im.summary}});
+      }
+    }
+  }catch(_){ /* no impact bake — no impact rows */ }
   DATA.push(...rows);
 }
 
@@ -1995,6 +2041,9 @@ const CMAP_STOPS={
   turbo:['#30123b','#4145ab','#4675ed','#39a2fc','#1bcfd4','#41f7a3','#8bf063','#d2e935','#fbb938','#fd8035','#e34a21','#b11901','#7a0403'],
   rdbu_r:['#053061','#4393c3','#f7f7f7','#d6604d','#67001f'],
   bwr:['#0000ff','#ffffff','#ff0000'],   // matplotlib bwr — the site's SWOT SSHA ramp
+  // Flood depth over aerial imagery: saturated from the shallowest cell up, because a ramp that
+  // starts near white (blues) vanishes on a satellite basemap exactly where flooding is shallow.
+  flood:['#00e5ff','#00a2ff','#0060ff','#3d1bd6','#5a0090'],
   viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
   haline:['#2a186c','#20558f','#1f7e8a','#3ca66f','#a8c74a','#fdef9a'],
   blues:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],
@@ -2298,6 +2347,16 @@ try{
     // agent reads it on its next turn (LibreChat can't inject it into chat directly).
     const bridge=new URLSearchParams(location.search).get('bridge');
     map.on('click',e=>{
+      const hit=stationAt(e.point);
+      if(hit){
+        if(bridge) fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({lon:hit.lon,lat:hit.lat,layer:hit.lid,kind:'station',station:hit.sid,
+            t:new Date().toISOString()})}).catch(()=>{});
+        showStation(hit.lid,hit.sid);
+        return;
+      }
+      const cty=countyAt(e.point);
+      if(cty){ showCounty(cty,e.lngLat); return; }
       if(bridge){
         // Same filter and same `kind` as postMapState, for the same reason: the id this
         // POST names is the one the agent will hand to sample_point, so a GIBS or
@@ -3111,6 +3170,8 @@ function refreshPmt(r){
 }
 
 function buildSource(r){
+  if(r.st) return buildStationSource(r);
+  if(r.vec) return buildCountySource(r);
   if(r.wind) return buildWindSource(r);
   if(r.pmt) return buildPmtSource(r);
   if(r.baked) return buildBakedSource(r);
@@ -3125,6 +3186,8 @@ function buildSource(r){
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
 }
 function rebuildSource(r){
+  if(r.st) return refreshStations(r);   // recolour for the playhead's window
+  if(r.vec) return;                     // one storm-window summary; nothing changes per day
   if(r.wind) return refreshWind(r);     // swap the overlay's frame in place
   if(r.pmt) return refreshPmt(r);       // swap the pmtiles archive for this frame
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
@@ -3136,6 +3199,10 @@ function rebuildSource(r){
 }
 function restack(){ // walk bottom → top, each move parks the layer directly under the footprint
   for(const id of stack){ const r=active.get(id); if(r&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
+  // County outlines ride directly above their fill; station points stay above every raster and
+  // every county, whatever order the layers were switched on in.
+  for(const id of stack){ const r=active.get(id); if(r&&r.vec&&map.getLayer(r.lyrId+'-ln')) map.moveLayer(r.lyrId+'-ln','foot-fill'); }
+  for(const id of stack){ const r=active.get(id); if(r&&r.st&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
   sync3dLayers();   // every build, rebuild and time step ends here
 }
 // Embed bridge (?bridge=): report the current active-visible layer set to the MCP host
@@ -3156,7 +3223,7 @@ function postMapState(){
   // a confident answer about the wrong thing.
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
     .map(id=>{const r=active.get(id);
-      return {id, kind:missionKind(id)||(r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
+      return {id, kind:missionKind(id)||(r.st?'stations':r.vec?'counties':r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
               cmap:r.cmap, rescale:r.resc, scale:r.scale};});
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
@@ -3195,6 +3262,30 @@ function addLayer(d,opts={}){
   if(d.pend){ renderTree(); return; }
   if(!mapReady){ pending.push([d,opts]); return; }
   if(active.has(d.id)){ setVisible(d.id,true); if(opts.zoom!==false) zoomTo(d.id); renderTree(); return; }
+  // NOAA stations: points with their own series, nothing to probe and no raster to tile.
+  if(d.st){
+    const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap:null, resc:null, scale:'linear', resc0:null, scale0:'linear',
+             opacity:1, visible:true, deg:null, unit:d.st.unit, label:d.st.label, maxzoom:null, st:d.st,
+             enc:null, frame:null, span:[Date.parse(d.t0+'T00:00:00Z'),Date.parse(d.t1+'T00:00:00Z')]};
+    active.set(d.id,r); stack.push(d.id);
+    const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`);
+    buildSource(r); restack(); syncFootprints();
+    if(opts.zoom!==false) zoomTo(d.id);
+    renderTree(); renderLegends(); postMapState();
+    return;
+  }
+  // County exposure: polygons with their own attributes; nothing to probe, nothing per day.
+  if(d.vec){
+    const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap:null, resc:null, scale:'linear', resc0:null, scale0:'linear',
+             opacity:0.6, visible:true, deg:null, unit:null, label:d.vec.label, maxzoom:null, vec:d.vec,
+             enc:null, frame:null, span:[Date.parse(d.t0+'T00:00:00Z'),Date.parse(d.t1+'T00:00:00Z')]};
+    active.set(d.id,r); stack.push(d.id);
+    const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`);
+    buildSource(r); restack();
+    if(opts.zoom!==false) zoomTo(d.id);
+    renderTree(); renderLegends(); postMapState();
+    return;
+  }
   // A baked layer carries its own render spec in the manifest, so none of the
   // TiTiler-side guessing (colormap table, GSD regex, STAC probes) applies. The
   // wind layer is a third kind: a canvas overlay, not a MapLibre source at all.
@@ -3266,11 +3357,17 @@ function setVisible(id,on){
   r.visible=on;
   if(r.windOverlay) r.windOverlay.setVisible(on);
   else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
+  if(r.vec&&map.getLayer(r.lyrId+'-ln')) map.setLayoutProperty(r.lyrId+'-ln','visibility',on?'visible':'none');
   syncFootprints(); renderLegends(); postMapState(); sync3dLayers();
 }
 function setOpacity(id,v){
   const r=active.get(id); if(!r) return;
   r.opacity=v;
+  if(r.st){
+    if(map.getLayer(r.lyrId)){ map.setPaintProperty(r.lyrId,'circle-opacity',v); map.setPaintProperty(r.lyrId,'circle-stroke-opacity',v); }
+    sync3dLayers(); return;
+  }
+  if(r.vec){ if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'fill-opacity',v); return; }
   if(r.windOverlay) r.windOverlay.setOpacity(v);
   else if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
   sync3dLayers();
@@ -3288,6 +3385,7 @@ function setScale(id,lo,hi,scale){
 function dropLayer(id){
   const r=active.get(id); if(!r) return;
   if(r.windOverlay){ r.windOverlay.destroy(); r.windOverlay=null; }
+  if(map.getLayer(r.lyrId+'-ln')) map.removeLayer(r.lyrId+'-ln');
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
@@ -3299,7 +3397,7 @@ function syncFootprints(){
   if(!map||!map.getSource('foot')) return;
   const features=[];
   for(const id of stack){
-    const r=active.get(id); if(!r||!r.visible) continue;
+    const r=active.get(id); if(!r||!r.visible||r.st||r.vec) continue;   // points/counties need no outline
     features.push({type:'Feature',properties:{c:catHex(r.d.cat)},
       geometry:{type:'Polygon',coordinates:[ringFromBbox(bboxOf(r.d))]}});
   }
@@ -3346,6 +3444,8 @@ function labelUnitFor(r){
   return {label, unit, kShift:0};
 }
 function legendHtml(r){
+  if(r.st) return stLegendHtml(r);
+  if(r.vec) return countyLegendHtml(r);
   const d=r.d, b=r.baked;
   // Wind is its own ramp (m/s), not a CMAP_STOPS colormap — render it directly.
   if(r.wind){
@@ -3781,7 +3881,7 @@ function seriesSvg(pts,r,kShift,unit,daily){
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
 function showPixelValues(lngLat){
-  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec;}).reverse(); // topmost first
   if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
   const lon=+lngLat.lng.toFixed(5), lat=+lngLat.lat.toFixed(5);
   const seq=++pxSeq;   // a second click while the first is in flight wins
@@ -3992,6 +4092,11 @@ const SCEN_TITLE={
   precip_merra2:['Precipitation','MERRA-2'], ssha:['Sea-surface height anomaly','planned'],
   shoreline:['Shoreline position','CNES Shoreliner'], water_level:['Storm surge, water level','NOAA CO-OPS'],
   wave_height:['Significant wave height','NOAA NDBC'],
+  rain_mrms:['Rain, 24 h','NOAA MRMS'], rain_total:['Storm rain total, Oct 9–14','NOAA MRMS'],
+  flood_est_hampton_roads:['Flood estimate, Hampton Roads','gauge peak over USGS DEM'],
+  flood_est_lewes:['Flood estimate, Lewes–Rehoboth','gauge peak over USGS DEM'],
+  flood_est_cape_may:['Flood estimate, Cape May','gauge peak over USGS DEM'],
+  exposure:['Exposure by county: people, livestock, rain, flooding','Census · EPA NEI · NOAA'],
   PRECCON:['Convective precipitation','MERRA-2'], PRECTOT:['Total precipitation','MERRA-2'],
   PRECTOTCORR:['Bias-corrected precipitation','MERRA-2'],
   TotalPrecip_tavg:['Total precipitation','LIS'], SoilMoist_tavg_0:['Soil moisture','LIS'],
@@ -4737,6 +4842,8 @@ function apply3dLayers(){
   const coll=tileset3d.imageryLayers, want=new Map(), skipped=[];
   for(const id of stack){
     const r=active.get(id); if(!r||!r.visible) continue;
+    if(r.st) continue;                                  // drawn as entities by syncStations3d
+    if(r.vec){ skipped.push(nameOf(r.d)); continue; }   // county polygons: 2D only for now
     if(r.wind){ skipped.push(nameOf(r.d)); continue; }
     if(r.wms){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
     const s=spec3d(r); if(s) want.set(id,s);
@@ -4755,6 +4862,7 @@ function apply3dLayers(){
   }
   // New layers were appended on top; reorder only if that (or a 2D reorder) left it wrong.
   if(order.some((l,i)=>coll.indexOf(l)!==i)) for(const l of order) coll.raiseToTop(l);
+  syncStations3d();
   const sk=skipped.join(', ');
   if(sk&&sk!==skipped3d) show3dMsg(`Shown in 2D only: ${esc(sk)}`,6000);
   skipped3d=sk;
@@ -6363,6 +6471,253 @@ if(ephBaseOk()) setInterval(async()=>{
   }
 },30000);
 
+// ---------- NOAA stations (tide gauges + buoys) ----------
+// A station layer is points, each carrying an hourly series (noreaster-stations.py). The point
+// is coloured and sized by its peak inside the playhead's window — the day, or the range, or the
+// whole bake on "all time" — so scrubbing the time bar replays the storm station by station. A
+// gauge's ring turns amber/orange/red when the water in that window reached NOAA's minor/
+// moderate/major flood level for that gauge.
+const ST_STOPS=['#ffffb2','#fecc5c','#fd8d3c','#f03b20','#bd0026'];
+const FLOOD_COL={minor:'#fab219',moderate:'#ec835a',major:'#d03b3b'};
+const FLOODS=['minor','moderate','major'];
+function stWindow(s){
+  const t0=Date.parse(s.t0), n=s.hours;
+  if(!tWin) return [0,n-1];
+  return [Math.max(0,Math.floor((tWin.a-t0)/3.6e6)),Math.min(n-1,Math.floor((tWin.b-t0)/3.6e6))];
+}
+function stPeak(arr,i,j,min=false){
+  let best=null,bi=-1;
+  for(let k=i;k<=j;k++){ const v=arr&&arr[k]; if(v==null) continue; if(best==null||(min?v<best:v>best)){ best=v; bi=k; } }
+  return [best,bi];
+}
+function stFlood(s,i,j){
+  if(!s.flood||!s.series.water_level) return '';
+  const [w]=stPeak(s.series.water_level,i,j); let c='';
+  if(w!=null) for(const k of FLOODS) if(s.flood[k]!=null&&w>=s.flood[k]) c=k;
+  return c;
+}
+function stFeatures(r){
+  const L=r.st;
+  return {type:'FeatureCollection',features:L.stations.map(s=>{
+    const [i,j]=stWindow(s), [v]=i<=j?stPeak(s.series[L.metric],i,j):[null];
+    // -1 stands for "no value": MapLibre expressions compare numbers more reliably than nulls.
+    return {type:'Feature',geometry:{type:'Point',coordinates:[s.lon,s.lat]},
+            properties:{sid:s.id,v:v==null?-1:v,fl:i<=j?stFlood(s,i,j):''}};
+  })};
+}
+function stColor(v,[lo,hi]){
+  if(v==null||v<0) return '#949a9e';
+  const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*(ST_STOPS.length-1), k=Math.min(ST_STOPS.length-2,Math.floor(t)), f=t-k;
+  const c=h=>[1,3,5].map(o=>parseInt(h.substr(o,2),16)), a=c(ST_STOPS[k]), b=c(ST_STOPS[k+1]);
+  return '#'+a.map((x,n)=>Math.round(x+(b[n]-x)*f).toString(16).padStart(2,'0')).join('');
+}
+const stHover=new Set();
+function buildStationSource(r){
+  const [lo,hi]=r.st.ramp, at=k=>lo+(hi-lo)*k;
+  map.addSource(r.srcId,{type:'geojson',data:stFeatures(r)});
+  map.addLayer({id:r.lyrId,type:'circle',source:r.srcId,layout:{visibility:r.visible?'visible':'none'},
+    paint:{
+      'circle-color':['case',['<',['get','v'],0],'#949a9e',
+        ['interpolate',['linear'],['get','v'],...ST_STOPS.flatMap((c,k)=>[at(k/(ST_STOPS.length-1)),c])]],
+      'circle-radius':['case',['<',['get','v'],0],4,['interpolate',['linear'],['get','v'],lo,5,hi,13]],
+      'circle-stroke-color':['match',['get','fl'],'minor',FLOOD_COL.minor,'moderate',FLOOD_COL.moderate,'major',FLOOD_COL.major,'#ffffff'],
+      'circle-stroke-width':['case',['==',['get','fl'],''],1.5,3.5],
+      'circle-opacity':r.opacity,'circle-stroke-opacity':r.opacity}},'foot-fill');
+  if(!stHover.has(r.lyrId)){       // MapLibre keeps layer-scoped listeners across a re-add
+    stHover.add(r.lyrId);
+    map.on('mouseenter',r.lyrId,()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave',r.lyrId,()=>{ map.getCanvas().style.cursor=''; });
+  }
+}
+function refreshStations(r){
+  const src=map.getSource(r.srcId); if(src) src.setData(stFeatures(r));
+  if(stOpen&&stOpen.lid===r.d.id) showStation(stOpen.lid,stOpen.sid,true);
+  renderLegends(); sync3dLayers();
+}
+function stWindowLabel(){
+  if(!tWin) return 'whole window';
+  const a=fmtDay(tWin.a), b=fmtDay(tWin.b);
+  return a===b?a:`${a} → ${b}`;
+}
+function stLegendHtml(r){
+  const L=r.st, [lo,hi]=L.ramp, gauge=L.metric==='surge';
+  const ticks=[lo,(lo+hi)/2,hi].map(v=>`<span>${+v.toFixed(1)}</span>`).join('');
+  return `<div>
+    <div class="lg-t">${esc(L.label)} <span style="font-weight:500;color:var(--muted)">(${esc(L.unit)}, peak)</span></div>
+    <div class="lg-bar" style="background:linear-gradient(90deg,${ST_STOPS.join(',')})"></div>
+    <div class="lg-tk">${ticks}</div>
+    ${gauge?`<div class="st-lk">Ring: flood level reached ${FLOODS.map(k=>`<span><span class="st-ring" style="--rc:${FLOOD_COL[k]}"></span>${k}</span>`).join(' ')}</div>`:''}
+    <div class="lg-f"><span>${esc(stWindowLabel())}</span><span>${gauge?'NOAA CO-OPS':'NOAA NDBC'}</span></div>
+  </div>`;
+}
+function stationAt(point){
+  const ids=stack.filter(id=>{ const r=active.get(id); return r&&r.st&&r.visible&&map.getLayer(r.lyrId); })
+    .map(id=>active.get(id).lyrId);
+  if(!ids.length) return null;
+  const f=map.queryRenderedFeatures([[point.x-4,point.y-4],[point.x+4,point.y+4]],{layers:ids})[0];
+  if(!f) return null;
+  const lid=stack.find(id=>active.get(id)?.lyrId===f.layer.id), r=active.get(lid);
+  const s=r.st.stations.find(x=>x.id===f.properties.sid);
+  return s?{lid,sid:s.id,lon:s.lon,lat:s.lat}:null;
+}
+
+// The station popup: the numbers for the playhead's window, then the whole bake as small charts
+// with that window shaded in yellow (the console's TIME colour) and, for a gauge, NOAA's flood
+// levels drawn on the water-level axis.
+let stPopup=null, stOpen=null;
+function stChart(s,lines,{unit,thresholds=[],w=400,h=104}={}){
+  const n=s.hours, t0=Date.parse(s.t0);
+  const vals=lines.flatMap(l=>l.vals.filter(v=>v!=null)).concat(thresholds.map(t=>t.v));
+  if(!vals.length) return '';
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.08||0.5; lo-=pad; hi+=pad;
+  const L=34,R=6,T=6,B=16, X=i=>L+(w-L-R)*i/(n-1), Y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
+  const path=vs=>{ let d='',pen=false; vs.forEach((v,i)=>{ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1); pen=true; }); return d; };
+  const [i,j]=stWindow(s);
+  const band=tWin&&i<=j?`<rect x="${X(i)}" y="${T}" width="${Math.max(1.5,X(j)-X(i))}" height="${h-T-B}" fill="var(--color-h)" opacity=".18"/>`:'';
+  const days=[]; for(let k=0;k<n;k+=24*7) days.push(k);
+  const xt=days.map(k=>`<text x="${X(k)}" y="${h-4}" font-size="9" fill="var(--muted)">${fmtDay(t0+k*3.6e6).slice(5)}</text>`).join('');
+  const thr=thresholds.map(t=>`<line x1="${L}" x2="${w-R}" y1="${Y(t.v)}" y2="${Y(t.v)}" stroke="${t.c}" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="${w-R-2}" y="${Y(t.v)-2}" font-size="8.5" text-anchor="end" fill="${t.c}">${t.k}</text>`).join('');
+  const ln=lines.map(l=>`<path d="${path(l.vals)}" fill="none" stroke="${l.c}" stroke-width="${l.wd||1.4}" ${l.dash?'stroke-dasharray="3 3"':''}/>`).join('');
+  return `<svg class="st-ch" viewBox="0 0 ${w} ${h}" width="100%">
+    ${band}<line x1="${L}" x2="${L}" y1="${T}" y2="${h-B}" stroke="var(--color-a2)"/>
+    <text x="${L-4}" y="${T+8}" font-size="9" text-anchor="end" fill="var(--muted)">${+hi.toFixed(1)}</text>
+    <text x="${L-4}" y="${h-B}" font-size="9" text-anchor="end" fill="var(--muted)">${+lo.toFixed(1)}</text>
+    <text x="2" y="${(h-B)/2+3}" font-size="9" fill="var(--muted)">${esc(unit)}</text>
+    ${thr}${ln}${xt}</svg>`;
+}
+function stAt(s,k){ return k<0?'':new Date(Date.parse(s.t0)+k*3.6e6).toISOString().slice(5,13).replace('T',' ')+'Z'; }
+function showStation(lid,sid,refresh=false){
+  const r=active.get(lid); if(!r) return;
+  const s=r.st.stations.find(x=>x.id===sid); if(!s) return;
+  if(refresh&&!(stPopup&&stPopup.isOpen())) return;
+  stOpen={lid,sid};
+  const S=s.series, [i,j]=stWindow(s), gauge=r.st.metric==='surge', when=stWindowLabel();
+  const num=(v,u,d=2)=>v==null?'<span class="dim">no data</span>':`<b>${(+v).toFixed(d)}</b> ${u}`;
+  let facts='', charts='';
+  if(gauge){
+    const [sg,si]=stPeak(S.surge,i,j), [wl,wi]=stPeak(S.water_level,i,j), fl=stFlood(s,i,j);
+    facts=`<div class="st-f">Peak surge ${num(sg,'m')} <span class="dim">${stAt(s,si)}</span></div>
+      <div class="st-f">Highest water ${num(wl,'m above MLLW')} <span class="dim">${stAt(s,wi)}</span>
+      ${fl?` · <span style="color:${FLOOD_COL[fl]};font-weight:600">${fl} flooding</span>`:(s.flood&&s.flood.minor!=null&&wl!=null?' · <span class="dim">below flood level</span>':'')}</div>`;
+    charts=stChart(s,[{vals:S.predicted,c:'var(--color-a4)',dash:1,wd:1},{vals:S.water_level,c:'var(--color-c)'}],
+      {unit:'m',thresholds:FLOODS.filter(k=>s.flood&&s.flood[k]!=null).map(k=>({k,v:s.flood[k],c:FLOOD_COL[k]}))})
+      +`<div class="st-k"><span style="color:var(--color-c)">━</span> observed water level  <span style="color:var(--color-a4)">┅</span> predicted tide  (m above MLLW)</div>`;
+  }else{
+    const [hs,hi]=stPeak(S.wave_height,i,j), [g,gi]=stPeak(S.gust,i,j), [p,pi]=stPeak(S.pressure,i,j,true);
+    facts=`<div class="st-f">Highest waves ${num(hs,'m')} <span class="dim">${stAt(s,hi)}</span></div>`
+      +(S.gust?`<div class="st-f">Strongest gust ${num(g,'m/s',1)} <span class="dim">${stAt(s,gi)}</span></div>`:'')
+      +(S.pressure?`<div class="st-f">Lowest pressure ${num(p,'hPa',1)} <span class="dim">${stAt(s,pi)}</span></div>`:'');
+    if(S.wave_height) charts+=stChart(s,[{vals:S.wave_height,c:'var(--color-c)'}],{unit:'m'})
+      +`<div class="st-k">significant wave height, hourly</div>`;
+    else charts+=`<div class="st-k">This buoy's wave sensor reported nothing in this window.</div>`;
+  }
+  if(S.water_temp){
+    // The satellite SST analysis at this spot, one value per day held across its 24 hours, on the
+    // same axis as the water: where the two part is where the analysis is filling in under cloud.
+    const sat=s.sat_sst, satH=sat?Array.from({length:s.hours},(_,h)=>sat.daily[Math.floor(h/24)]??null):null;
+    charts+=stChart(s,[...(satH?[{vals:satH,c:'var(--color-a4)',dash:1,wd:1.3}]:[]),{vals:S.water_temp,c:'#ec835a'}],{unit:'°C',h:96})
+      +`<div class="st-k"><span style="color:#ec835a">━</span> water temperature, measured in the water`
+      +(sat?`  <span style="color:var(--color-a4)">┅</span> satellite analysis (MUR), cell ${sat.km} km away`:'')+`</div>`;
+    if(sat&&tWin){
+      const di=Math.floor((tWin.b-Date.parse(sat.t0+'T00:00:00Z'))/DAY), sv=sat.daily[di];
+      const [a,b]=[di*24,di*24+23].map(h=>Math.max(0,Math.min(s.hours-1,h)));
+      const wv=S.water_temp.slice(a,b+1).filter(v=>v!=null).sort((x,y)=>x-y), wm=wv.length?wv[wv.length>>1]:null;
+      if(sv!=null&&wm!=null) charts+=`<div class="st-f" style="margin-top:4px">On ${esc(fmtDay(tWin.b))}: water <b>${wm.toFixed(1)} °C</b> · satellite analysis <b>${sv.toFixed(1)} °C</b>
+        <span class="dim">(${sv>=wm?'+':''}${(sv-wm).toFixed(1)} °C)</span></div>`;
+    }
+  }
+  // Readings the bake removed as implausible (a sensor stuck on one value) show as a gap in the
+  // chart; say why here, so the gap reads as a judgement call rather than missing data.
+  const qc=(s.qc||[]).map(q=>`<div class="st-k st-qc">${esc(q.variable.replace('_',' '))}: ${q.hours} h of identical
+    ${esc(String(q.value))} readings removed (${esc(q.from.slice(5,13).replace('T',' '))}Z → ${esc(q.to.slice(5,13).replace('T',' '))}Z), likely a stuck sensor</div>`).join('');
+  const html=`<div class="px-h">${esc(s.name||s.id)}${s.state?', '+esc(s.state):''}</div>
+    <div class="st-id">${gauge?'NOAA CO-OPS tide gauge':'NOAA NDBC buoy'} ${esc(s.id)} · ${esc(when)}</div>
+    ${facts}${charts}${qc}`;
+  if(!stPopup) stPopup=new maplibregl.Popup({className:'pxpop stpop',closeButton:true,closeOnClick:false,offset:12,maxWidth:'440px'});
+  stPopup.setLngLat([s.lon,s.lat]).setHTML(html);
+  if(!stPopup.isOpen()) stPopup.addTo(map);
+}
+
+// Photoreal 3D: the same points as Cesium entities, rebuilt whenever the 2D layer set or the
+// playhead changes (apply3dLayers calls this after every restack).
+let st3d=null;
+function syncStations3d(){
+  if(!is3d||!viewer) return;
+  if(!st3d){ st3d=new Cesium.CustomDataSource('stations'); viewer.dataSources.add(st3d); }
+  st3d.entities.removeAll();
+  const hr=Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND;
+  for(const id of stack){
+    const r=active.get(id); if(!r||!r.st||!r.visible) continue;
+    const [lo,hi]=r.st.ramp;
+    for(const f of stFeatures(r).features){
+      const v=f.properties.v, fl=f.properties.fl;
+      st3d.entities.add({position:Cesium.Cartesian3.fromDegrees(...f.geometry.coordinates),
+        point:{pixelSize:v<0?8:10+16*Math.max(0,Math.min(1,(v-lo)/(hi-lo))),
+          color:Cesium.Color.fromCssColorString(stColor(v,[lo,hi])).withAlpha(r.opacity),
+          outlineColor:Cesium.Color.fromCssColorString(fl?FLOOD_COL[fl]:'#ffffff'),outlineWidth:fl?4:2,
+          heightReference:hr,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+    }
+  }
+}
+
+// ---------- County exposure (noreaster-impact.py) ----------
+// Fill = the county's mean storm rain on the rain layer's own ramp; outline = the NOAA flood
+// category any gauge in the county reached. The popup gives people and livestock, labelled as
+// EXPOSED: they are who lives in an affected county, not a count of who flooded.
+const RAIN_LOG=[1,300];
+function buildCountySource(r){
+  const stops=CMAP_STOPS.viridis, [lo,hi]=RAIN_LOG.map(Math.log), at=k=>Math.exp(lo+(hi-lo)*k);
+  map.addSource(r.srcId,{type:'geojson',data:r.vec.geojson});
+  map.addLayer({id:r.lyrId,type:'fill',source:r.srcId,layout:{visibility:r.visible?'visible':'none'},
+    paint:{'fill-color':['case',['<',['coalesce',['get','rain_mean'],0],1],'rgba(0,0,0,0)',
+      ['interpolate',['linear'],['get','rain_mean'],...stops.flatMap((c,k)=>[at(k/(stops.length-1)),c])]],
+      'fill-opacity':r.opacity}},'foot-fill');
+  map.addLayer({id:r.lyrId+'-ln',type:'line',source:r.srcId,layout:{visibility:r.visible?'visible':'none'},
+    paint:{'line-color':['match',['coalesce',['get','gauge_flood'],''],'minor',FLOOD_COL.minor,'moderate',FLOOD_COL.moderate,'major',FLOOD_COL.major,
+             ['case',['>',['get','flooded_km2_est'],0.5],'#08aeea','rgba(255,255,255,0.35)']],
+           'line-width':['case',['any',['in',['coalesce',['get','gauge_flood'],''],['literal',['moderate','major']]],['>',['get','flooded_km2_est'],0.5]],3,0.6]}},'foot-fill');
+  if(!stHover.has(r.lyrId)){
+    stHover.add(r.lyrId);
+    map.on('mouseenter',r.lyrId,()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave',r.lyrId,()=>{ map.getCanvas().style.cursor=''; });
+  }
+}
+function countyLegendHtml(r){
+  const s=r.vec.summary||{}, f=s.flood_affected||{};
+  return `<div>
+    <div class="lg-t">Storm rain by county <span style="font-weight:500;color:var(--muted)">(mm, mean Oct 9–14)</span></div>
+    <div class="lg-bar" style="background:linear-gradient(90deg,${CMAP_STOPS.viridis.join(',')})"></div>
+    <div class="lg-tk"><span>1</span><span>17</span><span>300</span></div>
+    <div class="st-lk">Outline: gauge flood ${FLOODS.map(k=>`<span><span class="st-ring" style="--rc:${FLOOD_COL[k]}"></span>${k}</span>`).join(' ')}
+      <span><span class="st-ring" style="--rc:#08aeea"></span>estimated flooding</span></div>
+    <div class="lg-f"><span>${f.counties?f.counties.length+' flood-affected counties':''}</span><span>Census 2020 · EPA NEI 2017</span></div>
+  </div>`;
+}
+function countyAt(point){
+  const ids=stack.filter(id=>{ const r=active.get(id); return r&&r.vec&&r.visible&&map.getLayer(r.lyrId); })
+    .map(id=>active.get(id).lyrId);
+  if(!ids.length) return null;
+  const f=map.queryRenderedFeatures(point,{layers:ids})[0];
+  return f?f.properties:null;
+}
+function showCounty(p,lngLat){
+  const n=v=>v==null?'—':Math.round(+v).toLocaleString();
+  const fl=p.gauge_flood&&p.gauge_flood!=='null'?p.gauge_flood:null;
+  const html=`<div class="px-h">${esc(p.name)}, ${esc(p.state)}</div>
+    <div class="st-id">Exposure by county · storm window Oct 9–15, 2025</div>
+    <div class="st-f">People <b>${n(p.pop2020)}</b> <span class="dim">(2020 Census)</span></div>
+    <div class="st-f">Swine <b>${n(p.swine)}</b> · cattle <b>${n(p.cattle)}</b> · poultry <b>${n(p.poultry)}</b> <span class="dim">(EPA NEI 2017, head)</span></div>
+    <div class="st-f">Storm rain <b>${p.rain_mean==null?'—':(+p.rain_mean).toFixed(0)} mm</b> mean, ${p.rain_max==null?'—':(+p.rain_max).toFixed(0)} mm max <span class="dim">(NOAA MRMS)</span></div>
+    <div class="st-f">NOAA gauge ${fl?`<span style="color:${FLOOD_COL[fl]};font-weight:600">${esc(fl)} flooding</span> at ${esc(p.gauge)}`:(p.gauge&&p.gauge!=='null'?`${esc(p.gauge)}: below moderate`:'<span class="dim">none within ~1 km</span>')}</div>
+    <div class="st-f">Estimated flooded land <b>${(+p.flooded_km2_est||0).toFixed(1)} km²</b> <span class="dim">(bathtub estimate; Hampton Roads, Lewes, Cape May only)</span></div>
+    <div class="st-k st-qc" style="color:var(--muted)">Exposed, not impacted: people and animals living in the county, not a count of who flooded.</div>`;
+  if(!stPopup) stPopup=new maplibregl.Popup({className:'pxpop stpop',closeButton:true,closeOnClick:false,offset:12,maxWidth:'440px'});
+  stOpen=null;
+  stPopup.setLngLat(lngLat).setHTML(html);
+  if(!stPopup.isOpen()) stPopup.addTo(map);
+}
+
 // ---------- Agent → map commands ----------
 // The other half of the click bridge: the MCP server queues fly_to / set_map_layers /
 // set_map_date / annotate_map commands at /map-command and this page polls for anything past
@@ -6504,8 +6859,22 @@ function drawAnn2d(){
   map.getSource('agent-ann').setData({type:'FeatureCollection',features:shapes});
   for(const id of ['ann-fill','ann-glow','ann-line']) map.moveLayer(id);   // above every raster
 }
+// The colour a value would have on a baked layer's own ramp — so a callout carrying a measured
+// value (a buoy's 22.3 °C) reads on the same scale as the map under it.
+function valueColor(id,v){
+  const d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id), b=d&&d.baked;
+  if(!b||!b.enc||v==null||!isFinite(v)) return null;
+  const stops=CMAP_STOPS[b.cmap]; if(!stops) return null;
+  const {vmin,vmax,scale}=b.enc;
+  let t=scale==='log'?(Math.log(v)-Math.log(vmin))/(Math.log(vmax)-Math.log(vmin)):(v-vmin)/(vmax-vmin);
+  t=Math.max(0,Math.min(1,t))*(stops.length-1);
+  const k=Math.min(stops.length-2,Math.floor(t)), f=t-k, rgb=h=>[1,3,5].map(o=>parseInt(h.substr(o,2),16));
+  const x=rgb(stops[k]), y=rgb(stops[k+1]);
+  return '#'+x.map((c,n)=>Math.round(c+(y[n]-c)*f).toString(16).padStart(2,'0')).join('');
+}
 function addAnnotation(a){
-  anns.push({features:a.features||[],label:a.label||'',color:a.color||'#ffb000',pulse:a.pulse!==false});
+  const vc=a.value!=null&&a.value_layer?valueColor(a.value_layer,+a.value):null;
+  anns.push({features:a.features||[],label:a.label||'',color:vc||a.color||'#ffb000',pulse:a.pulse!==false});
   drawAnn2d(); syncAnn3d();
   if(a.fly){
     const b=annBbox(a.features||[]);
@@ -6566,7 +6935,8 @@ function tourAnn(a){
   else if(a.lon!=null&&a.lat!=null) g={type:'Point',coordinates:[+a.lon,+a.lat]};
   const feats=g?[{type:'Feature',properties:{},geometry:g}]
     :(a.geojson?.type==='FeatureCollection'?a.geojson.features:a.geojson?[a.geojson.type==='Feature'?a.geojson:{type:'Feature',properties:{},geometry:a.geojson}]:[]);
-  return {features:feats||[],label:a.label||'',color:a.color||'#ffb000',pulse:a.pulse!==false};
+  return {features:feats||[],label:a.label||'',color:a.color||'#ffb000',pulse:a.pulse!==false,
+          value:a.value, value_layer:a.value_layer};
 }
 function buildTourCard(){
   const el=document.createElement('div');
@@ -6596,7 +6966,8 @@ function renderTourCard(s,i){
   el.querySelector('.tour-cap').textContent=s.caption||'';
   // The meta line names what is on screen in the console's own words, so a caption can always be
   // traced to a layer row: day · layer · source.
-  const d=(s.layers||[]).map(id=>CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id)).filter(Boolean)[0];
+  // The TOP layer (the list runs bottom → top): the one the shot is about.
+  const d=(s.layers||[]).map(id=>CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id)).filter(Boolean).pop();
   const meta=el.querySelector('.tour-meta'); meta.textContent='';
   if(s.date){ const b=document.createElement('span'); b.className='d'; b.textContent=s.date; meta.appendChild(b); }
   if(d) meta.append((s.date?'  ·  ':'')+nameOf(d)+(d.src?'  ·  '+d.src:''));
@@ -6648,6 +7019,9 @@ async function goShot(i){
   renderTourCard(s,i);
   renderTree();                            // the tree's tour row says which shot is playing
   clearAnnotations();
+  // A value or station popup belongs to the shot it was opened in; the next shot starts clean.
+  if(pxPopup) pxPopup.remove();
+  if(stPopup) stPopup.remove();
   if(s.layers){
     await withTimeout(tourPreload(s.layers),5000).catch(()=>{});   // this shot's pixels first
     await agentLayers({ids:s.layers,mode:'replace'},{quiet:true});
