@@ -2900,6 +2900,11 @@ async function refreshBaked(r,force){
     try{ r.baked.png=await loadBakedPng(r.baked.root||FLORENCE_ROOT,r.baked.file); }
     catch(err){ console.warn('baked PNG failed',r.baked.root,r.baked.file,err); return; }
     if(!active.has(r.d.id)) return;           // dropped while decoding
+    // The playhead moved while this call waited (a tour shot adds its layer on the last
+    // shot's day, then sets its own): a newer call owns the frame. Painting this one too
+    // sends MapLibre two updateImage calls, and the stale one could finish last and stay
+    // on screen — seen on the deployed tour, where the wait is a real download.
+    if(r.frame!==f) return;
   }
   const src=map.getSource(r.srcId); if(!src) return;
   src.updateImage({url: f<0 ? BLANK_PX : paintFrame(r,f)});
@@ -7022,12 +7027,18 @@ async function goShot(i){
   // A value or station popup belongs to the shot it was opened in; the next shot starts clean.
   if(pxPopup) pxPopup.remove();
   if(stPopup) stPopup.remove();
+  // The day goes first, so each layer's first paint is this shot's day. Set after the layers,
+  // a baked layer painted the last shot's day, then this one; over the network the stale
+  // paint could be the one left on screen (the deployed Hatteras shot sat on Oct 13).
+  const onDay=s.date?gotoDay(s.date):true;
   if(s.layers){
     await withTimeout(tourPreload(s.layers),5000).catch(()=>{});   // this shot's pixels first
+    if(my!==tour.gen) return;             // skipped past while its pixels loaded
     await agentLayers({ids:s.layers,mode:'replace'},{quiet:true});
   }
   if(my!==tour.gen) return;               // the user stepped on while layers resolved
-  if(s.date) gotoDay(s.date);
+  // A day outside the domain until this shot's layers joined it was clamped; set it again.
+  if(!onDay) gotoDay(s.date);
   if(s.fly) agentFly(s.fly);
   // Callouts land as the camera settles, so their lock-on is seen rather than flown past.
   setTimeout(()=>{ if(my===tour.gen) (s.annotate||[]).forEach(a=>addAnnotation(tourAnn(a))); },fd*750);
