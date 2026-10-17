@@ -98,6 +98,8 @@ Showing the map: when the user wants to see/view/show a layer, call open_map wit
 collection id(s) and return its `html` verbatim as an HTML artifact (embeds the live
 map). To read a value at a point, call sample_point (newest slice by default); if the
 user refers to a spot they clicked, call map_selection first, then sample_point there.
+If map_selection returns kind "bbox" (the user drew an area), call area_inventory for what
+ISS, NFSS/IASS and CMR hold there, and load what they pick.
 To show the user something on the open map, use fly_to, annotate_map, set_map_layers and
 set_map_date; map_status says what the map shows now.
 For a plain link, plan_ingest/run_ingest return a map_link, or call console_link.

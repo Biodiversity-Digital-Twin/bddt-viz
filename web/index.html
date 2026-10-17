@@ -424,6 +424,34 @@ html[data-embed] #mmAttr:focus-visible{outline:1px solid var(--color-c);outline-
    separates it from the badge. .mm-chip itself stays: the status chip is one. */
 .mm-chip.mm-st[hidden]{display:none}
 .mm-chip.mm-st .dot{width:6px;height:6px}
+/* Science HUD. Mono and tabular so a reading that changes under a moving cursor does not make
+   the chips beside it jitter. The tag's colour says what KIND of number this is (a satellite
+   retrieval, a gap-filled analysis, a gauge, a model, our estimate), and its title says what that
+   means — the distinction the Hatteras shot turned on: an analysis can lag the water by days. */
+#mmHud{display:flex;align-items:stretch;min-width:0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+#mmHud[hidden]{display:none}
+#mmHud .mm-chip{font-size:11.5px;gap:7px}
+#mmHud .mm-chip:empty{display:none}
+.hud-tag{font-size:9.5px;font-weight:700;letter-spacing:.7px;padding:1px 6px;border-radius:3px;
+  color:var(--hc,var(--color-a4));border:1px solid var(--hc,var(--color-a4));cursor:help}
+.hud-tag:empty{display:none}
+#hudKind:has(.hud-tag:empty){display:none}   /* only pictures on: no kind to name */
+.hud-when{color:var(--color-a4)}
+.hud-when .warn{color:var(--color-h)}
+#hudVal .n{color:var(--color-a4);max-width:22ch;overflow:hidden;text-overflow:ellipsis}
+#hudVal b{color:var(--color-a7);font-weight:600}
+#hudVal .dim{color:var(--color-a4)}
+/* Standalone already has the bottom-right lat/lon pill, so the band does not repeat it — except
+   under photoreal, where only the HUD follows the Cesium cursor. */
+html:not([data-embed]) #map:not(.photoreal) #hudLL{display:none}
+/* The widths are #mmTop's CONTENT box, i.e. after its 180 px #mapCtl reserve: about 340 px in a
+   520 px artifact frame. Drop the date first, then the coordinates, then the layer's name; the
+   reading and its kind are the point. */
+#mmTop{container-type:inline-size}
+@container (max-width:700px){ .hud-when{display:none} }
+@container (max-width:520px){ #hudLL{display:none!important} }
+@container (max-width:380px){ #hudVal .n{display:none} }
 /* The band runs to the very bottom of the map, and the Time UI starts at its right edge instead
    of crossing it — MMGIS's arrangement, and the reason its rail reads as one continuous column of
    chrome rather than a strip that the timeline cuts off. Only the BUTTONS stop above the Time UI,
@@ -591,6 +619,45 @@ html[data-embed] #mmAttr:focus-visible{outline:1px solid var(--color-c);outline-
 #layerPanel.closed #mpGrip{display:none}
 #layerPanel.resizing{transition:none}
 html[data-embed] #mpGrip{display:none}
+/* The bbox tool's panel takes #layerPanel's slot (the two never show together), narrower,
+   and as tall as its results. Closed is gone, as for the layer panel. */
+#areaPanel{top:calc(var(--mm-bar) + 12px);left:calc(var(--mm-bar) + 12px);width:min(330px,62%);
+  max-height:calc(100% - var(--mm-bar) - var(--mm-bottom) - var(--mm-nav) - 24px);overflow:hidden}
+#areaPanel.closed{display:none}
+#areaPanel .mp-head{cursor:default}
+#areaPanel .mp-head:hover{color:var(--color-a4)}
+#areaPanel .cnt{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px}
+.ar-x{border:none;background:none;color:var(--color-a4);padding:2px;margin-left:4px;display:flex}
+.ar-x:hover{color:var(--color-c-ink)}
+.ar-x .ic{width:15px;height:15px}
+#areaPanel .mp-body{padding:8px 9px;display:flex;flex-direction:column;gap:9px}
+#areaPanel .mp-foot{padding:6px 9px;border-top:1px solid var(--color-a1);display:flex;gap:8px;align-items:center}
+#areaPanel .btn{padding:4px 9px;font-size:11px}
+.ar-win{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-a4)}
+.ar-win input{flex:1;min-width:0;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--color-f);
+  background:var(--color-a-5,#141414);border:1px solid var(--color-a1);border-radius:5px;padding:3px 4px;color-scheme:dark}
+:root[data-theme="light"] .ar-win input{color-scheme:light}
+.ar-note{font-size:10px;color:var(--color-a4);margin-left:auto;text-align:right}
+.ar-sec{border:1px solid var(--color-a1);border-radius:7px;overflow:hidden}
+.ar-sh{display:flex;align-items:baseline;gap:6px;padding:5px 8px;background:var(--color-a1-5);
+  font-size:10.5px;font-weight:700;letter-spacing:.4px;color:var(--color-f)}
+.ar-sh .ar-sub{font-weight:500;letter-spacing:0;color:var(--color-a4);font-size:10px}
+.ar-sh .ar-n{margin-left:auto;font-weight:600;color:var(--color-a4)}
+.ar-row{display:flex;align-items:center;gap:7px;padding:5px 8px;border-top:1px solid var(--color-a1);font-size:11px}
+.ar-row .ar-t{flex:1;min-width:0;line-height:1.3}
+.ar-row .ar-t b{font-weight:600;color:var(--color-f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-row .ar-t span{color:var(--color-a4);font-size:10px}
+.ar-row .ar-t .err{color:var(--s8,#e34948)}
+.ar-row button{flex:none;font-size:10.5px;padding:3px 8px;border-radius:5px;border:1px solid var(--color-a1);
+  background:transparent;color:var(--color-c-ink);font-weight:600}
+.ar-row button:hover:not(:disabled){background:var(--color-a1)}
+.ar-row button:disabled{color:var(--color-a3);cursor:default}
+.ar-empty{padding:6px 8px;border-top:1px solid var(--color-a1);font-size:10.5px;color:var(--color-a4)}
+.ar-more{padding:4px 8px;border-top:1px solid var(--color-a1);font-size:10.5px}
+.ar-more button{border:none;background:none;color:var(--color-c-ink);padding:0;font-size:10.5px}
+/* Drawing: the crosshair says the next drag draws rather than pans. */
+#map.area-draw .maplibregl-canvas{cursor:crosshair!important}
+#map.photoreal #mmArea{display:none}
 #layerPanel .mp-body{padding:7px 8px}
 #layerPanel .mp-foot{padding:6px 8px;border-top:1px solid var(--color-a1);display:flex;gap:6px;align-items:center}
 /* keep-up status: freshness, then the model's read of the newest data */
@@ -1016,6 +1083,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-target" viewBox="0 0 24 24"><path d="M11,2V4.07C7.38,4.53 4.53,7.38 4.07,11H2V13H4.07C4.53,16.62 7.38,19.47 11,19.93V22H13V19.93C16.62,19.47 19.47,16.62 19.93,13H22V11H19.93C19.47,7.38 16.62,4.53 13,4.07V2M11,6.08V8H13V6.09C15.5,6.5 17.5,8.5 17.92,11H16V13H17.91C17.5,15.5 15.5,17.5 13,17.92V16H11V17.91C8.5,17.5 6.5,15.5 6.08,13H8V11H6.09C6.5,8.5 8.5,6.5 11,6.08M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11Z"/></symbol>
   <symbol id="i-calendar-range" viewBox="0 0 24 24"><path d="M9,10H7V12H9V10M13,10H11V12H13V10M17,10H15V12H17V10M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z"/></symbol>
   <symbol id="i-magnify" viewBox="0 0 24 24"><path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></symbol>
+  <!-- A dashed selection box with a solid drag handle: "draw an area". -->
+  <symbol id="i-bbox" viewBox="0 0 24 24"><path d="M2,2H5V4H4V5H2V2M7,2H10V4H7V2M12,2H15V4H12V2M17,2H20V5H18V4H17V2M2,7H4V10H2V7M18,7H20V10H18V7M2,12H4V15H2V12M2,17H4V18H5V20H2V17M7,18H10V20H7V18M12,13H22V22H12V13M14,15V20H20V15H14Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
   <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
@@ -1156,6 +1225,14 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
                where you go to CHANGE it, so the copy up here was a second place to check and one
                more thing to keep in sync. -->
           <div class="mm-chip mm-st" id="mmStatus" hidden><span class="dot" id="mmDot"></span><span id="mmStatTxt"></span></div>
+          <!-- The science HUD: what kind of number the map is showing, for when, and what it reads
+               under the cursor. In the band because the band's middle was empty — it costs no map,
+               which is what got the lat/lon pill dropped from the embed. See "Science HUD". -->
+          <div id="mmHud" hidden>
+            <div class="mm-chip" id="hudKind"><span class="hud-tag" id="hudTag"></span><span class="hud-when" id="hudWhen"></span></div>
+            <div class="mm-chip" id="hudLL"></div>
+            <div class="mm-chip" id="hudVal"></div>
+          </div>
         </div>
         <!-- The rail, starting below the band as MMGIS's #toolbar does. One 34px rounded-square
              button per tool with an 18px glyph, MMGIS's .toolButton metric; the active button
@@ -1168,6 +1245,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <button class="mm-tool" data-tool="legendStack" data-label="Legend"
                     data-empty="Legend — nothing to show until a layer is visible"
                     title="Legend"><svg class="ic"><use href="#i-map-legend"/></svg></button>
+            <button class="mm-tool" id="mmArea" title="Area — draw a box on the map to find data in it (ISS catalog, NFSS forecasts, IASS impact, NASA CMR)"><svg class="ic"><use href="#i-bbox"/></svg></button>
           </div>
           <div class="mm-grp mm-bot">
             <button class="mm-tool" id="mmLink" title="Copy a deep link to this exact view"><svg class="ic"><use href="#i-link-variant"/></svg></button>
@@ -1203,6 +1281,24 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           </div>
         </div>
 
+        <!-- The bbox tool's panel: the box, a window to search, and what each of the three
+             places CZDT data lives holds for it. Shares #layerPanel's slot (opening one
+             closes the other). Filled by the "Area selection" script. -->
+        <div class="mpanel closed" id="areaPanel">
+          <div class="mp-head"><svg class="ic" style="width:15px;height:15px"><use href="#i-bbox"/></svg>Area<span class="cnt" id="areaBoxTxt"></span>
+            <button class="ar-x" id="areaClose" title="Close and clear the box"><svg class="ic"><use href="#i-close"/></svg></button></div>
+          <div class="mp-body">
+            <div class="ar-win">
+              <input type="date" id="areaFrom" aria-label="From"><span>→</span><input type="date" id="areaTo" aria-label="To">
+              <button class="btn" id="areaGo">Search</button>
+            </div>
+            <div id="areaRes"></div>
+          </div>
+          <div class="mp-foot">
+            <button class="btn ghost" id="areaRedraw">Draw again</button>
+            <span class="ar-note" id="areaNote"></span>
+          </div>
+        </div>
         <div class="mpanel" id="legendStack" hidden>
           <div class="mp-head" data-toggle="legendStack"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>Legend</div>
           <div class="mp-body" id="legendBody"></div>
@@ -1716,7 +1812,26 @@ async function loadPrecip(){
 // row on the second call, and `loadCatalog`'s id-keyed merge keeps whichever DATA row it
 // meets first, so a duplicate is not harmless. Returns the set of ids now live, which is
 // what ephSettle and the poller below compare against.
-const EPH_BASE=(new URLSearchParams(location.search).get('eph')||'').trim().replace(/\/+$/,'');
+// The MCP server, for the bbox tool's /area-search and /area-load. From the link when open_map
+// made it (?bridge=…/map-click, ?eph=…/ephemeral); otherwise only where this console is the
+// deployed one — beside the server under …/czdt/console/ (Caddy's …/czdt/mcp/), or on the
+// console.<host> name (mcp.<host>). Anywhere else (GitHub Pages, a laptop) it stays empty and
+// the panel says the area search needs the server, rather than probing for one.
+const MCP_BASE=(()=>{
+  const p=new URLSearchParams(location.search), abs=u=>/^https?:\/\//i.test(u)?u.replace(/\/+$/,''):'';
+  const b=abs((p.get('bridge')||'').trim().replace(/\/map-click$/,''));
+  if(b) return b;
+  const e=abs((p.get('eph')||'').trim().replace(/\/+$/,'').replace(/\/ephemeral$/,''));
+  if(e) return e;
+  const m=location.pathname.match(/^(.*)\/czdt\/console\//);
+  if(m) return location.origin+m[1]+'/czdt/mcp';
+  if(/^console\./.test(location.hostname)) return location.protocol+'//'+location.host.replace(/^console\./,'mcp.');
+  return '';
+})();
+// ?eph= as before; on the deployed console without one, the same server's store — a layer the
+// bbox panel loads lands there, and the console has to be able to read it back.
+const EPH_BASE=((new URLSearchParams(location.search).get('eph')||'').trim()
+  ||(MCP_BASE?MCP_BASE+'/ephemeral':'')).replace(/\/+$/,'');
 const ephBaseOk=()=>/^https?:\/\//i.test(EPH_BASE);
 // The dated deep link. ?t= is the day to park the playhead on; ?treq= is the day the user
 // actually asked for, sent only when it differs — that pair is what lets a link say "you
@@ -2347,6 +2462,7 @@ try{
     // agent reads it on its next turn (LibreChat can't inject it into chat directly).
     const bridge=new URLSearchParams(location.search).get('bridge');
     map.on('click',e=>{
+      if(areaMode||Date.now()-areaSwallow<400) return;   // drawing a box, or the click that ended it
       const hit=stationAt(e.point);
       if(hit){
         if(bridge) fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
@@ -3422,9 +3538,10 @@ const legendBox=document.getElementById('legendStack');
 const legendBody=document.getElementById('legendBody');
 function renderLegends(){
   const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
-  if(!vis.length){ legendBox.hidden=true; legendBody.innerHTML=''; syncRail(); return; }
+  if(!vis.length){ legendBox.hidden=true; legendBody.innerHTML=''; syncRail(); hudRefresh(); return; }
   legendBox.hidden=false;
   legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
+  hudRefresh();   // the HUD describes the same topmost layer
   // The legend auto-appears with the first visible layer, so the rail button has to follow it
   // rather than own it — otherwise the button reads "off" over an open legend.
   syncRail();
@@ -3612,6 +3729,9 @@ function titilerPoint(r,lon,lat,signal){
   p.catch(()=>pointCache.delete(url));   // don't cache a transient failure
   return p;
 }
+// What a transparent pixel means where it is not a satellite's missing retrieval: the impact
+// layers (noreaster-impact.py) mask values below their floor, so empty is an answer there.
+const BAKED_EMPTY=[[/rain_/,'under 1 mm, or no radar'],[/flood_est/,'dry in this estimate']];
 // The filmstrip is 8-bit: alpha 0 = no retrieval (cloud, land, no overpass), and the byte
 // is the value's position on the manifest's ramp, linear or log. A byte of 0 or 255 means
 // the true value was clipped there, so report it as a bound rather than as the endpoint.
@@ -3631,7 +3751,7 @@ async function bakedPoint(r,lon,lat){
   const iy=Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*H);
   if(ix<0||iy<0||ix>=W||iy>=H) return {note:'outside footprint'};
   const k=((f*H+iy)*W+ix)*4;
-  if(!b.png.px[k+3]) return {note:'no retrieval'};
+  if(!b.png.px[k+3]) return {note:(BAKED_EMPTY.find(([re])=>re.test(r.d.id))||[,'no retrieval'])[1]};
   const e=b.enc; if(!e) return {note:'no encoding'};
   const t=b.png.px[k]/255;
   const value=e.scale==='log'
@@ -4683,6 +4803,7 @@ async function buildViewer(){
       if(is3d) show3dMsg(pending||processing?'<span class="spin"></span> streaming photoreal tiles…':null);
     });
     v.camera.moveEnd.addEventListener(()=>{ if(is3d) postMapState(); });   // map_status sees the 3D camera too
+    hudBind3d(v);
   }catch(e){ v.destroy(); throw e; }
   return v;
 }
@@ -5414,6 +5535,7 @@ function applyTime(){
   syncTime();
   for(const id of stack){ const r=active.get(id); if(r) rebuildSource(r); }
   renderTree();
+  hudRefresh();   // a resting cursor reads the new day
 }
 tT.oninput=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); syncTime(); };
 tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(); };
@@ -5710,6 +5832,355 @@ map.on('zoomend',()=>setCoord(null));
 // Not inside map.on('load'): by the time this line runs the style may already be loaded, and
 // that callback would then never fire.
 setCoord(null);
+// ---------- Science HUD ----------
+// Three chips in the top band: what KIND of number the map is showing and for when, the
+// cursor's position, and what the layer under it reads there. The click popup still answers
+// "what does every layer say here"; this answers "what am I looking at" without a click, and
+// keeps answering as the playhead moves under a resting cursor.
+// Kinds are checked in order, first match wins. Each `def` is the tag's tooltip and says what
+// the kind does NOT tell you, because that is what an audience gets wrong.
+const HUD_KINDS=[
+  [r=>r.st, 'IN SITU','--s3','Measured in the water by a NOAA tide gauge or buoy, hourly. Ground truth at one point.'],
+  [r=>r.vec, 'EXPOSURE','--s2','County counts (2020 Census, EPA NEI 2017 livestock) joined to storm rain and gauge flood levels: who and what was there, not who was harmed.'],
+  [r=>/flood_est/.test(r.d.id), 'ESTIMATE','--s5','Our estimate, not an observation: a gauge\'s peak water level spread over USGS elevation. Ignores seawalls, drains and how long the peak lasted.'],
+  [r=>/^SCENARIO/i.test((r.baked||{}).src||''), 'WHAT-IF','--s5','A counterfactual computed from the observed storm. Nobody measured this.'],
+  [r=>/rain_/.test(r.d.id), 'RADAR+GAUGE','--s1','NOAA MRMS: radar rainfall corrected with rain gauges, 24 h totals.'],
+  [r=>/analysed_sst|sst_anomaly/.test(r.d.id), 'ANALYSIS','--s4','Gap-filled analysis (MUR L4). Under cloud the value is interpolated from other sensors and earlier days, so it can lag the real water by days.'],
+  [r=>r.wind, 'MODEL','--s7','NOAA GFS model winds, not a measurement.'],
+  [r=>catOf(r.d.id)==='what-next', 'FORECAST','--next','A model forecast for this day, not an observation.'],
+  [r=>/lis_|nwm|chesroms|SoilMoist|FloodedFrac|TotalPrecip|Streamflow|_tavg/i.test(r.d.id), 'MODEL','--s7','Computed by a model run, not measured.'],
+  [r=>r.wms, 'VECTOR','--color-a4','Outlines from the CZDT GeoServer.'],
+  [r=>(r.baked&&(r.baked.cadence==='8-day'||r.baked.cadence==='static')), 'COMPOSITE','--s1','Combined over several days: fewer cloud gaps, less exact timing.'],
+  [()=>true, 'SATELLITE','--s1','A satellite retrieval for this day. Blank where cloud, land or no overpass hid the surface.'],
+];
+const hudEl=document.getElementById('mmHud'), hudTagEl=document.getElementById('hudTag'),
+      hudWhenEl=document.getElementById('hudWhen'), hudLLEl=document.getElementById('hudLL'),
+      hudValEl=document.getElementById('hudVal');
+let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
+// A pre-coloured picture (a GIBS palette that is not categorical, a PMTiles archive) has no value
+// in its pixels, so the HUD passes over it to the layer underneath, or says nothing at all.
+const hudPicture=r=>!!(r.pmt||(r.gibs&&!r.gibs.categorical));
+const hudVis=()=>stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!hudPicture(r);}).reverse();   // topmost first
+const shortName=r=>labelUnitFor(r).label.replace(/\s*\([^)]*\)\s*$/,'');
+function hudKind(r){ const k=HUD_KINDS.find(([t])=>t(r)); return {tag:k[1],col:k[2],def:k[3]}; }
+// Which period the layer's picture stands for, against the day the playhead is on.
+function hudWhen(r){
+  const day=tWin?fmtDay(tWin.b):null, g=groupOf(r.d.id)[0];
+  const scope=/^czdt_keepup-/.test(r.d.id)?'live · ':g==='Forecast'?'forecast · ':'';
+  if(r.st) return scope+'peak '+stWindowLabel();
+  if(r.vec) return 'storm window Oct 9–15, 2025';
+  const b=r.baked;
+  if(b){
+    if(b.cadence==='static') return scope+'one summary of the event';
+    const f=r.frame; if(!(f>=0)) return scope+(day?`no frame on ${day}`:'no frame');
+    const t=b.times[f];
+    if(b.cadence==='8-day') return scope+`8-day ${t} → ${fmtDay(Date.parse(t+'T00:00:00Z')+7*DAY)}`;
+    return scope+`daily · ${t}`;
+  }
+  if(r.gibs){
+    if(!r.day) return 'no picture on this day';
+    const lag=day?Math.round((Date.parse(day)-Date.parse(r.day))/DAY):0;
+    return lag>0?`${r.day} <span class="warn">· ${lag} d before the day shown</span>`:r.day;
+  }
+  return scope+(day||'all time');
+}
+// The layer the cursor is reading: a station under it, else the topmost layer that has
+// something at this point (a county polygon only where there is one).
+function hudTarget(pt){
+  const vis=hudVis(); if(!vis.length) return null;
+  if(pt&&!is3d){ const s=stationAt(pt); if(s) return {r:active.get(s.lid),sid:s.sid}; }
+  for(const id of vis){
+    const r=active.get(id);
+    if(r.st) continue;
+    if(r.vec){ const c=(pt&&!is3d)?countyAt(pt):null; if(c) return {r,county:c}; continue; }
+    return {r};
+  }
+  return {r:active.get(vis[0])};     // only stations/counties on, cursor over none of them
+}
+function hudSetKind(r){
+  const k=hudKind(r);
+  hudTagEl.textContent=k.tag; hudTagEl.title=k.def; hudTagEl.style.setProperty('--hc',`var(${k.col})`);
+  hudWhenEl.innerHTML=hudWhen(r);
+}
+const n0=v=>v==null?'—':Math.round(+v).toLocaleString();
+// Three significant figures at most: a baked layer is 8-bit, 256 steps across its ramp, so the
+// popup's 0.7176 °C claims a precision the pixel does not hold.
+function hudFmt(v){
+  if(v==null||!isFinite(v)) return null;
+  const a=Math.abs(v);
+  if(a>=100) return Math.round(v).toLocaleString();
+  if(a>=10) return v.toFixed(1);
+  if(a>=1) return v.toFixed(2);
+  if(a>=0.01) return String(+v.toPrecision(2));
+  return a===0?'0':v.toExponential(1);
+}
+function hudRead(t){
+  const r=t.r, seq=++hudSeq, ll=hudLL;
+  if(hudAbort){ hudAbort.abort(); hudAbort=null; }
+  clearTimeout(hudTimer);
+  if(t.sid){
+    const L=r.st, s=L.stations.find(x=>x.id===t.sid), [i,j]=stWindow(s), [v]=i<=j?stPeak(s.series[L.metric],i,j):[null];
+    const fl=i<=j?stFlood(s,i,j):'';
+    hudValEl.innerHTML=`<span class="n">${esc(s.name||s.id)}</span>`+(v==null?'<span class="dim">no data</span>'
+      :`${L.metric==='surge'?'surge':'waves'} <b>${hudFmt(v)}</b> ${esc(L.unit)}`)+(fl?` <span class="dim">· ${fl} flooding</span>`:'');
+    return;
+  }
+  if(t.county){
+    const p=t.county;
+    hudValEl.innerHTML=`<span class="n">${esc(p.name)}, ${esc(p.state)}</span><b>${n0(p.pop2020)}</b> people · rain <b>${hudFmt(+p.rain_mean)}</b> mm`;
+    return;
+  }
+  if(r.st||r.vec){ hudValEl.innerHTML=`<span class="dim">point at a ${r.st?'station':'county'}</span>`; return; }
+  if(!ll){ hudValEl.innerHTML=`<span class="n">${esc(shortName(r))}</span><span class="dim">point at the map</span>`; return; }
+  const {unit,kShift}=labelUnitFor(r), name=`<span class="n">${esc(shortName(r))}</span>`;
+  const put=({value,bound,text,note})=>{
+    if(seq!==hudSeq) return;
+    if(text!=null){ hudValEl.innerHTML=name+`<b>${esc(text)}</b>`; return; }
+    const v=value==null?null:hudFmt(value+kShift);
+    hudValEl.innerHTML=name+(v==null?`<span class="dim">${esc(note||'no data')}</span>`
+      :`<b>${esc((bound||'')+v)}</b>${unit?` ${esc(unit)}`:''}`);
+  };
+  // A baked filmstrip or the wind grid is already in memory: read it on every move. Anything
+  // else is a request (TiTiler, a GIBS tile, WFS), so wait for the cursor to rest, and cancel
+  // the last one if it moves on.
+  if(r.baked||r.wind){ samplePoint(r,ll.lng,ll.lat).then(put); return; }
+  hudValEl.innerHTML=name+'<span class="dim">…</span>';
+  hudTimer=setTimeout(()=>{
+    hudAbort=new AbortController();
+    samplePoint(r,+ll.lng.toFixed(5),+ll.lat.toFixed(5),hudAbort.signal).then(put);
+  },350);
+}
+function hudUpdate(){
+  hudRaf=0;
+  // A resting cursor stays on the same SCREEN point while a tour shot flies the camera, so the
+  // place it reads moves under it: take the position from the point, not the last event.
+  if(hudPt&&!is3d) hudLL=map.unproject(hudPt);
+  const t=hudTarget(hudPt);
+  hudEl.hidden=!t&&!hudLL;
+  hudLLEl.textContent=hudLL?`${Math.abs(hudLL.lat).toFixed(4)}°${hudLL.lat<0?'S':'N'} ${Math.abs(hudLL.lng).toFixed(4)}°${hudLL.lng<0?'W':'E'}`:'';
+  if(!t){ hudTagEl.textContent=''; hudWhenEl.textContent=''; hudValEl.textContent=''; return; }
+  hudSetKind(t.r);
+  hudRead(t);
+}
+// Coalesced to one update a frame: mousemove fires faster than a reading is worth.
+function hudRefresh(){ if(!hudRaf) hudRaf=requestAnimationFrame(hudUpdate); }
+function hudMove(pt,ll){ hudPt=pt; hudLL=ll; hudRefresh(); }
+map.on('mousemove',e=>hudMove(e.point,e.lngLat));
+map.on('click',e=>hudMove(e.point,e.lngLat));         // touch: there is no hover, a tap reads
+map.on('moveend',hudRefresh);
+map.getCanvas().addEventListener('mouseleave',()=>{ if(!is3d) hudMove(null,null); });
+// Photoreal: Cesium owns the pointer. The point on the Google mesh under the cursor, else on the
+// ellipsoid; nothing when the cursor is on the sky. Throttled — a mesh pick is a depth read.
+function hudBind3d(v){
+  const h=new Cesium.ScreenSpaceEventHandler(v.scene.canvas);
+  let last=0;
+  h.setInputAction(m=>{
+    const now=performance.now(); if(now-last<80) return; last=now;
+    const sc=v.scene, p=m.endPosition;
+    let c=sc.pickPositionSupported?sc.pickPosition(p):undefined;
+    if(!c){ const ray=v.camera.getPickRay(p), hit=ray&&Cesium.IntersectionTests.rayEllipsoid(ray,Cesium.Ellipsoid.WGS84);
+            if(hit) c=Cesium.Ray.getPoint(ray,hit.start); }
+    if(!c){ hudMove(null,null); return; }
+    const g=Cesium.Cartographic.fromCartesian(c);
+    hudMove(null,{lng:Cesium.Math.toDegrees(g.longitude),lat:Cesium.Math.toDegrees(g.latitude)});
+  },Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+}
+// ---------- Area selection (the bbox tool) ----------
+// The map as the way in: draw a box, get what the three places CZDT data lives hold for it —
+// ISS (the STAC catalog, items checked in the window), NFSS forecasts and IASS impact runs
+// (their own S3 outputs, Chesapeake grid only), and the NASA CMR products the server pulls on
+// demand — then put any of them on the map. The server does the looking (/area-search, one
+// request per section so each fills as it lands) and the loading (/area-load, into its
+// in-memory store, read back through /ephemeral like any on-demand layer). The box also goes
+// to the agent through /map-click, so "what's in my box?" works in the chat as well.
+const areaPanel=document.getElementById('areaPanel'), areaBtn=document.getElementById('mmArea'),
+      areaRes=document.getElementById('areaRes'), areaNote=document.getElementById('areaNote'),
+      areaFrom=document.getElementById('areaFrom'), areaTo=document.getElementById('areaTo');
+let areaMode=false, areaA=null, areaBox=null, areaSwallow=0, areaSeq=0;
+const areaBoxOf=(a,b)=>[Math.min(a.lng,b.lng),Math.min(a.lat,b.lat),Math.max(a.lng,b.lng),Math.max(a.lat,b.lat)]
+  .map(v=>+v.toFixed(4));
+function areaShow(bb){
+  const fc={type:'FeatureCollection',features:bb?[{type:'Feature',properties:{},geometry:{type:'Polygon',
+    coordinates:[[[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]],[bb[0],bb[1]]]]}}]:[]};
+  if(!map.getSource('area-sel')){
+    map.addSource('area-sel',{type:'geojson',data:fc});
+    map.addLayer({id:'area-fill',type:'fill',source:'area-sel',paint:{'fill-color':'#08aeea','fill-opacity':0.08}});
+    map.addLayer({id:'area-line',type:'line',source:'area-sel',paint:{'line-color':'#08aeea','line-width':2,'line-dasharray':[2,1.5]}});
+  }else map.getSource('area-sel').setData(fc);
+  for(const id of ['area-fill','area-line']) map.moveLayer(id);   // above every raster
+}
+function areaDrawMode(on){
+  areaMode=on; areaA=null;
+  document.getElementById('map').classList.toggle('area-draw',on);
+  areaBtn.classList.toggle('on',on||!areaPanel.classList.contains('closed'));
+  // Panning would fight the drag; box-zoom and double-click zoom are the same gesture's cousins.
+  for(const h of ['dragPan','boxZoom','doubleClickZoom']) on?map[h].disable():map[h].enable();
+  if(on) toast('Drag a box on the map · Esc cancels',3500);
+}
+function areaClose(){
+  areaPanel.classList.add('closed'); areaBox=null; areaSeq++;
+  if(map.getSource('area-sel')) areaShow(null);
+  areaDrawMode(false);
+}
+// Open beside the rail where the layer panel sits; the two never share the slot.
+function areaOpen(){
+  document.getElementById('layerPanel').classList.add('closed');
+  areaPanel.classList.remove('closed'); syncRail();
+  areaBtn.classList.add('on');
+}
+areaBtn.onclick=()=>{
+  if(areaMode){ areaDrawMode(false); return; }
+  if(!areaPanel.classList.contains('closed')){ areaClose(); return; }
+  areaDrawMode(true);
+};
+document.getElementById('areaClose').onclick=areaClose;
+document.getElementById('areaRedraw').onclick=()=>areaDrawMode(true);
+document.getElementById('areaGo').onclick=()=>areaBox&&areaSearch();
+// Opening the layer panel from the rail hides this one, the reverse of areaOpen.
+// Deferred: this button listener runs before the rail's own toggle, which is on the container.
+document.querySelector('#mmRail [data-tool="layerPanel"]').addEventListener('click',()=>setTimeout(()=>{
+  if(!document.getElementById('layerPanel').classList.contains('closed')){
+    areaPanel.classList.add('closed'); areaBtn.classList.toggle('on',areaMode);
+  }
+},0));
+const areaDown=e=>{ if(!areaMode) return; e.preventDefault(); areaA=e.lngLat; };
+const areaMoveFn=e=>{ if(areaMode&&areaA) areaShow(areaBoxOf(areaA,e.lngLat)); };
+const areaUp=e=>{
+  if(!areaMode||!areaA) return;
+  const a=map.project(areaA), b=e.point;
+  const bb=areaBoxOf(areaA,e.lngLat);
+  areaSwallow=Date.now();            // the click that ends a drag is not a value click
+  areaDrawMode(false);
+  if(Math.abs(a.x-b.x)<6||Math.abs(a.y-b.y)<6){ areaShow(areaBox); toast('Too small — drag a box',2500); return; }
+  areaPick(bb);
+};
+map.on('mousedown',areaDown); map.on('mousemove',areaMoveFn); map.on('mouseup',areaUp);
+map.on('touchstart',e=>{ if(areaMode&&e.points.length===1) areaDown(e); });
+map.on('touchmove',areaMoveFn); map.on('touchend',areaUp);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&areaMode){ areaDrawMode(false); areaShow(areaBox); } });
+const areaDay=ms=>fmtDay(ms);
+function areaPick(bb){
+  areaBox=bb; areaShow(bb);
+  // The window: the time bar's range if it has one, else the 30 days ending on the day shown
+  // (or today). Editable — the dates are the "for when" half of the question.
+  const end=tWin?tWin.b:Date.now(), start=(tWin&&tMode==='range')?tWin.a:end-29*DAY;
+  areaFrom.value=areaDay(start); areaTo.value=areaDay(end);
+  document.getElementById('areaBoxTxt').textContent=`${bb[0]}, ${bb[1]} → ${bb[2]}, ${bb[3]}`;
+  areaOpen();
+  areaSearch();
+}
+const AREA_SECTIONS=[
+  ['iss','ISS','CZDT catalog, items in the window'],
+  ['nfss','NFSS','7-day flood forecasts'],
+  ['iass','IASS','impacted population'],
+  ['cmr','CMR','NASA archive, pulled on demand'],
+];
+function areaSecHtml(key,title,sub,body,n){
+  return `<div class="ar-sec" data-sec="${key}"><div class="ar-sh">${title}<span class="ar-sub">${esc(sub)}</span>`+
+    `<span class="ar-n">${n==null?'':esc(String(n))}</span></div>${body}</div>`;
+}
+function areaRow(t,sub,btn){
+  return `<div class="ar-row"><div class="ar-t"><b title="${esc(t)}">${esc(t)}</b><span>${sub}</span></div>${btn||''}</div>`;
+}
+const areaBtnHtml=(k,i,label='Add',dis=false)=>`<button data-ak="${k}" data-ai="${i}"${dis?' disabled':''}>${label}</button>`;
+let areaData={};
+async function areaSearch(){
+  const seq=++areaSeq, bb=areaBox, s=areaFrom.value, e=areaTo.value;
+  areaData={};
+  if(!MCP_BASE){
+    areaRes.innerHTML=`<div class="ar-empty">Area search needs the CZDT MCP server. Open the map from the chat (open_map) or the deployed console.</div>`;
+    return;
+  }
+  areaRes.innerHTML=AREA_SECTIONS.map(([k,t,sub])=>areaSecHtml(k,t,sub,'<div class="ar-empty">searching…</div>')).join('');
+  areaNote.textContent='';
+  // Tell the agent, so a question in the chat can be about this box (map_selection).
+  const bridge=new URLSearchParams(location.search).get('bridge');
+  if(bridge) fetch(bridge,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({kind:'bbox',bbox:bb,start:s,end:e,t:new Date().toISOString()})}).catch(()=>{});
+  const q=`bbox=${bb.join(',')}&start=${s}&end=${e}`;
+  const part=async p=>{
+    let j;
+    try{ const r=await withTimeout(fetch(`${MCP_BASE}/area-search?${q}&part=${p}`),95000); j=await r.json(); }
+    catch(err){ j={ok:false,error:String(err&&err.message||err)}; }
+    if(seq!==areaSeq) return;
+    if(!j.ok){ for(const k of (p==='subsystems'?['nfss','iass']:[p])) areaFill(k,{error:j.error}); return; }
+    for(const k of (p==='subsystems'?['nfss','iass']:[p])){ areaData[k]=j[k]; areaFill(k,j[k]); }
+  };
+  await Promise.all(['iss','subsystems','cmr'].map(part));
+}
+function areaFill(k,d){
+  const sec=areaRes.querySelector(`[data-sec="${k}"]`); if(!sec) return;
+  const [,title,sub]=AREA_SECTIONS.find(x=>x[0]===k);
+  let body='', n=null;
+  if(!d||d.error){ body=`<div class="ar-empty">${esc((d&&d.error)||'no answer')}</div>`; }
+  else if(k==='iss'){
+    if(d.reachable===false) body=`<div class="ar-empty">Catalog unreachable${d.error?': '+esc(d.error):''}</div>`;
+    const rows=d.collections||[]; n=rows.length;
+    body+=rows.slice(0,d.showAll?999:8).map((c,i)=>{
+      const known=CAT.find(x=>x.id===c.id)||DATA.find(x=>x.id===c.id);
+      const name=known?nameOf(known):(c.title||c.id);
+      const held=c.held&&c.held.first?` · holds ${String(c.held.first).slice(0,10)} → ${String(c.held.last).slice(0,10)}`:'';
+      return areaRow(name,`${esc(c.variable||'')} · ${c.items_in_window}${c.more?'+':''} item${c.items_in_window===1?'':'s'} in window${esc(held)}`,
+        areaBtnHtml('iss',i,active.has(c.id)?'On':'Add',active.has(c.id)));
+    }).join('');
+    if(rows.length>8&&!d.showAll) body+=`<div class="ar-more"><button data-amore="iss">Show all ${rows.length}</button></div>`;
+    if(!rows.length&&d.reachable!==false) body+=`<div class="ar-empty">No catalog collection has items here in this window${d.advertised_only?` (${d.advertised_only} advertise it but hold nothing)`:''}.</div>`;
+  }
+  else if(k==='nfss'||k==='iass'){
+    if(d.covers===false){ body=`<div class="ar-empty">Outside the ${k.toUpperCase()} grid — it covers the Chesapeake (${d.domain.join(', ')}).</div>`; n='—'; }
+    else{
+      const rows=d.runs||[]; n=rows.length;
+      body=rows.map((r,i)=>k==='nfss'
+        ? areaRow(`Forecast from ${r.forecast_date}`,`7 days, through ${r.through} · run ${esc(r.run_id.slice(0,8))}`,areaBtnHtml(k,i,'Load'))
+        : areaRow(`Impact run ${r.run_id.slice(0,8)}`,`written ${esc(String(r.created||'').slice(0,10))} · ${esc(r.kind||'')}`,areaBtnHtml(k,i,'Load'))).join('');
+      if(!rows.length) body=`<div class="ar-empty">${k==='nfss'?'No forecast overlaps this window.':'No loadable impact run.'}</div>`;
+      if(k==='iass'&&rows.length&&d.note) body+=`<div class="ar-empty">${esc(d.note)}</div>`;
+    }
+  }
+  else if(k==='cmr'){
+    const rows=d.sources||[]; n=rows.filter(r=>r.granules).length;
+    body=rows.map((r,i)=>areaRow(r.label,`${esc(r.cadence)} · ${r.resolution_deg}° · `+
+      (r.granules==null?'CMR did not answer':`${r.granules} granule${r.granules===1?'':'s'}`)+(r.validated?'':' · unvalidated'),
+      areaBtnHtml('cmr',i,'Load',!r.granules))).join('');
+    if(d.note) body+=`<div class="ar-empty">${esc(d.note)}</div>`;
+  }
+  sec.outerHTML=areaSecHtml(k,title,sub,body,n);
+}
+areaRes.addEventListener('click',async e=>{
+  const more=e.target.closest('[data-amore]');
+  if(more){ const k=more.dataset.amore; areaData[k].showAll=true; areaFill(k,areaData[k]); return; }
+  const b=e.target.closest('button[data-ak]'); if(!b||b.disabled) return;
+  const k=b.dataset.ak, i=+b.dataset.ai, d=areaData[k], row=b.closest('.ar-row'), sub=row.querySelector('.ar-t span');
+  if(k==='iss'){
+    const c=d.collections[i];
+    await agentLayers({ids:[c.id],mode:'add'},{quiet:true});
+    // Park the playhead inside the window on a day the collection holds.
+    const last=c.held&&c.held.last?String(c.held.last).slice(0,10):'';
+    gotoDay(last&&last<areaTo.value?last:areaTo.value);
+    b.textContent='On'; b.disabled=true;
+    return;
+  }
+  const body=k==='cmr'
+    ? {kind:'cmr',source:d.sources[i].source,bbox:areaBox.join(','),start:areaFrom.value,end:areaTo.value}
+    : {kind:k,uri:d.runs[i].uri};
+  b.disabled=true; b.textContent='…';
+  const was=sub.innerHTML;
+  sub.innerHTML=k==='cmr'?'pulling from the archive — seconds to a minute':'reading the run from S3…';
+  let j;
+  try{ const r=await withTimeout(fetch(`${MCP_BASE}/area-load`,{method:'POST',headers:{'Content-Type':'application/json'},
+         body:JSON.stringify(body)}),180000); j=await r.json(); }
+  catch(err){ j={ok:false,error:String(err&&err.message||err)}; }
+  if(!j.ok||!j.layer_id){
+    sub.innerHTML=`<span class="err">${esc(j.error||'failed')}</span>`; b.textContent='Retry'; b.disabled=false;
+    return;
+  }
+  await agentLayers({ids:[j.layer_id],mode:'add'},{quiet:true});
+  if(j.times&&j.times.length) gotoDay(j.times[0]>=areaFrom.value?j.times[0]:areaFrom.value);
+  sub.innerHTML=`${was} · <b style="display:inline;color:var(--color-c-ink)">on the map</b>`+
+    (j.total_impacted_population!=null?` · ${Math.round(j.total_impacted_population).toLocaleString()} people (IASS)`:'');
+  b.textContent='On';
+  areaNote.textContent='Loaded layers live in server memory for 2 h.';
+});
 // ---------- The tool panel's resize grip ----------
 // Bounds, not taste: below ~260 px the two-line rows wrap into nonsense, and past 640 px the
 // panel is most of the map on a laptop. The map is resized on release rather than on every
