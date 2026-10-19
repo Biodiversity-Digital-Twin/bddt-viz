@@ -6015,7 +6015,16 @@ function areaDrawMode(on){
   areaBtn.classList.toggle('on',on||!areaPanel.classList.contains('closed'));
   // Panning would fight the drag; box-zoom and double-click zoom are the same gesture's cousins.
   for(const h of ['dragPan','boxZoom','doubleClickZoom']) on?map[h].disable():map[h].enable();
-  if(on) toast('Drag a box on the map · Esc cancels',3500);
+  if(on){
+    // The layer panel covers half the map, and a drag that starts on it never reaches the
+    // map; areaOpen() closes it after the box is drawn, which is one box too late.
+    document.getElementById('layerPanel').classList.add('closed'); syncRail();
+    toast('Drag a box on the map · Esc cancels',3500);
+  }else if(toastEl&&/Esc cancels/.test(toastEl.textContent)){
+    // Leaving draw mode (Esc, the button, or the drag itself) retires its own hint, so a
+    // cancelled draw does not still say "drag a box" for the rest of its 3.5 s.
+    clearTimeout(toastTimer); toastEl.hidden=true;
+  }
 }
 function areaClose(){
   areaPanel.classList.add('closed'); areaBox=null; areaSeq++;
