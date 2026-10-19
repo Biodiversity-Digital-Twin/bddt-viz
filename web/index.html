@@ -6063,7 +6063,10 @@ function areaPick(bb){
   areaBox=bb; areaShow(bb);
   // The window: the time bar's range if it has one, else the 30 days ending on the day shown
   // (or today). Editable — the dates are the "for when" half of the question.
-  const end=tWin?tWin.b:Date.now(), start=(tWin&&tMode==='range')?tWin.a:end-29*DAY;
+  // Never past today: a forecast range on the time bar would otherwise ask the archives
+  // about days that have not happened (NFSS still matches — its runs overlap the window).
+  const now=Date.now(), end=Math.min(tWin?tWin.b:now,now),
+        start=Math.min((tWin&&tMode==='range')?tWin.a:end-29*DAY,end);
   areaFrom.value=areaDay(start); areaTo.value=areaDay(end);
   document.getElementById('areaBoxTxt').textContent=`${bb[0]}, ${bb[1]} → ${bb[2]}, ${bb[3]}`;
   areaOpen();
@@ -6140,7 +6143,9 @@ function areaFill(k,d){
   else if(k==='cmr'){
     const rows=d.sources||[]; n=rows.filter(r=>r.granules).length;
     body=rows.map((r,i)=>areaRow(r.label,`${esc(r.cadence)} · ${r.resolution_deg}° · `+
-      (r.granules==null?'CMR did not answer':`${r.granules} granule${r.granules===1?'':'s'}`)+(r.validated?'':' · unvalidated'),
+      (r.granules==null?'CMR did not answer':r.granules===0?
+        (r.latest?(r.latest<areaFrom.value?`none in window · newest ${esc(r.latest)}`:'none in window'):'none in window'):
+        `${r.granules} granule${r.granules===1?'':'s'}`)+(r.validated?'':' · unvalidated'),
       areaBtnHtml('cmr',i,'Load',!r.granules))).join('');
     if(d.note) body+=`<div class="ar-empty">${esc(d.note)}</div>`;
   }
