@@ -1732,6 +1732,39 @@ async function loadNoreaster(){
   DATA.push(...rows);
 }
 
+// ---------- Emergency: live hazard feeds ----------
+// NWS alerts, NOAA radar, FEMA flood zones and NOAA tide gauges, as a layer group beside
+// the satellite and model layers. LIVE, unlike everything else in the tree: each shows now,
+// whatever day the time slider is on, so the rows carry no t0/t1 and never shape the
+// timeline. The radar is NOAA's own WMS and works anywhere; the rest come through the CZDT
+// MCP server (czdt_hazards.py), which assembles NWS zone polygons, reads the gauges, and
+// draws FEMA's flood zones into tiles from Esri's hosted copy of NFHL — hazards.fema.gov
+// drops most connections, and the console has no feature-service layer to draw it with.
+const EMG_BBOX=[-77.6,36.7,-75.0,39.7];          // the Bay, its rivers and the Delmarva coast
+const MRMS_WMS='https://mapservices.weather.noaa.gov/eventdriven/services/radar/radar_base_reflectivity_time/ImageServer/WMSServer';
+function loadEmergency(){
+  const needs=MCP_BASE?null:'Needs the CZDT MCP server: open the map from the chat (open_map) or the deployed console.';
+  // `v` deliberately does not repeat the id's tail: runOf() would read the rest of the id
+  // as a run name and print "emg_nws" where the source belongs.
+  const row=(id,v,src,emg,server)=>({id, v, cat:'what-now', src, bbox:EMG_BBOX, nodomain:1, emg,
+    ...(server&&needs?{pend:1, tag:'NEEDS SERVER', why:needs}:{})});
+  DATA.push(
+    row('emg_nws_alerts','alert_area','NWS api.weather.gov · live',
+        {type:'geo', geom:'fill', url:`${MCP_BASE}/hazards/alerts.geojson`, refresh:300, opacity:0.4},1),
+    row('emg_mrms_radar','dbz','NOAA MRMS · live, every 5 min',
+        {type:'raster', refresh:300, opacity:0.75,
+         tiles:`${MRMS_WMS}?service=WMS&version=1.3.0&request=GetMap&layers=radar_base_reflectivity_time&styles=`
+              +'&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}'}),
+    row('emg_fema_flood','fema_zone','FEMA NFHL via Esri Living Atlas',
+        {type:'raster', minzoom:9, opacity:0.8, tiles:`${MCP_BASE}/hazards/flood/sfha/{z}/{x}/{y}.png`},1),
+    row('emg_fema_ve','fema_ve','FEMA NFHL VE zones via Esri Living Atlas',
+        {type:'raster', minzoom:9, opacity:0.9, tiles:`${MCP_BASE}/hazards/flood/ve/{z}/{x}/{y}.png`},1),
+    row('emg_fema_nfhl','fema_mapserver','FEMA hazards.fema.gov · slow, often down',
+        {type:'raster', minzoom:9, opacity:0.65, tiles:`${MCP_BASE}/hazard-tile/nfhl/{z}/{x}/{y}.png`},1),
+    row('emg_tide_gauges','gauge_level','NOAA CO-OPS · latest reading',
+        {type:'geo', geom:'circle', url:`${MCP_BASE}/hazards/gauges.geojson`, refresh:360, opacity:1},1));
+}
+
 // The keep-up store: the same baked-filmstrip shape as Florence, but a rolling
 // window that czdt-keepup-crawler.py extends instead of a closed event. Absent
 // until the crawler has run at least once, which is why nothing here is a
@@ -2471,6 +2504,8 @@ try{
         showStation(hit.lid,hit.sid);
         return;
       }
+      const em=emgAt(e.point);
+      if(em){ showEmg(em,e.lngLat); return; }
       const cty=countyAt(e.point);
       if(cty){ showCounty(cty,e.lngLat); return; }
       if(bridge){
@@ -3293,6 +3328,7 @@ function refreshPmt(r){
 function buildSource(r){
   if(r.st) return buildStationSource(r);
   if(r.vec) return buildCountySource(r);
+  if(r.emg) return buildEmgSource(r);
   if(r.wind) return buildWindSource(r);
   if(r.pmt) return buildPmtSource(r);
   if(r.baked) return buildBakedSource(r);
@@ -3309,6 +3345,7 @@ function buildSource(r){
 function rebuildSource(r){
   if(r.st) return refreshStations(r);   // recolour for the playhead's window
   if(r.vec) return;                     // one storm-window summary; nothing changes per day
+  if(r.emg) return;                     // live: shows now, refreshed on its own timer
   if(r.wind) return refreshWind(r);     // swap the overlay's frame in place
   if(r.pmt) return refreshPmt(r);       // swap the pmtiles archive for this frame
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
@@ -3323,6 +3360,9 @@ function restack(){ // walk bottom → top, each move parks the layer directly u
   // County outlines ride directly above their fill; station points stay above every raster and
   // every county, whatever order the layers were switched on in.
   for(const id of stack){ const r=active.get(id); if(r&&r.vec&&map.getLayer(r.lyrId+'-ln')) map.moveLayer(r.lyrId+'-ln','foot-fill'); }
+  // Alert areas and gauges ride above every raster (radar included), like the counties.
+  for(const id of stack){ const r=active.get(id); if(!(r&&r.emg&&r.emg.type==='geo')) continue;
+    for(const l of [r.lyrId,r.lyrId+'-ln']) if(map.getLayer(l)) map.moveLayer(l,'foot-fill'); }
   for(const id of stack){ const r=active.get(id); if(r&&r.st&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
   sync3dLayers();   // every build, rebuild and time step ends here
 }
@@ -3344,7 +3384,7 @@ function postMapState(){
   // a confident answer about the wrong thing.
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
     .map(id=>{const r=active.get(id);
-      return {id, kind:missionKind(id)||(r.st?'stations':r.vec?'counties':r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
+      return {id, kind:missionKind(id)||(r.st?'stations':r.vec?'counties':r.emg?'emergency':r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
               cmap:r.cmap, rescale:r.resc, scale:r.scale};});
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
@@ -3403,6 +3443,20 @@ function addLayer(d,opts={}){
     active.set(d.id,r); stack.push(d.id);
     const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`);
     buildSource(r); restack();
+    if(opts.zoom!==false) zoomTo(d.id);
+    renderTree(); renderLegends(); postMapState();
+    return;
+  }
+  // Emergency: a live feed with its own render spec. Nothing to probe, no time dimension.
+  if(d.emg){
+    const e=d.emg;
+    const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap:null, resc:null, scale:'linear', resc0:null, scale0:'linear',
+             opacity:e.opacity??0.7, visible:true, deg:null, unit:null, label:null, maxzoom:null, emg:e,
+             emgData:null, emgErr:null, asOf:null, timer:0, enc:null, frame:null, span:null};
+    active.set(d.id,r); stack.push(d.id);
+    const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`);
+    buildSource(r); restack();
+    if(e.refresh) r.timer=setInterval(()=>emgRefresh(r),e.refresh*1000);
     if(opts.zoom!==false) zoomTo(d.id);
     renderTree(); renderLegends(); postMapState();
     return;
@@ -3478,7 +3532,7 @@ function setVisible(id,on){
   r.visible=on;
   if(r.windOverlay) r.windOverlay.setVisible(on);
   else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
-  if(r.vec&&map.getLayer(r.lyrId+'-ln')) map.setLayoutProperty(r.lyrId+'-ln','visibility',on?'visible':'none');
+  if((r.vec||r.emg)&&map.getLayer(r.lyrId+'-ln')) map.setLayoutProperty(r.lyrId+'-ln','visibility',on?'visible':'none');
   syncFootprints(); renderLegends(); postMapState(); sync3dLayers();
 }
 function setOpacity(id,v){
@@ -3489,6 +3543,13 @@ function setOpacity(id,v){
     sync3dLayers(); return;
   }
   if(r.vec){ if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'fill-opacity',v); return; }
+  if(r.emg&&r.emg.type==='geo'){
+    if(map.getLayer(r.lyrId)){
+      if(r.emg.geom==='circle'){ map.setPaintProperty(r.lyrId,'circle-opacity',v); map.setPaintProperty(r.lyrId,'circle-stroke-opacity',v); }
+      else map.setPaintProperty(r.lyrId,'fill-opacity',v);
+    }
+    return;
+  }
   if(r.windOverlay) r.windOverlay.setOpacity(v);
   else if(map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'raster-opacity',v);
   sync3dLayers();
@@ -3506,6 +3567,7 @@ function setScale(id,lo,hi,scale){
 function dropLayer(id){
   const r=active.get(id); if(!r) return;
   if(r.windOverlay){ r.windOverlay.destroy(); r.windOverlay=null; }
+  if(r.timer){ clearInterval(r.timer); r.timer=0; }
   if(map.getLayer(r.lyrId+'-ln')) map.removeLayer(r.lyrId+'-ln');
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
@@ -3518,7 +3580,7 @@ function syncFootprints(){
   if(!map||!map.getSource('foot')) return;
   const features=[];
   for(const id of stack){
-    const r=active.get(id); if(!r||!r.visible||r.st||r.vec) continue;   // points/counties need no outline
+    const r=active.get(id); if(!r||!r.visible||r.st||r.vec||r.emg) continue;   // points/counties/live feeds need no outline
     features.push({type:'Feature',properties:{c:catHex(r.d.cat)},
       geometry:{type:'Polygon',coordinates:[ringFromBbox(bboxOf(r.d))]}});
   }
@@ -3568,6 +3630,7 @@ function labelUnitFor(r){
 function legendHtml(r){
   if(r.st) return stLegendHtml(r);
   if(r.vec) return countyLegendHtml(r);
+  if(r.emg) return emgLegendHtml(r);
   const d=r.d, b=r.baked;
   // Wind is its own ramp (m/s), not a CMAP_STOPS colormap — render it directly.
   if(r.wind){
@@ -3846,6 +3909,7 @@ async function samplePoint(r,lon,lat,signal){
     return uv?{value:Math.hypot(uv[0],uv[1])}:{note:'outside grid'};
   }
   if(r.baked) return bakedPoint(r,lon,lat);
+  if(r.emg) return {note:'live picture: click a polygon or gauge for details'};
   if(r.pmt) return {note:'pre-coloured tiles'};
   if(r.gibs) return gibsPoint(r,lon,lat);
   if(r.wms) return wfsPoint(r,lon,lat,signal);
@@ -4006,7 +4070,7 @@ function seriesSvg(pts,r,kShift,unit,daily){
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
 function showPixelValues(lngLat){
-  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec;}).reverse(); // topmost first
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec&&!r.emg;}).reverse(); // topmost first
   if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
   const lon=+lngLat.lng.toFixed(5), lat=+lngLat.lat.toFixed(5);
   const seq=++pxSeq;   // a second click while the first is in flight wins
@@ -4071,6 +4135,9 @@ function showPixelValues(lngLat){
 // ---------- Catalog / layer tree ----------
 // Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
 const GROUPS=[
+  [/^emg_(nws|mrms)/,                           'Emergency','Weather alerts & radar'],
+  [/^emg_fema/,                                 'Emergency','Flood hazard (FEMA)'],
+  [/^emg_tide/,                                 'Emergency','Water levels'],
   // first, ahead of even the keep-up rows: an ephemeral id ends in the variable name
   // it was ingested for, so /SoilMoist|TotalPrecip/ below would otherwise swallow it
   [/^eph_/,                                     'Nowcast','Ephemeral (in memory)'],
@@ -4133,7 +4200,9 @@ const GROUPS=[
 // question is "what is happening today". It is the wrong order for this one: the two
 // hurricanes are what a viewer is brought here to look at, and they were four groups
 // down, below 40-odd rows, off the bottom of a 350 px panel without scrolling.
-const GORDER=['Scenarios','Nowcast','Forecast','Assess','Collections','Other'];
+// Emergency second: live "what is happening now" feeds an emergency manager opens first,
+// one tab below the storms the demo is built around.
+const GORDER=['Scenarios','Emergency','Nowcast','Forecast','Assess','Collections','Other'];
 // The mission's own header path, for a row the regexes above cannot place. Order matters:
 // GROUPS is hand-tuned for the pgSTAC ids (ChesROMS surface/bottom, the event backfills),
 // while 18 of the mission's 37 pgSTAC nodes sit in one flat "Other" — so the mission wins
@@ -4200,7 +4269,13 @@ const labelIsRaw=L=>{
   return !w.length||w.filter(t=>t.includes('_')).length*2>=w.length||(w.length===1&&!/^[A-Z]/.test(L));
 };
 // Two rows whose own names are ids with nothing else to go on.
-const ID_TITLE={'dead_tl_2024_us_county_raster':'US counties (raster)',
+const ID_TITLE={'emg_nws_alerts':'NWS active alerts (MD, VA, Bay marine zones)',
+  'emg_mrms_radar':'NOAA MRMS radar (base reflectivity)',
+  'emg_fema_flood':'FEMA flood zones (1% annual chance)',
+  'emg_fema_ve':'Vulnerable shoreline (FEMA VE coastal high hazard)',
+  'emg_fema_nfhl':'FEMA NFHL MapServer (official rendering)',
+  'emg_tide_gauges':'NOAA tide gauges (latest, flood stage)',
+  'dead_tl_2024_us_county_raster':'US counties (raster)',
   'wms_ondemand_20260707165456_impacted_aquaculture':'Impacted aquaculture (on-demand run)'};
 const tidy=v=>{const t=String(v).replace(/_/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1);};
 // Scenario and keep-up rows, named the way the MMGIS config now names its own layers —
@@ -4294,6 +4369,10 @@ const isOn=id=>{const r=active.get(id);return !!(r&&r.visible);};
 // ("chlorofil", "salinty"). Filtering only: the tree keeps its own order and grouping.
 // ---------------------------------------------------------------------------
 const SEARCH_SYN=[
+  ['alert','warning','advisory','watch','nws','emergency','hazard','gale','small craft'],
+  ['radar','reflectivity','dbz','mrms','storm','thunderstorm'],
+  ['fema','flood zone','floodplain','nfhl','sfha','shoreline','coastal hazard','vulnerable'],
+  ['gauge','tide','water level','co-ops','coops'],
   ['sst','sea surface temperature','temperature','temp','thermal'],
   ['ssh','sea surface height','sea level','altimetry','swot','karin'],
   ['ssha','height anomaly'],
@@ -4970,6 +5049,7 @@ function apply3dLayers(){
     const r=active.get(id); if(!r||!r.visible) continue;
     if(r.st) continue;                                  // drawn as entities by syncStations3d
     if(r.vec){ skipped.push(nameOf(r.d)); continue; }   // county polygons: 2D only for now
+    if(r.emg){ skipped.push(nameOf(r.d)); continue; }   // live feeds: 2D only for now
     if(r.wind){ skipped.push(nameOf(r.d)); continue; }
     if(r.wms){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
     const s=spec3d(r); if(s) want.set(id,s);
@@ -5840,6 +5920,7 @@ setCoord(null);
 // Kinds are checked in order, first match wins. Each `def` is the tag's tooltip and says what
 // the kind does NOT tell you, because that is what an audience gets wrong.
 const HUD_KINDS=[
+  [r=>r.emg, 'LIVE','--s3','A live feed (NWS, NOAA, FEMA) as of now. Not tied to the time slider: it shows today whatever day the slider is on.'],
   [r=>r.st, 'IN SITU','--s3','Measured in the water by a NOAA tide gauge or buoy, hourly. Ground truth at one point.'],
   [r=>r.vec, 'EXPOSURE','--s2','County counts (2020 Census, EPA NEI 2017 livestock) joined to storm rain and gauge flood levels: who and what was there, not who was harmed.'],
   [r=>/flood_est/.test(r.d.id), 'ESTIMATE','--s5','Our estimate, not an observation: a gauge\'s peak water level spread over USGS elevation. Ignores seawalls, drains and how long the peak lasted.'],
@@ -5859,7 +5940,7 @@ const hudEl=document.getElementById('mmHud'), hudTagEl=document.getElementById('
 let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
 // A pre-coloured picture (a GIBS palette that is not categorical, a PMTiles archive) has no value
 // in its pixels, so the HUD passes over it to the layer underneath, or says nothing at all.
-const hudPicture=r=>!!(r.pmt||(r.gibs&&!r.gibs.categorical));
+const hudPicture=r=>!!(r.pmt||(r.gibs&&!r.gibs.categorical)||(r.emg&&r.emg.type==='raster'));
 const hudVis=()=>stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!hudPicture(r);}).reverse();   // topmost first
 const shortName=r=>labelUnitFor(r).label.replace(/\s*\([^)]*\)\s*$/,'');
 function hudKind(r){ const k=HUD_KINDS.find(([t])=>t(r)); return {tag:k[1],col:k[2],def:k[3]}; }
@@ -5869,6 +5950,7 @@ function hudWhen(r){
   const scope=/^czdt_keepup-/.test(r.d.id)?'live · ':g==='Forecast'?'forecast · ':'';
   if(r.st) return scope+'peak '+stWindowLabel();
   if(r.vec) return 'storm window Oct 9–15, 2025';
+  if(r.emg) return 'live · now'+(day&&day<fmtDay(Date.now())?' <span class="warn">· not the slider\'s day</span>':'');
   const b=r.baked;
   if(b){
     if(b.cadence==='static') return scope+'one summary of the event';
@@ -5893,6 +5975,7 @@ function hudTarget(pt){
     const r=active.get(id);
     if(r.st) continue;
     if(r.vec){ const c=(pt&&!is3d)?countyAt(pt):null; if(c) return {r,county:c}; continue; }
+    if(r.emg){ const f=(pt&&!is3d)?emgAt(pt):null; if(f&&f.id===id) return {r,emgf:f}; continue; }
     return {r};
   }
   return {r:active.get(vis[0])};     // only stations/counties on, cursor over none of them
@@ -5930,7 +6013,8 @@ function hudRead(t){
     hudValEl.innerHTML=`<span class="n">${esc(p.name)}, ${esc(p.state)}</span><b>${n0(p.pop2020)}</b> people · rain <b>${hudFmt(+p.rain_mean)}</b> mm`;
     return;
   }
-  if(r.st||r.vec){ hudValEl.innerHTML=`<span class="dim">point at a ${r.st?'station':'county'}</span>`; return; }
+  if(t.emgf){ hudValEl.innerHTML=emgHud(t.emgf); return; }
+  if(r.st||r.vec||r.emg){ hudValEl.innerHTML=`<span class="dim">point at a ${r.st?'station':r.vec?'county':r.emg.geom==='circle'?'gauge':'alert area'}</span>`; return; }
   if(!ll){ hudValEl.innerHTML=`<span class="n">${esc(shortName(r))}</span><span class="dim">point at the map</span>`; return; }
   const {unit,kShift}=labelUnitFor(r), name=`<span class="n">${esc(shortName(r))}</span>`;
   const put=({value,bound,text,note})=>{
@@ -6086,6 +6170,8 @@ const AREA_SECTIONS=[
   ['nfss','NFSS','7-day flood forecasts'],
   ['iass','IASS','impacted population'],
   ['cmr','CMR','NASA archive, pulled on demand'],
+  // Live NOAA / NWS / FEMA feeds. Not CMR collections, and not windowed: every row is "now".
+  ['hazards','Live hazards','NWS · NOAA · FEMA, right now'],
 ];
 function areaSecHtml(key,title,sub,body,n){
   return `<div class="ar-sec" data-sec="${key}"><div class="ar-sh">${title}<span class="ar-sub">${esc(sub)}</span>`+
@@ -6118,7 +6204,7 @@ async function areaSearch(){
     if(!j.ok){ for(const k of (p==='subsystems'?['nfss','iass']:[p])) areaFill(k,{error:j.error}); return; }
     for(const k of (p==='subsystems'?['nfss','iass']:[p])){ areaData[k]=j[k]; areaFill(k,j[k]); }
   };
-  await Promise.all(['iss','subsystems','cmr'].map(part));
+  await Promise.all(['iss','subsystems','cmr','hazards'].map(part));
 }
 function areaFill(k,d){
   const sec=areaRes.querySelector(`[data-sec="${k}"]`); if(!sec) return;
@@ -6158,6 +6244,13 @@ function areaFill(k,d){
       areaBtnHtml('cmr',i,'Load',!r.granules))).join('');
     if(d.note) body+=`<div class="ar-empty">${esc(d.note)}</div>`;
   }
+  else if(k==='hazards'){
+    const rows=d.rows||[]; n=rows.length;
+    body=rows.map((x,i)=>areaRow(x.title,esc(x.sub),areaBtnHtml('hazards',i,isOn(x.layer)?'On':'Show',isOn(x.layer)))).join('');
+    if(!rows.length) body='<div class="ar-empty">No live feed answered for this box.</div>';
+    if(d.errors&&d.errors.length) body+=`<div class="ar-empty">${esc(d.errors.join(' · '))}</div>`;
+    body+=`<div class="ar-empty">${esc(d.note||'')}${d.as_of?` · as of ${esc(d.as_of.slice(11,16))} UTC`:''}</div>`;
+  }
   sec.outerHTML=areaSecHtml(k,title,sub,body,n);
 }
 areaRes.addEventListener('click',async e=>{
@@ -6165,6 +6258,16 @@ areaRes.addEventListener('click',async e=>{
   if(more){ const k=more.dataset.amore; areaData[k].showAll=true; areaFill(k,areaData[k]); return; }
   const b=e.target.closest('button[data-ak]'); if(!b||b.disabled) return;
   const k=b.dataset.ak, i=+b.dataset.ai, d=areaData[k], row=b.closest('.ar-row'), sub=row.querySelector('.ar-t span');
+  if(k==='hazards'){
+    // A live layer is already a row in the Emergency group: switch it on and frame the box
+    // (the row's own extent is the whole Bay). Nothing to load server-side.
+    const id=d.rows[i].layer, row=CAT.find(c=>c.id===id)||DATA.find(c=>c.id===id);
+    if(row) addLayer(row,{zoom:false});
+    map.fitBounds([[areaBox[0],areaBox[1]],[areaBox[2],areaBox[3]]],
+      {padding:{top:28,bottom:88,left:360,right:60},duration:600});
+    areaFill('hazards',d);       // every row naming that layer now reads On
+    return;
+  }
   if(k==='iss'){
     const c=d.collections[i];
     await agentLayers({ids:[c.id],mode:'add'},{quiet:true});
@@ -6389,7 +6492,7 @@ catCountEl.textContent=`${CAT.length} · ${catSrc}`;
 // id would draw a blank map with no error — the same trap the baked layers hit (see the
 // comment above openFromLink).
 const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loadMatthew(),loadKatrina(),loadNoreaster(),loadLive(),loadPace(),
-                                loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission()])
+                                loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission(),loadEmergency()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
 // This script is a module, so nothing else here is reachable from the devtools console or
@@ -7206,6 +7309,143 @@ function showCounty(p,lngLat){
   stOpen=null;
   stPopup.setLngLat(lngLat).setHTML(html);
   if(!stPopup.isOpen()) stPopup.addTo(map);
+}
+
+// ---------- Emergency layers (loadEmergency) ----------
+// Two shapes: `raster` (an XYZ/WMS template — radar, FEMA tiles) and `geo` (GeoJSON from the
+// MCP server — alert polygons, gauge points). Both refresh on their own timer, since the
+// time slider does not drive them.
+const EMG_GAUGE_COL={none:'#2e7d32',...FLOOD_COL,'not reporting':'#78909c'};
+const EMG_RADAR_CSS='linear-gradient(90deg,#04e9e7,#019ff4,#0300f4,#02fd02,#01c501,#008e00,#fdf802,#e5bc00,#fd9500,#fd0000,#d40000,#bc0000,#f800fd,#9854c6)';
+const FEMA_COL={AE:'#1565c0',A:'#42a5f5',AO:'#26a69a',VE:'#c62828'};
+const nowZ=()=>new Date().toISOString().slice(0,16)+'Z';
+// The radar's URL changes once per refresh period, so a refresh is a new set of tiles and
+// the browser cache never serves a stale sweep.
+function emgTiles(r){
+  const t=r.emg.tiles; if(!r.emg.refresh) return t;
+  return t+(t.includes('?')?'&':'?')+'_t='+Math.floor(Date.now()/(r.emg.refresh*1000));
+}
+function buildEmgSource(r){
+  const e=r.emg, vis=r.visible?'visible':'none';
+  if(e.type==='raster'){
+    map.addSource(r.srcId,{type:'raster',tiles:[emgTiles(r)],tileSize:256,minzoom:e.minzoom||0,maxzoom:18});
+    map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,layout:{visibility:vis},
+      paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+    r.asOf=r.asOf||nowZ();
+    return;
+  }
+  map.addSource(r.srcId,{type:'geojson',data:r.emgData||{type:'FeatureCollection',features:[]}});
+  if(e.geom==='circle'){
+    map.addLayer({id:r.lyrId,type:'circle',source:r.srcId,layout:{visibility:vis},
+      paint:{'circle-radius':7,'circle-stroke-width':2,'circle-stroke-color':'#fff',
+        'circle-color':['match',['get','status'],...Object.entries(EMG_GAUGE_COL).flat(),'#78909c'],
+        'circle-opacity':r.opacity,'circle-stroke-opacity':r.opacity}},'foot-fill');
+  }else{
+    map.addLayer({id:r.lyrId,type:'fill',source:r.srcId,layout:{visibility:vis},
+      paint:{'fill-color':['get','color'],'fill-opacity':r.opacity}},'foot-fill');
+    map.addLayer({id:r.lyrId+'-ln',type:'line',source:r.srcId,layout:{visibility:vis},
+      paint:{'line-color':['get','color'],'line-width':1.4}},'foot-fill');
+  }
+  if(!stHover.has(r.lyrId)){
+    stHover.add(r.lyrId);
+    map.on('mouseenter',r.lyrId,()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave',r.lyrId,()=>{ map.getCanvas().style.cursor=''; });
+  }
+  if(!r.emgData) emgRefresh(r);
+}
+async function emgRefresh(r){
+  if(active.get(r.d.id)!==r){ clearInterval(r.timer); return; }   // dropped since the timer was set
+  if(r.emg.type==='raster'){
+    const s=map.getSource(r.srcId);
+    if(s&&s.setTiles){ s.setTiles([emgTiles(r)]); r.asOf=nowZ(); renderLegends(); }
+    return;
+  }
+  try{
+    const res=await withTimeout(fetch(r.emg.url,{cache:'no-cache'}),90000);
+    const j=await res.json();
+    if(!res.ok||j.error) throw new Error(j.error||`HTTP ${res.status}`);
+    r.emgData=j; r.asOf=j.as_of||nowZ(); r.emgErr=null;
+    const s=map.getSource(r.srcId); if(s) s.setData(j);
+  }catch(err){ r.emgErr=String(err&&err.message||err); }
+  if(active.get(r.d.id)===r){ renderLegends(); hudRefresh(); }
+}
+function emgLegendHtml(r){
+  const id=r.d.id, D=r.emgData, day=tWin?fmtDay(tWin.b):null;
+  const sw=(name,c,round)=>`<span class="lg-cl"><i style="background:${c}${round?';border-radius:50%':''}"></i>${esc(name)}</span>`;
+  let body='', src='';
+  if(id==='emg_nws_alerts'){
+    src='NWS';
+    const ev=(D&&D.events)||[];
+    body=!D?'<div class="lg-f"><span>loading alerts…</span></div>'
+      :ev.length?`<div class="lg-cls">${ev.map(x=>sw(`${x.event} (${x.count})`,x.color)).join('')}</div>`
+      :'<div class="lg-f"><span>no alerts in effect</span></div>';
+  }else if(id==='emg_mrms_radar'){
+    src='NOAA MRMS';
+    body=`<div class="lg-bar" style="background:${EMG_RADAR_CSS}"></div>
+      <div class="lg-tk">${['5','20','35','50','65 dBZ'].map(t=>`<span>${t}</span>`).join('')}</div>
+      <div class="lg-f"><span>light rain → heavy rain → hail</span></div>`;
+  }else if(id==='emg_fema_flood'){
+    src='FEMA NFHL · Esri';
+    body=`<div class="lg-cls">${sw('AE: 1% chance, base flood elevation set',FEMA_COL.AE)}${sw('A: 1% chance, no BFE',FEMA_COL.A)}${sw('AO / AH: shallow flooding',FEMA_COL.AO)}</div>
+      <div class="lg-f"><span>draws from zoom 9 in</span></div>`;
+  }else if(id==='emg_fema_ve'){
+    src='FEMA NFHL · Esri';
+    body=`<div class="lg-cls">${sw('VE / V: 1% flood with breaking waves ≥ 3 ft',FEMA_COL.VE)}</div>
+      <div class="lg-f"><span>draws from zoom 9 in</span></div>`;
+  }else if(id==='emg_fema_nfhl'){
+    src='hazards.fema.gov';
+    body='<div class="lg-f"><span>FEMA\'s own rendering of NFHL layer 28 · blank tiles mean FEMA did not answer</span></div>';
+  }else if(id==='emg_tide_gauges'){
+    src='NOAA CO-OPS';
+    body=`<div class="lg-cls">${Object.entries(EMG_GAUGE_COL).map(([k,c])=>sw(k==='none'?'below flood stage':k==='not reporting'?k:k+' flooding',c,1)).join('')}</div>`;
+  }
+  const past=day&&day<fmtDay(Date.now())?`<div class="lg-f"><span class="warn">live: shows now, not the slider's ${esc(day)}</span></div>`:'';
+  const err=r.emgErr?`<div class="lg-f"><span class="warn">${esc(r.emgErr)}</span></div>`:'';
+  return `<div>
+    <div class="lg-t">${esc(nameOf(r.d))}</div>${body}
+    <div class="lg-f"><span>live · as of ${esc(String(r.asOf||'…').replace('T',' ').slice(0,17))}</span><span>${esc(src)}</span></div>${past}${err}
+  </div>`;
+}
+// Every emergency feature under the cursor: a gauge wins over alert areas, and an area under
+// several alerts (a Gale Warning over a Small Craft Advisory) lists all of them.
+function emgAt(point){
+  const geo=stack.filter(id=>{const r=active.get(id);return r&&r.emg&&r.emg.type==='geo'&&r.visible&&map.getLayer(r.lyrId);});
+  if(!geo.length) return null;
+  const order=[...geo].sort((a,b)=>(active.get(b).emg.geom==='circle')-(active.get(a).emg.geom==='circle'));
+  for(const id of order){
+    const fs=map.queryRenderedFeatures(point,{layers:[active.get(id).lyrId]});
+    if(fs.length) return {id, gauge:active.get(id).emg.geom==='circle', feats:fs.map(f=>f.properties)};
+  }
+  return null;
+}
+function showEmg(hit,lngLat){
+  let html;
+  if(hit.gauge){
+    const p=hit.feats[0], st=p.status||'none';
+    html=`<div class="px-h">${esc(p.name)} <span class="dim">(${esc(p.id)})</span></div>
+      <div class="st-id">NOAA tide gauge · latest reading · live</div>`+(p.error
+      ?`<div class="st-f">not reporting: <span class="dim">${esc(p.error)}</span></div>`
+      :`<div class="st-f">Water level <b>${esc(p.water_level_ft_mllw)} ft</b> above MLLW <span class="dim">at ${esc(p.time_utc)} UTC</span></div>
+        <div class="st-f">Flood stage <b style="color:${EMG_GAUGE_COL[st]||'inherit'}">${st==='none'?'below flood stage':esc(st)+' flooding'}</b>${p.ft_below_minor>0?` · ${esc(p.ft_below_minor)} ft below minor`:''}</div>
+        <div class="st-f dim">NWS thresholds: minor ${esc(p.minor_ft??'—')} · moderate ${esc(p.moderate_ft??'—')} · major ${esc(p.major_ft??'—')} ft MLLW</div>`);
+  }else{
+    const z=hit.feats[0];
+    const seen=new Set(), evs=hit.feats.filter(p=>!seen.has(p.event)&&seen.add(p.event));
+    html=`<div class="px-h">${esc(z.zone_name||z.zone)}</div><div class="st-id">NWS zone ${esc(z.zone)} · live</div>`+
+      evs.map(p=>`<div class="st-f"><b style="color:${esc(p.color)}">■</b> <b>${esc(p.event)}</b> <span class="dim">· ${esc(p.severity||'')}</span></div>
+        <div class="st-f dim">${esc(p.headline||'')}</div>`).join('');
+  }
+  if(!stPopup) stPopup=new maplibregl.Popup({className:'pxpop stpop',closeButton:true,closeOnClick:false,offset:12,maxWidth:'440px'});
+  stOpen=null;
+  stPopup.setLngLat(lngLat).setHTML(html);
+  if(!stPopup.isOpen()) stPopup.addTo(map);
+}
+function emgHud(hit){
+  const p=hit.feats[0];
+  if(hit.gauge) return `<span class="n">${esc(p.name)}</span>`+(p.error?'<span class="dim">not reporting</span>'
+    :`<b>${esc(p.water_level_ft_mllw)}</b> ft MLLW <span class="dim">· ${p.status==='none'?'below flood stage':esc(p.status)+' flooding'}</span>`);
+  const evs=[...new Set(hit.feats.map(f=>f.event))];
+  return `<span class="n">${esc(p.zone_name||p.zone)}</span><b>${esc(evs.join(' · '))}</b>`;
 }
 
 // ---------- Agent → map commands ----------
