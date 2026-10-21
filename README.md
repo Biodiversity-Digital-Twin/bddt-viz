@@ -5,9 +5,7 @@ mission, plus the tooling to keep it in step with MMGIS and to hand its features
 
 MMGIS is the system of record; MMGIS-Lite is the agent's lightweight view onto it. It is a
 single static page (MapLibre GL JS + CesiumJS, no build step, no server of its own) that an AI
-agent can open inside a chat and drive. It came out of the
-[CZDT agent demo](https://github.jpl.nasa.gov/kyun/czdt-agent-demo), which carries this repo
-as a submodule; the history of every file here goes back to its first commit there.
+agent can open inside a chat and drive.
 
 ## Layout
 
