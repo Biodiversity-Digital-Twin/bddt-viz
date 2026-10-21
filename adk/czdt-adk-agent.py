@@ -21,11 +21,11 @@ exact reviewed plan_hash with confirm=true (the silent-failure guard in MCP-SERV
 
 Run:
     # one-shot (needs the MCP server + LiteLLM proxy up — see ADK.md):
-    python czdt-adk-agent.py --request "Plan an ingest of the latest MUR SST v4.1 for Chesapeake Bay."
+    python adk/czdt-adk-agent.py --request "Plan an ingest of the latest MUR SST v4.1 for Chesapeake Bay."
     # interactive REPL:
-    python czdt-adk-agent.py
+    python adk/czdt-adk-agent.py
     # expose over A2A (served by uvicorn; card at /.well-known/agent-card.json):
-    python czdt-adk-agent.py --serve
+    python adk/czdt-adk-agent.py --serve
 
 Env knobs (all CZDT_-prefixed, browser/host-reachable from where this runs):
     CZDT_MCP_URL        default http://localhost:8765/mcp   (the czdt-ingest MCP server)

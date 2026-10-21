@@ -19,9 +19,9 @@ matching plan_hash + confirm) — the gate lives with the tools, so it holds acr
 A2A boundary.
 
 Run (the ingest agent's A2A server must be up — start it first, in another shell):
-    python czdt-adk-agent.py --serve                      # terminal 1: exposes :8001
-    python czdt-a2a-orchestrator.py --request "Plan an ingest of the latest MUR SST for Chesapeake Bay."
-    python czdt-a2a-orchestrator.py                        # interactive REPL
+    python adk/czdt-adk-agent.py --serve                      # terminal 1: exposes :8001
+    python adk/czdt-a2a-orchestrator.py --request "Plan an ingest of the latest MUR SST for Chesapeake Bay."
+    python adk/czdt-a2a-orchestrator.py                        # interactive REPL
 
 Env knobs (CZDT_-prefixed):
     CZDT_INGEST_A2A_CARD  default http://localhost:8001/.well-known/agent-card.json

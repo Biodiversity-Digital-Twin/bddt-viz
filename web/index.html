@@ -1963,7 +1963,7 @@ async function loadPaceGlobal(){
 // GIBS' 5.8 MB WMTSCapabilities says which DAYS a GIBS layer actually has, and no browser
 // should download that on page load. So the validated enrichment (value ranges, newest
 // day, matrix level, palette LUT, float `equivalent`) comes from the committed mirror that
-// czdt-mission-sync.py writes, and the live config is fetched on top of it to catch
+// sync/mission_sync.py writes, and the live config is fetched on top of it to catch
 // structural drift — a layer the site added, removed or recoloured since the last sync.
 // A row only the live config knows is marked `liveOnly`: it is real, but the MCP server
 // has only the mirror, so it must not reach the agent as if the agent could look it up.
@@ -1975,7 +1975,7 @@ const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by
 // `lut` is "r,g,b" -> class code for a CATEGORICAL palette, and absent for a continuous
 // one, where an rgb is a bin and inverting it would invent a value (see the plan).
 const MPALETTES={};
-// Site layers left off our tree (the mirror's `hidden`, from czdt-mission-sync.py's HIDE).
+// Site layers left off our tree (the mirror's `hidden`, from sync/mission_sync.py's HIDE).
 // They stay in pgSTAC, so loadCatalog drops them too, not just the mission rows.
 const MISSION_HIDDEN=new Set(['C3233942278-POCLOUD-ssh_karin','C3233942278-POCLOUD-ssha_karin']);
 let missionSrc='none';        // 'live+mirror' | 'mirror' | 'live' | 'none'
@@ -2006,7 +2006,7 @@ const MGROUP_TOP={Nowcast:'Nowcast', Forecast:'Forecast', 'Impact Assessment':'A
 const MGROUP_CAT={Nowcast:'what-now', Forecast:'what-next', 'Impact Assessment':'what-if',
                   'Workflow Outputs':'what-if', Events:'what-if'};
 // The points where we knowingly disagree with the site's config. SOURCE OF TRUTH is
-// czdt-mission-sync.py's OVERRIDES, which carries each one's full reason and the date it
+// sync/mission_sync.py's OVERRIDES, which carries each one's full reason and the date it
 // was measured; the mirror's `notes` list every one it applied. This copy exists only for
 // the LIVE path — a live config is unnormalised, and taking its cogMin/cogMax verbatim
 // would undo, on a good network, the three corrections the mirror makes.
@@ -2016,7 +2016,7 @@ const M_OVERRIDES=[
   [/^C3233942278-POCLOUD-ssh_karin_2$/, [-35,-20]],
 ];
 const mslug=s=>String(s).replace(/[^A-Za-z0-9_]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
-// The same classification czdt-mission-sync.py's classify() makes, kept to what the
+// The same classification sync/mission_sync.py's classify() makes, kept to what the
 // console needs of a LIVE node: its mirror id, and (for a pgSTAC row) its render spec.
 function classifyLive(node,group){
   const url=node.url||'', name=node.display_name||node.name||'', ntype=node.type;

@@ -40,7 +40,7 @@ Keep the ADK runtime separate from the NetCDF/xarray ingest deps. Install into t
 same interpreter that runs the MCP server (the one with `mcp`):
 
 ```bash
-pip install -r requirements-adk.txt      # google-adk[a2a], litellm, uvicorn
+pip install -r adk/requirements-adk.txt      # google-adk[a2a], litellm, uvicorn
 python3 -c "import google.adk"           # should print nothing
 ```
 
@@ -48,13 +48,13 @@ python3 -c "import google.adk"           # should print nothing
 
 ```bash
 # one-shot:
-python3 czdt-adk-agent.py --request "Plan an ingest of the latest MUR SST v4.1 for Chesapeake Bay."
+python3 adk/czdt-adk-agent.py --request "Plan an ingest of the latest MUR SST v4.1 for Chesapeake Bay."
 
 # interactive REPL:
-python3 czdt-adk-agent.py
+python3 adk/czdt-adk-agent.py
 
 # expose over A2A (served by uvicorn):
-python3 czdt-adk-agent.py --serve
+python3 adk/czdt-adk-agent.py --serve
 ```
 
 A one-shot plan run prints the tools the agent calls (so the plan→review→run gate is
@@ -74,7 +74,7 @@ The UI discovers agents from a directory of packages; `adk_agents/czdt_ingest/` 
 shim that re-exports the same `root_agent` (no duplicate agent logic).
 
 ```bash
-adk web adk_agents            # then open http://localhost:8000/dev-ui/ and pick "czdt_ingest"
+adk web adk/adk_agents            # then open http://localhost:8000/dev-ui/ and pick "czdt_ingest"
 ```
 
 Ask it *"Show bottom dissolved oxygen for the Chesapeake and tell me what you see"* and the
@@ -88,7 +88,7 @@ describing the layer it can see. (MCP :8765 and LiteLLM :4000 must be up.)
 serves it with uvicorn:
 
 ```bash
-python3 czdt-adk-agent.py --serve
+python3 adk/czdt-adk-agent.py --serve
 curl -s http://localhost:8001/.well-known/agent-card.json   # the generated card
 ```
 
@@ -110,10 +110,10 @@ czdt_orchestrator (local) ── sub_agent ── RemoteA2aAgent ──A2A──
 
 ```bash
 # terminal 1 — expose the ingest agent:
-python3 czdt-adk-agent.py --serve
+python3 adk/czdt-adk-agent.py --serve
 # terminal 2 — drive it through the orchestrator:
-python3 czdt-a2a-orchestrator.py --request "Plan an ingest of the latest MUR SST for Chesapeake Bay."
-python3 czdt-a2a-orchestrator.py          # interactive REPL
+python3 adk/czdt-a2a-orchestrator.py --request "Plan an ingest of the latest MUR SST for Chesapeake Bay."
+python3 adk/czdt-a2a-orchestrator.py          # interactive REPL
 ```
 
 The orchestrator prints `→ A2A delegate: transfer_to_agent(czdt_ingest_agent)` and then

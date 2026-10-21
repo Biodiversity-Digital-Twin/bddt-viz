@@ -5,7 +5,7 @@ module-level `root_agent`. The real agent lives in the hyphenated CLI script
 `czdt-adk-agent.py` at the repo root (not a legal module name), so load it by path and
 re-export its `root_agent` — single-sourced, no duplicate agent definition.
 
-    adk web adk_agents          # browser UI at http://localhost:8000, pick "czdt_ingest"
+    adk web adk/adk_agents          # browser UI at http://localhost:8000, pick "czdt_ingest"
 
 Requires the MCP server (:8765) and the LiteLLM proxy (:4000) to be up — see ADK.md.
 """

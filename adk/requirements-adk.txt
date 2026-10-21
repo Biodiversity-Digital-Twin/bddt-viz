@@ -4,7 +4,7 @@
 # ingest-pipeline stack, unrelated to the agent runtime. Install this into the same
 # interpreter that already has `mcp` (the one running czdt_mcp_server.py).
 #
-#   pip install -r requirements-adk.txt
+#   pip install -r adk/requirements-adk.txt
 #
 # google-adk brings the agent runtime + McpToolset; the [a2a] extra adds the A2A SDK
 # and the ASGI serving path used by --serve. litellm is the model bridge the LiteLlm
