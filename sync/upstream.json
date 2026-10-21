@@ -1,0 +1,10 @@
+{
+  "repo": "NASA-AMMOS/MMGIS",
+  "branch": "development",
+  "reviewed": {
+    "sha": "bb19bb8c29b50d39025ff5f9942870e6f5c8cc4b",
+    "version": "5.4.2-20260922",
+    "at": "2026-10-21",
+    "note": "baseline: the last upstream commit merged into yunks128/MMGIS (local fork HEAD)"
+  }
+}
