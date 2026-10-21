@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-CZDT mission mirror — read the MMGIS CoastalZone config and write it down
-=========================================================================
+MMGIS mission mirror — read an MMGIS mission config and write it down
+=====================================================================
 `https://iss.czdt.smce.nasa.gov/?mission=CoastalZone` is the JPL team's MMGIS
 instance. Its `/api/configure/get` response is the authoritative list of what
 that instance shows: which layers, in which groups, with which colormap and
@@ -9,9 +9,14 @@ range. This script mirrors it into `data/mission/coastalzone.json` so both
 readers in this repo — the console (`index.html`) and the MCP server
 (`czdt_mcp_server.py`) — can stop hand-transcribing it.
 
-    python3 czdt-mission-sync.py                 # one pass: fetch, validate, write, diff
-    python3 czdt-mission-sync.py --dry-run       # classify and report, write nothing
-    python3 czdt-mission-sync.py --no-validate   # skip the per-origin network checks
+    python3 sync/mission_sync.py                 # one pass: fetch, validate, write, diff
+    python3 sync/mission_sync.py --dry-run       # classify and report, write nothing
+    python3 sync/mission_sync.py --no-validate   # skip the per-origin network checks
+    python3 sync/mission_sync.py --instance https://host --mission Name   # another mission
+
+The defaults are the CZDT CoastalZone mission, and the output lands at
+`data/mission/<mission>.json` relative to the CURRENT directory, so a host repo that
+carries MMGIS-Lite as a submodule runs it from its own root and gets its own mirror.
 
 Why a mirror at all, when the console could just fetch the config live (and
 does — this file is its fallback): the MCP server has no browser, cannot rely on
@@ -40,8 +45,6 @@ import argparse, datetime as dt, json, re, sys, urllib.error, urllib.parse, urll
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-OUT = HERE / "data" / "mission" / "coastalzone.json"
 
 ISS = "https://iss.czdt.smce.nasa.gov"
 MISSION = "CoastalZone"
@@ -51,7 +54,7 @@ GEOSERVER = f"{ISS}/geoserver/czdt"
 GIBS = "https://gibs.earthdata.nasa.gov"
 GIBS_CAPS = f"{GIBS}/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml"
 
-UA = {"User-Agent": "czdt-mission-sync/1.0 (+https://github.com/nasa/czdt)"}
+UA = {"User-Agent": "mmgis-lite-mission-sync/1.0 (+https://github.com/nasa/czdt)"}
 TIMEOUT = 90
 
 # Every row lands in exactly one of these. A kind outside the set is a bug, not a
@@ -590,13 +593,27 @@ def diff(old: dict | None, new: dict) -> list[str]:
 
 
 def main(argv=None):
+    global ISS, MISSION, CONFIG_URL, STAC, GEOSERVER
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="classify and report; write nothing")
     ap.add_argument("--no-validate", action="store_true",
                     help="skip the per-origin checks (offline / fast path)")
-    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--instance", default=ISS, help="MMGIS base URL (default: %(default)s)")
+    ap.add_argument("--mission", default=MISSION, help="mission name (default: %(default)s)")
+    ap.add_argument("--geoserver-workspace", default="czdt",
+                    help="GeoServer workspace under <instance>/geoserver (default: %(default)s)")
+    ap.add_argument("--out", type=Path,
+                    help="default: data/mission/<mission lowercased>.json under the current directory")
     a = ap.parse_args(argv)
+
+    # The validators read these module globals; rebinding them here keeps every
+    # function signature as it was.
+    ISS, MISSION = a.instance.rstrip("/"), a.mission
+    CONFIG_URL = f"{ISS}/api/configure/get?mission={urllib.parse.quote(MISSION)}"
+    STAC = f"{ISS}/stac"
+    GEOSERVER = f"{ISS}/geoserver/{a.geoserver_workspace}"
+    a.out = a.out or Path("data") / "mission" / f"{MISSION.lower()}.json"
 
     log(f"mission config  {CONFIG_URL}")
     cfg = get_json(CONFIG_URL)
