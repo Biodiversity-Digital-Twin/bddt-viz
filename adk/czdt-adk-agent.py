@@ -30,7 +30,7 @@ Run:
 Env knobs (all CZDT_-prefixed, browser/host-reachable from where this runs):
     CZDT_MCP_URL        default http://localhost:8765/mcp   (the czdt-ingest MCP server)
     CZDT_LITELLM_URL    default http://localhost:4000/v1     (OpenAI-compatible proxy base)
-    CZDT_LITELLM_KEY    default sk-czdt-local                (proxy master key)
+    CZDT_LITELLM_KEY    required, no default                 (proxy master key)
     CZDT_LITELLM_MODEL  default czdt-llm                     (proxy model id -> Gemini)
     CZDT_ADK_A2A_HOST   default 0.0.0.0    CZDT_ADK_A2A_PORT default 8001
 
@@ -47,7 +47,10 @@ from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnecti
 # --- config (env-overridable, CZDT_-prefixed like the rest of the repo) -----------
 MCP_URL       = os.environ.get("CZDT_MCP_URL", "http://localhost:8765/mcp")
 LITELLM_URL   = os.environ.get("CZDT_LITELLM_URL", "http://localhost:4000/v1")
-LITELLM_KEY   = os.environ.get("CZDT_LITELLM_KEY", "sk-czdt-local")
+LITELLM_KEY   = os.environ.get("CZDT_LITELLM_KEY", "")   # required; no default — it is the proxy's master key
+if not LITELLM_KEY:
+    raise RuntimeError("CZDT_LITELLM_KEY is not set: export the LiteLLM proxy's master key "
+                       "(LITELLM_MASTER_KEY), e.g. `set -a; . ./.env.litellm; set +a`")
 LITELLM_MODEL = os.environ.get("CZDT_LITELLM_MODEL", "czdt-llm")
 A2A_HOST      = os.environ.get("CZDT_ADK_A2A_HOST", "0.0.0.0")
 A2A_PORT      = int(os.environ.get("CZDT_ADK_A2A_PORT", "8001"))

@@ -129,7 +129,7 @@ the same LiteLLM knobs.
 |---|---|---|
 | `CZDT_MCP_URL` | `http://localhost:8765/mcp` | the czdt-ingest MCP server |
 | `CZDT_LITELLM_URL` | `http://localhost:4000/v1` | OpenAI-compatible proxy base |
-| `CZDT_LITELLM_KEY` | `sk-czdt-local` | proxy master key |
+| `CZDT_LITELLM_KEY` | *(required)* | proxy master key — the proxy's `LITELLM_MASTER_KEY`; never commit it |
 | `CZDT_LITELLM_MODEL` | `czdt-llm` | proxy model id → Bedrock opus |
 | `CZDT_ADK_A2A_HOST` / `CZDT_ADK_A2A_PORT` | `0.0.0.0` / `8001` | A2A serve address |
 

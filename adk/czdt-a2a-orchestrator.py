@@ -40,7 +40,10 @@ from google.adk.models.lite_llm import LiteLlm
 INGEST_CARD   = os.environ.get("CZDT_INGEST_A2A_CARD",
                                "http://localhost:8001/.well-known/agent-card.json")
 LITELLM_URL   = os.environ.get("CZDT_LITELLM_URL", "http://localhost:4000/v1")
-LITELLM_KEY   = os.environ.get("CZDT_LITELLM_KEY", "sk-czdt-local")
+LITELLM_KEY   = os.environ.get("CZDT_LITELLM_KEY", "")   # required; no default — it is the proxy's master key
+if not LITELLM_KEY:
+    raise RuntimeError("CZDT_LITELLM_KEY is not set: export the LiteLLM proxy's master key "
+                       "(LITELLM_MASTER_KEY), e.g. `set -a; . ./.env.litellm; set +a`")
 LITELLM_MODEL = os.environ.get("CZDT_LITELLM_MODEL", "czdt-llm")
 
 APP_NAME = "czdt-a2a-orchestrator"
