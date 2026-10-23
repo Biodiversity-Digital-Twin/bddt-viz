@@ -228,7 +228,7 @@ button{font-family:inherit;cursor:pointer}
 .st-ring{display:inline-block;width:9px;height:9px;border-radius:50%;border:2.5px solid var(--rc);margin:0 3px 0 6px;vertical-align:-1px}
 /* Story tour caption card (play_tour, ?tour=). Above the time bar so the playhead it moves stays
    in view; yellow is the date (MMGIS's TIME colour), cyan the controls (INTERACTION). */
-.lwrap.tourrow{--lc:var(--color-c)}
+.lwrap.tourrow,.lwrap.evrow{--lc:var(--color-c)}
 .tour-go{flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;
   background:var(--color-c);color:#06131a}
 .tour-go .ic{width:14px;height:14px}
@@ -804,6 +804,22 @@ html[data-embed] .lsc .lsc-h{display:none}
   line-height:1;padding:0 2px;flex-shrink:0;display:flex;align-items:center}
 .ltime .lt-f .ic{width:14px;height:14px}
 .ltime .lt-f:hover{color:var(--color-c)}
+/* Layer series (see SERIES_SPEC). The run/variant picker sits under the name; the sources list
+   names every part with its window and marks the ones drawn on the current day. */
+.lpick{display:block;width:calc(100% - 32px);margin:0 5px 5px 27px;height:20px;padding:0 3px;font:inherit;
+  font-size:10px;color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a2);border-radius:2px;cursor:pointer}
+.lpick:focus{outline:1px solid var(--color-c);outline-offset:0}
+.lparts{margin:0 5px 5px 27px;display:flex;flex-direction:column;gap:1px}
+.lpart{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--muted);line-height:1.35}
+.lpart>span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.lpart.now{color:var(--ink)}
+.lpart.now>span:first-child::before{content:'● ';color:var(--color-h)}
+/* A scenario's "go to" row, and the series it holds data for as toggles. */
+.evrow .lm{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.evs{font:inherit;font-size:9.5px;line-height:1;padding:2px 5px;border-radius:2px;cursor:pointer;
+  color:var(--ink-2);background:var(--surface-2);border:1px solid var(--color-a2)}
+.evs:hover{border-color:var(--color-c)}
+.evs.on{color:var(--color-a);background:var(--color-a7);border-color:var(--color-a7)}
 /* Layer search: sits between the category key and the tree, filters within the current tab. */
 .lyr-search{position:relative;display:flex;align-items:center;margin:0 0 7px}
 .lyr-search>.ic{position:absolute;left:7px;width:14px;height:14px;color:var(--muted);pointer-events:none}
@@ -3385,7 +3401,7 @@ function postMapState(){
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
     .map(id=>{const r=active.get(id);
       return {id, kind:missionKind(id)||(r.st?'stations':r.vec?'counties':r.emg?'emergency':r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
-              cmap:r.cmap, rescale:r.resc, scale:r.scale};});
+              cmap:r.cmap, rescale:r.resc, scale:r.scale, ...(r.ser?{series:r.ser.id}:{})};});
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
   // without it, "what do you see" described the newest slice while the user was parked on
@@ -3414,6 +3430,7 @@ function currentView(){
 }
 function addLayer(d,opts={}){
   if(!map||!d) return;
+  if(d.series){ serEnable(d.series,opts); return; }   // a series row (or a link naming one)
   // A `pend` row is one we know of but cannot draw: a planned event layer, or an
   // ephemeral id whose in-memory layer has expired. There is no source for it
   // anywhere, so building one asks TiTiler for a collection that has never existed
@@ -3492,6 +3509,7 @@ function addLayer(d,opts={}){
            canvas:b?document.createElement('canvas'):null,
            span:meta?[Date.parse(meta.times[0]),Date.parse(meta.times[meta.times.length-1])]
                 :(gibs&&gibs.t0&&gibs.t1?[Date.parse(gibs.t0),Date.parse(gibs.t1)]:null)};
+  if(opts.ser) serApply(r,opts.ser);   // a series part: the series' colours, before the first build
   active.set(d.id,r); stack.push(d.id);
   // A row kept out of the domain scan while it was off has to be let in now, or the
   // playhead cannot reach the days it is the only layer to have.
@@ -3536,6 +3554,8 @@ function setVisible(id,on){
   syncFootprints(); renderLegends(); postMapState(); sync3dLayers();
 }
 function setOpacity(id,v){
+  const s=SER.get(id);
+  if(s){ serState(id).opacity=v; for(const p of s.parts) if(active.has(p)) setOpacity(p,v); return; }
   const r=active.get(id); if(!r) return;
   r.opacity=v;
   if(r.st){
@@ -3565,6 +3585,10 @@ function setScale(id,lo,hi,scale){
   renderTree(); renderLegends(); postMapState();
 }
 function dropLayer(id){
+  const s=SER.get(id);
+  if(s) return serDisable(s);
+  const so=SER_OF.get(id);
+  if(so&&serOn.has(so.id)&&!serDropping){ serOn.delete(so.id); serDisable(so); return; }
   const r=active.get(id); if(!r) return;
   if(r.windOverlay){ r.windOverlay.destroy(); r.windOverlay=null; }
   if(r.timer){ clearInterval(r.timer); r.timer=0; }
@@ -3599,7 +3623,10 @@ function zoomTo(id){
 const legendBox=document.getElementById('legendStack');
 const legendBody=document.getElementById('legendBody');
 function renderLegends(){
-  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse(); // topmost first
+  const seen=new Set();
+  // One entry per series: its parts share a ramp, and the topmost one drawn speaks for them.
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse() // topmost first
+    .filter(id=>{const s=active.get(id).ser; if(!s) return true; if(seen.has(s.id)) return false; seen.add(s.id); return true;});
   if(!vis.length){ legendBox.hidden=true; legendBody.innerHTML=''; syncRail(); hudRefresh(); return; }
   legendBox.hidden=false;
   legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
@@ -3615,6 +3642,7 @@ function renderLegends(){
 // to apply to a value that arrives in the rescale's units (K) to print it in `unit` (°C),
 // so the legend ticks and a sampled pixel agree.
 function labelUnitFor(r){
+  if(r.ser&&r.ser.spec.viz) return {label:r.ser.spec.name, unit:r.ser.spec.unit||'', kShift:-serOffset(r.ser,r.d.id)};
   const d=r.d, b=r.baked;
   if(r.wind) return {label:r.wind.label||'10 m wind', unit:'m/s', kShift:0};
   const [vLabel,vUnit]=(b?[]:(VMETA[d.v]||[]));
@@ -4192,6 +4220,9 @@ const GROUPS=[
   [/POCLOUD-(analysed_sst|sst_anomaly)/,        'Collections','MUR'],
   [/^C3233942278-POCLOUD-/,                     'Collections','SWOT'],
   [/^chesroms_ECB_HR_avg-(salt|oxygen|temp)$/,  'Collections','CBEFS'],
+  // The PACE IOP absorption rows sit with their Kd(490), which the site files under Water Clarity.
+  [/^C4124887231-OB_CLOUD-/,                    'Nowcast','Water Clarity'],
+  [/^wms_shellfish$/,                           'Other','Reference'],
   [/^MD_GCS|dem|elevation/i,                    'Other','Elevation'],
   [/^gpw|population/i,                          'Other','Population'],
 ];
@@ -4220,6 +4251,8 @@ function missionGroupOf(id){
 // subgroup under the same heading — otherwise Matthew's three precipitation rows would
 // leave the Hurricane Matthew 2016 group that holds the rest of that scenario.
 function groupOf(id){
+  const so=SER.get(id)||SER_OF.get(id);
+  if(so) return so.spec.group;
   let mine=null;
   for(const [re,a,b] of GROUPS) if(re.test(id)){ mine=[a,b]; break; }
   const site=missionGroupOf(id);
@@ -4317,6 +4350,7 @@ function nameOf(d){
   // The site's display name first, exactly as MMGIS shows it — "Dynamic Surface Water Extent
   // (Best, OPERA_L3_DSWx-HLS)", "Daily Flood Prediction - SoilMoist_tavg_0". Our own titles
   // below are only for the rows where the site's "name" is an identifier.
+  if(d.series) return d.series.spec.name;
   const mm=MISSION.get(d.id);
   if(mm&&mm.label&&mm.label.trim()!==d.id&&!labelIsRaw(mm.label.trim())) return mm.label.trim();
   const st=scenarioTitle(d); if(st) return st;
@@ -4348,6 +4382,304 @@ function runOf(d){
   return '';
 }
 
+// ---------- Layer series ----------
+// One row per quantity, the way MMGIS files them (Nowcast › Sea Surface Temperature › …), not
+// one row per box or window we happen to hold it for. MUR SST used to be seven rows — the
+// keep-up grid, two pgSTAC collections and four storm backfills — each the same field over a
+// different place and a different few weeks. A series row draws whichever of them the
+// playhead is on (Florence's frames on 2018-09-14, the keep-up grid last week) under one
+// legend and one colour range, so two parts meeting at a box edge do not seam.
+//
+//   stitch — the parts are one field split in time or space. Every part whose window holds
+//            the playhead is drawn, the first listed on top; a part outside it is hidden, and
+//            a part the playhead never reaches is never loaded. On "all time", the first.
+//   pick   — the parts are alternatives over the same place and time (model runs, the site's
+//            GIBS variants of one picture): one at a time, chosen on the row.
+//
+// The parts stay real layers under their own ids, so a deep link, a tour shot or the agent's
+// set_map_layers naming one still works; they are only no longer rows in the tree. `parts` are
+// regexes in priority order. `kelvin` marks parts stored in K that the series shows in °C — the
+// offset rides on the layer (r.ser), so the legend, the range boxes and a clicked value agree.
+// `cut` ends a part's use in the series early: MUR Final's slices since 2026-07-02 are 8-bit-wrapped
+// integers, not temperatures (MUR_BAD), so after 2026-07-01 the series does not draw it.
+const MUR_CUT=[[/^C2036880657-POCLOUD-/,'2026-07-01']];
+const evPart=v=>new RegExp(`^20\\d\\d_(hurricane_[a-z]+|noreaster)-${v}$`);
+// A LIS product's runs, operational first. Per-user runs are not listed: they are hidden (inTree).
+const lisRuns=v=>[`daily_flood_prediction_forecast-${v}`,`daily_flood_prediction-${v}`,
+  `flood_prediction_[0-9-]+_forecast-${v}`,`flood_prediction_[0-9-]+-${v}`,
+  `daily_flood_prediction_\\d{8}-${v}`,`(none|what_now)-${v}`,`lis_${v}`].map(s=>new RegExp(`^${s}$`));
+const SERIES_SPEC=[
+  {id:'ser_mur_sst', name:'Sea-surface temperature (MUR)', short:'SST', v:'analysed_sst',
+   group:['Nowcast','Sea Surface Temperature'], viz:['jet',0,32,'linear'], unit:'°C', kelvin:/POCLOUD-analysed_sst$/, cut:MUR_CUT,
+   parts:[/^czdt_keepup-analysed_sst$/, evPart('analysed_sst'), /^C2036880657-POCLOUD-analysed_sst$/, /^C1996881146-POCLOUD-analysed_sst$/]},
+  // The pgSTAC anomaly is a difference in K, which is a difference in °C: no offset.
+  {id:'ser_mur_ssta', name:'SST anomaly (MUR)', short:'SST anomaly', v:'sst_anomaly',
+   group:['Nowcast','Sea Surface Temperature'], viz:['rdbu_r',-4,4,'linear'], unit:'°C', cut:MUR_CUT,
+   parts:[/^czdt_keepup-sst_anomaly$/, evPart('sst_anomaly'), /^C2036880657-POCLOUD-sst_anomaly$/, /^C1996881146-POCLOUD-sst_anomaly$/]},
+  {id:'ser_modis_chl', name:'Chlorophyll-a (MODIS-Aqua, daily)', short:'Chl-a', v:'chlor_a',
+   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
+   parts:[/^czdt_keepup-chlor_a$/, evPart('chlor_a')]},
+  {id:'ser_modis_chl8', name:'Chlorophyll-a (MODIS-Aqua, 8-day)', short:'Chl-a 8-day', v:'chlor_a_8day',
+   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
+   parts:[/^czdt_keepup-chlor_a_8day$/, evPart('chlor_a_8day')]},
+  // The archive collection stops 2026-03-25 and the NRT one starts 2026-04-01; same units
+  // (mg m⁻³, checked on items from both 2026-10-23).
+  {id:'ser_pace_chl', name:'Chlorophyll-a (PACE OCI)', short:'Chl-a PACE', v:'chlor_a',
+   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
+   parts:[/^C4124887054-OB_CLOUD-chlor_a$/, /^C3620139643-OB_CLOUD-chlor_a$/]},
+  {id:'ser_modis_kd', name:'Water clarity, Kd490 (MODIS-Aqua, daily)', short:'Kd490', v:'Kd_490',
+   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
+   parts:[/^czdt_keepup-Kd_490$/, evPart('Kd_490')]},
+  {id:'ser_modis_kd8', name:'Water clarity, Kd490 (MODIS-Aqua, 8-day)', short:'Kd490 8-day', v:'Kd_490_8day',
+   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
+   parts:[/^czdt_keepup-Kd_490_8day$/, evPart('Kd_490_8day')]},
+  // The global part is PMTiles, pre-coloured on this same ramp, so it cannot be rescaled.
+  {id:'ser_pace_kd8', name:'Water clarity, Kd490 (PACE OCI, 8-day)', short:'Kd490 PACE', v:'Kd_490_8day',
+   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
+   parts:[/^pace_oci-kd490-Kd_490_8day$/, /^pace_oci_global-Kd_490_8day$/]},
+  {id:'ser_cci_rrs', name:'Red reflectance, Rrs665 (ESA CCI)', short:'Rrs665', v:'Rrs_665',
+   group:['Nowcast','Water Clarity'], viz:['greys',0,0.02,'linear'], unit:'sr⁻¹', parts:[evPart('Rrs_665')]},
+  {id:'ser_tsm', name:'Suspended sediment, TSM (derived from Rrs665)', short:'TSM', v:'tsm_nechad',
+   group:['Nowcast','Water Clarity'], viz:['turbo',0.05,50,'log'], unit:'g m⁻³', parts:[evPart('tsm_nechad')]},
+  {id:'ser_pace_poc', name:'Particulate organic carbon (PACE OCI)', short:'POC', v:'poc',
+   group:['Nowcast','Phytoplankton'], viz:['turbo',20,2000,'log'], unit:'mg m⁻³',
+   parts:[/^C4124887054-OB_CLOUD-poc$/, /^C3620139643-OB_CLOUD-poc$/]},
+  {id:'ser_pace_cphyto', name:'Phytoplankton carbon (PACE OCI)', short:'Phyto carbon', v:'carbon_phyto',
+   group:['Nowcast','Phytoplankton'], viz:['turbo',5,500,'log'], unit:'mg m⁻³',
+   parts:[/^C4124887054-OB_CLOUD-carbon_phyto$/, /^C3620139643-OB_CLOUD-carbon_phyto$/]},
+  // Matthew's copies are the same GES DISC granules over the storm's month.
+  ...[['PRECTOT','Total precipitation','Total precip'],['PRECTOTCORR','Bias-corrected precipitation','Corrected precip'],
+      ['PRECCON','Convective precipitation','Convective precip']].map(([v,n,sh])=>(
+    {id:'ser_merra_'+v.toLowerCase(), name:`${n} (MERRA-2, hourly)`, short:sh, v,
+     group:['Nowcast','Precipitation'], viz:['viridis',0,0.001,'linear'], unit:'kg m⁻² s⁻¹',
+     parts:[new RegExp(`^C1276812838-GES_DISC-${v}$`), new RegExp(`^2016_hurricane_matthew-${v}$`)]})),
+  {id:'ser_lis_flood', mode:'pick', runs:1, name:'Flooded fraction (LIS)', v:'FloodedFrac_tavg', cat:'what-next',
+   group:['Forecast','Flooding'], parts:lisRuns('FloodedFrac_tavg')},
+  {id:'ser_lis_elev', mode:'pick', runs:1, name:'Surface water elevation (LIS)', v:'SurfElev_tavg', cat:'what-next',
+   group:['Forecast','Flooding'], parts:lisRuns('SurfElev_tavg')},
+  {id:'ser_lis_soil', mode:'pick', runs:1, name:'Soil moisture (LIS)', v:'SoilMoist_tavg_0',
+   group:['Nowcast','Flooding'], parts:lisRuns('SoilMoist_tavg_0')},
+  {id:'ser_lis_precip', mode:'pick', runs:1, name:'Total precipitation (LIS, daily)', v:'TotalPrecip_tavg',
+   group:['Nowcast','Precipitation'], parts:lisRuns('TotalPrecip_tavg')},
+  {id:'ser_lis_pop', mode:'pick', runs:1, name:'Impacted population (LIS × GPW)', v:'impacted_population', cat:'what-if',
+   group:['Assess','Impacted population'], parts:lisRuns('impacted_population')},
+  {id:'ser_gibs_sst', mode:'pick', name:'Sea Surface Temperature imagery (MODIS-Aqua, GIBS)', v:'sst',
+   group:['Nowcast','Sea Surface Temperature'],
+   parts:['Thermal_4km','MidIR_4km','MidIR_9km'].map(k=>new RegExp(`^gibs_MODIS_Aqua_L3_SST_${k}_Night_Daily$`))},
+  {id:'ser_gibs_sss', mode:'pick', name:'Sea Surface Salinity imagery (SMAP, GIBS)', v:'sss',
+   group:['Nowcast','Salinity'],
+   parts:['CAP_8Day_RunningMean','CAP_Monthly','REMSS_8Day_RunningMean','REMSS_Monthly'].map(k=>new RegExp(`^gibs_SMAP_L3_Sea_Surface_Salinity_${k}$`))},
+  {id:'ser_gibs_chl', mode:'pick', name:'Chlorophyll imagery (GIBS)', v:'chlorophyll',
+   group:['Nowcast','Chlorophyll'],
+   parts:[/^gibs_OCI_PACE_Chlorophyll_a$/, /^gibs_MODIS_Aqua_L2_Chlorophyll_A$/, /^gibs_MODIS_Terra_L2_Chlorophyll_A$/]},
+  {id:'ser_gibs_dswx', mode:'pick', name:'Surface water extent (OPERA DSWx, GIBS)', v:'dswx',
+   group:['Nowcast','Flooding'],
+   parts:[/^gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS$/, /^gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1$/]},
+];
+const SER=new Map();        // series id -> {id, spec, parts:[ids, priority order]}
+const SER_OF=new Map();     // part id -> its series
+const serOn=new Set();      // series switched on from their row (or a link naming the series)
+// Per-series choices, kept by id so a catalog reload (which rebuilds SER) does not lose them.
+const SER_STATE=new Map();
+function serState(id){ if(!SER_STATE.has(id)) SER_STATE.set(id,{pick:null,cur:null,opacity:0.85}); return SER_STATE.get(id); }
+const serOffset=(s,id)=>s.spec.kelvin&&s.spec.kelvin.test(id)?273.15:0;
+const catRow=id=>CAT.find(x=>x.id===id);
+// A part's coverage as the series uses it: availFor's spans, ended at its `cut` if it has one.
+function partSpans(s,id){
+  const d=catRow(id), av=d&&availFor(active.get(id)||{d}); if(!av) return null;
+  const c=(s.spec.cut||[]).find(([re])=>re.test(id)); if(!c) return av;
+  const end=Date.parse(c[1]+'T00:00:00Z')+DAY;
+  return {...av, spans:av.spans.filter(([a])=>a<end).map(([a,b])=>[a,Math.min(b,end)]), n:0};
+}
+// The scenarios, for their "go to" rows and their parts' names. `home` is landfall (or the
+// nor'easter's peak), the day a scenario is worth opening on.
+const EVENTS=[
+  {pre:'2005_hurricane_katrina', home:'2005-08-29'},
+  {pre:'2016_hurricane_matthew', home:'2016-10-08'},
+  {pre:'2018_hurricane_florence', home:'2018-09-14'},
+  {pre:'2024_hurricane_helene', home:'2024-09-27'},
+  {pre:'2025_noreaster', home:'2025-10-12'},
+];
+// Rebuild the series rows from whatever CAT now holds. Idempotent: loadCatalog replaces CAT
+// wholesale, so this runs after every load and simply starts again.
+function buildSeries(){
+  CAT=CAT.filter(d=>!d.series); SER.clear(); SER_OF.clear();
+  for(const sp of SERIES_SPEC){
+    const ids=[];
+    for(const re of sp.parts) for(const d of CAT)
+      if(re.test(d.id)&&!d.pend&&!SER_OF.has(d.id)&&!ids.includes(d.id)) ids.push(d.id);
+    if(!ids.length) continue;
+    const s={id:sp.id, spec:{mode:'stitch',...sp}, parts:ids};
+    SER.set(s.id,s); for(const id of ids) SER_OF.set(id,s);
+    // A PLANNED stand-in for one of the parts (its manifest did not load) has nothing to add.
+    for(const d of CAT) if(d.pend&&sp.parts.some(re=>re.test(d.id))) SER_OF.set(d.id,s);
+    const ds=ids.map(catRow), ex=ds.map(extentOf).filter(Boolean);
+    const bbs=ds.map(d=>d.bbox).filter(b=>b&&b.length===4);
+    CAT.push({id:s.id, v:sp.v, cat:sp.cat||'what-now', series:s,
+      src:sp.mode==='pick'?`${ids.length} ${sp.runs?'runs':'variants'}`:`${ids.length} source${ids.length>1?'s':''}`,
+      t0:ex.length?fmtDay(Math.min(...ex.map(e=>e[0]))):null, t1:ex.length?fmtDay(Math.max(...ex.map(e=>e[1]))):null,
+      bbox:bbs.length?[Math.min(...bbs.map(b=>b[0])),Math.min(...bbs.map(b=>b[1])),Math.max(...bbs.map(b=>b[2])),Math.max(...bbs.map(b=>b[3]))]:null,
+      ...(ds.some(d=>d.nodomain)?{nodomain:1}:{})});
+  }
+}
+// The parts to draw now: availFor's spans, which are the real dates once a part has been loaded
+// (a manifest, or the STAC enumeration) and its advertised extent before that. MUR Final
+// advertises 2018 → now and holds 2018 and mid-2025 on, so the gap years only stop drawing it
+// once its dates are in.
+function serWanted(s){
+  if(s.spec.mode==='pick'){ const p=serState(s.id).pick; return [s.parts.includes(p)?p:s.parts[0]]; }
+  if(!tWin) return s.parts.slice(0,1);
+  return s.parts.filter(id=>{
+    const av=partSpans(s,id);
+    return !av||av.spans.some(([a,b])=>b>tWin.a&&a<=tWin.b);
+  });
+}
+// The default range follows the topmost part drawn now when that part is a bake: each backfill
+// was encoded on a range tuned to its storm (Florence SST 22–30 °C, Katrina 26–32 °C), and the
+// series-wide 0–32 flattens a September coast into one red. Every part drawn at the same moment
+// still shares one range, so nothing seams. A range typed on the row beats both.
+function serDefault(s){
+  const v0=s.spec.viz, d=catRow(serWanted(s)[0]), e=d&&d.baked&&d.baked.enc;
+  return e&&!d.baked.classes?[+e.vmin,+e.vmax,e.scale==='log'?'log':'linear']:v0.slice(1);
+}
+// One colour range for every part of a stitched series, in each part's own units.
+function serApply(r,s){
+  const st=serState(s.id);
+  r.opacity=st.opacity;
+  if(s.spec.mode!=='stitch') return;
+  r.ser=s;
+  if(!scalable(r)||!s.spec.viz) return;
+  const v0=serDefault(s), [lo,hi,sc]=st.cur||v0, off=serOffset(s,r.d.id);
+  r.cmap=s.spec.viz[0]; if(r.baked) r.baked.cmap=r.cmap;
+  r.resc=`${lo+off},${hi+off}`; r.scale=sc;
+  r.resc0=`${v0[0]+off},${v0[1]+off}`; r.scale0=v0[2];
+}
+// Re-apply when the default moved (the top part changed with the day). Only parts whose range
+// actually changes are repainted or re-tiled.
+function serRescale(s){
+  for(const id of s.parts){
+    const r=active.get(id); if(!r||!r.ser||!scalable(r)) continue;
+    const was=r.resc+'|'+r.scale; serApply(r,s);
+    if(r.resc+'|'+r.scale===was) continue;
+    if(r.baked) refreshBaked(r,true); else rebuildSource(r);
+  }
+}
+// Set while the series code itself drops a part, so dropLayer can tell that from someone
+// else (the Clear button, the agent replacing the layer set) removing it — which switches
+// the whole series off, or the next time step would quietly bring the part back.
+let serDropping=false;
+function serSync(s){
+  if(!serOn.has(s.id)) return;
+  const want=serWanted(s), pick=s.spec.mode==='pick';
+  for(const id of s.parts){
+    const r=active.get(id), w=want.includes(id);
+    if(w&&!r){ const d=catRow(id); if(d) addLayer(d,{zoom:false,ser:s}); }
+    else if(w&&!r.visible) setVisible(id,true);
+    else if(!w&&r){
+      if(pick){ serDropping=true; dropLayer(id); serDropping=false; }
+      else if(r.visible) setVisible(id,false);
+    }
+  }
+  if(pick) return;
+  serOrder(s);
+  if(s.spec.viz&&!serState(s.id).cur){ serRescale(s); renderLegends(); }
+}
+// Priority is draw order: the series' first part sits on top of the others in the stack.
+function serOrder(s){
+  const pos=[], ids=[];
+  stack.forEach((id,i)=>{ if(SER_OF.get(id)===s){ pos.push(i); ids.push(id); } });
+  if(ids.length<2) return;
+  ids.sort((a,b)=>s.parts.indexOf(b)-s.parts.indexOf(a));
+  pos.forEach((p,k)=>{ stack[p]=ids[k]; });
+  if(mapReady) restack();
+}
+function serSyncAll(){ for(const id of serOn){ const s=SER.get(id); if(s) serSync(s); } }
+function serEnable(s,opts={}){
+  serOn.add(s.id);
+  const [ga,gb]=s.spec.group; closed.delete(ga); closed.delete(`${ga}/${gb}`);
+  serSync(s);
+  const want=serWanted(s);
+  if(!want.length) toast(`${s.spec.name}: no source has data on ${fmtDay(tWin.b)} — the row's calendar button moves the timeline to its coverage`,4500);
+  else if(opts.zoom!==false&&active.has(want[0])) zoomTo(want[0]);
+  renderTree(); renderAvail(); postMapState();
+}
+function serDisable(s){
+  serOn.delete(s.id);
+  serDropping=true;
+  for(const id of s.parts) if(active.has(id)) dropLayer(id);
+  serDropping=false;
+  renderTree(); renderAvail();
+}
+function serPick(s,id){
+  serState(s.id).pick=id;
+  if(serOn.has(s.id)) serSync(s);
+  renderTree();
+}
+// From the series row's range boxes, in the series' own units; null resets to the default.
+function serScale(s,cur){
+  serState(s.id).cur=cur;
+  serRescale(s);
+  renderTree(); renderLegends(); postMapState();
+}
+// Every part's coverage, merged — what the row's date range and the timeline lane describe.
+function serAvail(s){
+  if(s.spec.mode==='pick'){ const id=serWanted(s)[0], d=catRow(id); return d?availFor(active.get(id)||{d}):null; }
+  const spans=[]; let exact=true;
+  for(const id of s.parts){
+    const av=partSpans(s,id); if(!av) continue;
+    spans.push(...av.spans); exact=exact&&av.exact;
+  }
+  if(!spans.length) return null;
+  const m=mergeSpans(spans.sort((a,b)=>a[0]-b[0]));
+  return {spans:m, n:exact?countDays(m):0, exact};
+}
+// What a part is called inside its series: where and when it is from, since the quantity is
+// already the series' name.
+function partLabel(s,id){
+  const d=catRow(id); if(!d) return id;
+  if(/^czdt_keepup-/.test(id)) return 'Keep-up, Chesapeake (rolling)';
+  const ev=EVENTS.find(e=>id.startsWith(e.pre+'-'));
+  if(ev) return groupOf(ev.pre+'-x')[1];
+  if(s.spec.runs) return runOf(d)||nameOf(d);
+  return nameOf(d);
+}
+// Rows the tree leaves out. They stay in CAT, so a deep link, a tour or the agent can still
+// name one: a series part (its series row stands for it), a per-user or placeholder model run,
+// a site row nothing can draw, the test collection, and the storms' planned altimetry, which has
+// no open source. Decided 2026-10-23 with the console's owner.
+const HIDE_RUN=/(_gov|_edu)-|^[0-9a-f]{8}-[0-9a-f]{4}-/;
+function inTree(d){
+  if(SER_OF.has(d.id)||HIDE_RUN.test(d.id)||/^test-/.test(d.id)) return false;
+  if(d.pend&&(/NOT IN pgSTAC|MIXED CONTENT/.test(d.tag||'')||/-ssha$/.test(d.id))) return false;
+  return true;
+}
+// A scenario's window, box and the series that hold data in it, for its "go to" row.
+function eventInfo(e){
+  const rows=CAT.filter(d=>d.id.startsWith(e.pre+'-')&&!d.series);
+  const ex=rows.map(extentOf).filter(Boolean);
+  const bb=rows.map(d=>d.bbox).find(b=>b&&b.length===4&&b[2]-b[0]<60);
+  if(!ex.length||!bb) return null;
+  return {a:Math.min(...ex.map(x=>x[0])), b:Math.max(...ex.map(x=>x[1])), bbox:bb,
+          sers:[...SER.values()].filter(s=>s.parts.some(p=>p.startsWith(e.pre+'-')))};
+}
+function eventRowHtml(e){
+  const info=eventInfo(e); if(!info) return '';
+  const chips=info.sers.map(s=>`<button class="evs${isOn(s.id)?' on':''}" data-ser="${esc(s.id)}" title="${esc(s.spec.name)}">${esc(s.spec.short||s.spec.name)}</button>`).join('');
+  return `<div class="lwrap evrow" data-ev="${esc(e.pre)}">
+    <div class="lrow" title="Fly to the event and set the timeline to its window">
+      <button class="tour-go" aria-label="Go to the event">${ic('target')}</button>
+      <div class="lbl"><div class="ln">Go to ${esc(fmtDay(info.a))} → ${esc(fmtDay(info.b))}</div>
+        <div class="lm">${chips?'Data here: '+chips:'Event-only layers below'}</div></div>
+    </div></div>`;
+}
+function goEvent(pre){
+  const e=EVENTS.find(x=>x.pre===pre), info=e&&eventInfo(e); if(!info||!map) return;
+  const bb=info.bbox;
+  if(is3d&&viewer) viewer.camera.flyTo({destination:rect3d(bb),duration:1.2});
+  map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{maxZoom:10,padding:{top:28,bottom:88,left:320,right:200},duration:600});
+  tTakeOver(); fitView(info.a,info.b+DAY); gotoDay(e.home);
+}
+
 let CAT=DATA.filter(d=>!MISSION_HIDDEN.has(d.id)), catSrc='cached', curCat='all';
 // Collapsed on load. 'Ocean' became 'Water temperature' when salinity moved out (see
 // GROUPS); Salinity is deliberately NOT here — it is the group the raster rows were moved
@@ -4360,7 +4692,10 @@ const catTabs=document.getElementById('catTabs');
 const catCountEl=document.getElementById('catCount');
 const onCountEl=document.getElementById('onCount');
 const reqEl=document.getElementById('req');
-const isOn=id=>{const r=active.get(id);return !!(r&&r.visible);};
+const isOnRaw=id=>{const r=active.get(id);return !!(r&&r.visible);};
+// A series is on when its row switched it on, or when something else (a link, a tour) put one
+// of its parts on the map.
+const isOn=id=>{const s=SER.get(id);return s?(serOn.has(id)||s.parts.some(isOnRaw)):isOnRaw(id);};
 
 // ---------------------------------------------------------------------------
 // Layer search. A row matches when EVERY query word finds itself in the row's text — its
@@ -4446,7 +4781,8 @@ function termHits(q,hay){
 // Built per render, not cached: a row's title and group change when the mission config lands.
 function hayOf(d){
   const [a,b]=groupOf(d.id);
-  const text=' '+snorm([nameOf(d),d.src,runOf(d),d.id,d.v,a,b,d.cat].join(' '))+' ';
+  const parts=d.series?d.series.parts.map(p=>{const x=catRow(p);return x?[nameOf(x),x.src,p].join(' '):p;}):[];
+  const text=' '+snorm([nameOf(d),d.src,runOf(d),d.id,d.v,a,b,d.cat,...parts].join(' '))+' ';
   return {text, words:text.trim().split(' '), compact:text.replace(/ /g,'')};
 }
 function searchTerms(q){
@@ -4464,9 +4800,10 @@ function matchesSearch(d,terms){
 let lyrQuery='';
 function renderTabs(){
   const tabs=[['all','All'],['what-now','now'],['what-next','next'],['what-if','if']];
-  catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.length:CAT.filter(d=>d.cat===c[0]).length}</span></button>`).join('');
+  catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.filter(inTree).length:CAT.filter(d=>inTree(d)&&d.cat===c[0]).length}</span></button>`).join('');
 }
 function rowHtml(d){
+  if(d.series) return serRowHtml(d);
   const r=active.get(d.id);
   const on=isOn(d.id);
   const res=gsdLabel((r&&r.deg)||gsdHint(d.id));
@@ -4523,6 +4860,50 @@ function rowHtml(d){
     ${timeRow}
   </div>`;
 }
+// A series row: the layer row's shape, plus a run/variant picker (pick) or the list of sources
+// and which of them is drawn now (stitch). Its checkbox, opacity and range act on every part.
+function serRowHtml(d){
+  const s=d.series, sp=s.spec, st=serState(s.id), on=isOn(d.id), pick=sp.mode==='pick';
+  const want=serWanted(s), lead=want.map(id=>active.get(id)).find(Boolean);
+  const res=gsdLabel((lead&&lead.deg)||(want[0]&&gsdHint(want[0])));
+  const av=tDomain?serAvail(s):null;
+  const span=av&&av.spans.length?[av.spans[0][0],av.spans[av.spans.length-1][1]-DAY]:null;
+  const cnt=av?(av.n?`${av.n} date${av.n>1?'s':''}`:(av.exact?'':'range only')):'';
+  const range=span?`${fmtDay(span[0])} → ${fmtDay(span[1])}${cnt?' · '+cnt:''}`:null;
+  const meta=[d.src, res?res+'/px':null, range].filter(Boolean).join(' · ');
+  const miss=outsideWindow(d);
+  const clk=span&&tDomain?`<span class="lclk${miss?' miss':''}" title="Time-enabled${
+      miss?' · no source has data on the selected date':' · has data on the selected date'}"><svg class="ic"><use href="#i-calendar-clock"/></svg></span>`:'';
+  const picker=pick&&s.parts.length>1?`<select class="lpick" data-act="pick" aria-label="${sp.runs?'Model run':'Variant'}">${
+    s.parts.map(id=>{const x=catRow(id), e=x&&extentOf(x);
+      const when=sp.runs&&e?` · ${fmtDay(e[0])}${e[1]>e[0]?' → '+fmtDay(e[1]):''}`:'';
+      return `<option value="${esc(id)}"${id===want[0]?' selected':''}>${esc(partLabel(s,id)+when)}</option>`;}).join('')}</select>`:'';
+  const parts=on&&!pick?`<div class="lparts">${s.parts.map(id=>{
+      const av=partSpans(s,id), e=av&&av.spans.length?[av.spans[0][0],av.spans[av.spans.length-1][1]-DAY]:null, now=isOnRaw(id);
+      return `<div class="lpart${now?' now':''}" title="${esc(id)}${now?' — drawn now':''}"><span>${esc(partLabel(s,id))}</span><span>${
+        e?esc(fmtDay(e[0]).slice(0,7)+(e[1]>e[0]?' → '+fmtDay(e[1]).slice(0,7):'')):''}</span></div>`;}).join('')}</div>`:'';
+  const cur=sp.viz&&(st.cur||serDefault(s));
+  const scale=on&&!pick&&cur?lscHtml(cur[0],cur[1],cur[2],sp.unit||'',!!st.cur):'';
+  const timeRow=(on&&span&&tDomain)?`<div class="ltime">
+      <span class="lt-h">Data time extent</span>
+      <span class="lt-v">${esc(fmtDay(span[0]))} — ${esc(fmtDay(span[1]))}</span>
+      <button class="lt-f" data-act="fit" title="Set the timeline window to this layer's extent"><svg class="ic"><use href="#i-calendar-cursor"/></svg></button>
+    </div>`:'';
+  return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
+    <div class="lrow" title="${esc(s.parts.join('\n'))}">
+      <input type="checkbox" data-act="tog" ${on?'checked':''}>
+      <div class="lbl" data-act="tog">
+        <div class="ln">${esc(nameOf(d))}</div>
+        <div class="lm">${esc(meta)}${miss?' · <span class="out">no data on this date</span>':''}</div>
+      </div>
+      <span class="lic">${clk}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+    </div>
+    ${picker}
+    <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(st.opacity*100)}">
+    ${scale}${parts}
+    ${timeRow}
+  </div>`;
+}
 // Min / max / linear-log for the colorbar. Typed in the legend's units (°C for a Kelvin
 // field), stored in the rescale's. Applied on change (Enter or leaving the box), not per key.
 const numStr=v=>String(+(+v).toPrecision(6));
@@ -4530,22 +4911,25 @@ function scaleRowHtml(r){
   if(!scalable(r)) return '';
   const {unit,kShift}=labelUnitFor(r);
   const [lo,hi]=r.resc.split(',').map(Number);
-  const dirty=r.resc!==r.resc0||r.scale!==r.scale0;
+  return lscHtml(lo+kShift,hi+kShift,r.scale,unit,r.resc!==r.resc0||r.scale!==r.scale0);
+}
+// The boxes themselves, in display units.
+function lscHtml(lo,hi,scale,unit,dirty){
   return `<div class="lsc" data-act="sc">
     <span class="lsc-h">Range</span>
-    <input type="number" step="any" data-sc="lo" value="${esc(numStr(lo+kShift))}" title="Colorbar minimum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar minimum">
+    <input type="number" step="any" data-sc="lo" value="${esc(numStr(lo))}" title="Colorbar minimum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar minimum">
     <span class="lsc-d">–</span>
-    <input type="number" step="any" data-sc="hi" value="${esc(numStr(hi+kShift))}" title="Colorbar maximum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar maximum">
+    <input type="number" step="any" data-sc="hi" value="${esc(numStr(hi))}" title="Colorbar maximum${unit?' ('+esc(unit)+')':''}" aria-label="Colorbar maximum">
     <select data-sc="scale" title="Colorbar scale" aria-label="Colorbar scale">
-      <option value="linear"${r.scale==='linear'?' selected':''}>lin</option>
-      <option value="log"${r.scale==='log'?' selected':''}>log</option>
+      <option value="linear"${scale==='linear'?' selected':''}>lin</option>
+      <option value="log"${scale==='log'?' selected':''}>log</option>
     </select>
     <button class="lsc-r" data-sc="reset" title="Reset to the layer's default range and scale"${dirty?'':' disabled'}>↺</button>
   </div>`;
 }
 function applyScaleRow(row,id){
-  const r=active.get(id); if(!scalable(r)) return;
-  const {kShift}=labelUnitFor(r);
+  const sr=SER.get(id), r=active.get(id); if(!sr&&!scalable(r)) return;
+  const kShift=sr?0:labelUnitFor(r).kShift;
   const q=k=>row.querySelector(`[data-sc="${k}"]`);
   let lo=parseFloat(q('lo').value)-kShift, hi=parseFloat(q('hi').value)-kShift;
   const scale=q('scale').value;
@@ -4555,7 +4939,7 @@ function applyScaleRow(row,id){
   // nothing to draw, so the floor becomes two decades under the max instead.
   if(scale==='log'&&hi<=0){ renderTree(); return; }
   if(scale==='log'&&lo<=0) lo=+(hi/100).toPrecision(2);
-  setScale(id,lo,hi,scale);
+  if(sr) serScale(sr,[lo,hi,scale]); else setScale(id,lo,hi,scale);
 }
 // Story tours offered in the tree (data/tours/index.json), and the running tour's state. Declared
 // up here, not with the player at the end of the script, because renderTree runs during startup.
@@ -4582,8 +4966,16 @@ function grpHtml(path,title,rows,count,sub){
 }
 function renderTree(){
   const terms=searchTerms(lyrQuery);
-  const items=CAT.filter(d=>(curCat==='all'||d.cat===curCat)&&matchesSearch(d,terms));
+  const items=CAT.filter(d=>inTree(d)&&(curCat==='all'||d.cat===curCat)&&matchesSearch(d,terms));
   const tree=new Map();
+  // Every scenario keeps its group, even one whose layers have all moved into series (Katrina):
+  // its "go to" row is what takes you to the storm now.
+  if(!lyrQuery&&(curCat==='all'||curCat==='what-if'))
+    for(const e of EVENTS){
+      const [a,b]=groupOf(e.pre+'-x');
+      if(!tree.has(a)) tree.set(a,new Map());
+      if(!tree.get(a).has(b)) tree.get(a).set(b,[]);
+    }
   for(const d of items){
     const [a,b]=groupOf(d.id);
     if(!tree.has(a)) tree.set(a,new Map());
@@ -4597,8 +4989,10 @@ function renderTree(){
     const all=[...sub.values()].flat();
     const on=all.filter(d=>isOn(d.id)).length;
     const body=[...sub.keys()].sort().map(b=>{
-      const tours=TOURS.filter(t=>t.event&&sub.get(b).some(d=>d.id.startsWith(t.event+'-')));
-      const rows=tours.map(tourRowHtml).join('')+sub.get(b).slice()
+      const inSub=pre=>{const g=groupOf(pre+'-x');return g[0]===a&&g[1]===b;};
+      const tours=lyrQuery?[]:TOURS.filter(t=>t.event&&inSub(t.event));
+      const evs=lyrQuery?[]:EVENTS.filter(e=>inSub(e.pre));
+      const rows=evs.map(eventRowHtml).join('')+tours.map(tourRowHtml).join('')+sub.get(b).slice()
         .sort((p,q)=>(nameOf(p)+'|'+runOf(p)).localeCompare(nameOf(q)+'|'+runOf(q)))
         .map(rowHtml).join('');
       return grpHtml(`${a}/${b}`,b,rows,sub.get(b).length,true);
@@ -4623,6 +5017,7 @@ function renderTree(){
 // the layer renders blank, so say so rather than leaving it looking broken.
 function outsideWindow(d){
   if(!tDomain||!tWin) return false;
+  if(d.series){ const av=serAvail(d.series); return !!av&&!av.spans.some(([a,b])=>b>tWin.a&&a<=tWin.b); }
   const m=MISSION.get(d.id);
   // A GIBS layer's coverage is a list of spans with gaps in it, not one interval — up to
   // 23 for one layer. Containment in [t0,t1] would call a gap day covered, and the tile
@@ -4640,11 +5035,24 @@ function outsideWindow(d){
 lyrList.onclick=e=>{
   const gh=e.target.closest('.grp-h');
   if(gh){ const g=gh.parentElement.dataset.g; closed.has(g)?closed.delete(g):closed.add(g); renderTree(); return; }
+  const chip=e.target.closest('[data-ser]');
+  if(chip){ const s=SER.get(chip.dataset.ser); if(s) isOn(s.id)?serDisable(s):serEnable(s,{zoom:false}); return; }
+  const ev=e.target.closest('.evrow');
+  if(ev){ goEvent(ev.dataset.ev); return; }
   const tw=e.target.closest('.tourrow');
   if(tw){ const id=tw.dataset.tour; (tour.spec&&tour.spec.id===id)?stopTour():playTourById(id); return; }
   const w=e.target.closest('.lwrap'); if(!w) return;
   const act=(e.target.closest('[data-act]')||{dataset:{}}).dataset.act;
-  if(act==='op') return;                                 // the opacity slider handles itself
+  if(act==='op'||act==='pick') return;                   // the slider and the picker handle themselves
+  const sr=SER.get(w.dataset.id);
+  if(act==='sc'&&sr){ if(e.target.closest('[data-sc="reset"]')) serScale(sr,null); return; }
+  if(sr){
+    if(act==='fit'){ const av=serAvail(sr); if(av&&av.spans.length) fitView(av.spans[0][0],av.spans[av.spans.length-1][1]); return; }
+    if(act==='zoom'&&isOn(sr.id)){ const p=serWanted(sr).find(x=>active.has(x)); if(p) zoomTo(p); return; }
+    if(act==='zoom'||!isOn(sr.id)) serEnable(sr); else serDisable(sr);
+    reqEl.value=`Load the ${sr.spec.name} layer into MMGIS over Chesapeake Bay.`;
+    return;
+  }
   if(act==='sc'){                                        // colorbar range row: only ↺ acts on click
     const rs=e.target.closest('[data-sc="reset"]'), r=active.get(w.dataset.id);
     if(rs&&r){ const [lo,hi]=r.resc0.split(',').map(Number); setScale(w.dataset.id,lo,hi,r.scale0); }
@@ -4665,6 +5073,11 @@ lyrList.onclick=e=>{
   reqEl.value=`Load the ${nameOf(d)} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
 };
 lyrList.onchange=e=>{
+  if(e.target.dataset.act==='pick'){
+    const w=e.target.closest('.lwrap'), s=w&&SER.get(w.dataset.id);
+    if(s) serPick(s,e.target.value);
+    return;
+  }
   const row=e.target.closest('.lsc'); if(!row||!e.target.dataset.sc) return;
   const w=e.target.closest('.lwrap'); if(w) applyScaleRow(row,w.dataset.id);
 };
@@ -4691,7 +5104,7 @@ document.addEventListener('keydown',e=>{
   const lp=document.getElementById('layerPanel'); if(!lp) return;
   e.preventDefault(); lp.classList.remove('closed'); syncRail(); lyrSearch.focus(); lyrSearch.select();
 });
-document.getElementById('clearBtn').onclick=()=>{ for(const id of [...stack]) dropLayer(id); };
+document.getElementById('clearBtn').onclick=()=>{ for(const id of [...serOn]) dropLayer(id); for(const id of [...stack]) dropLayer(id); };
 
 // Collapse/expand the floating panels
 document.querySelectorAll('[data-toggle]').forEach(h=>{
@@ -4742,7 +5155,8 @@ function toast(msg,ms){
 // them would hand someone else a link that is about the sender's session.
 document.getElementById('mmLink').onclick=async()=>{
   const u=new URL(location.href.split('?')[0]);
-  const on=stack.filter(isOn);
+  // A series is linked by its own id, not by the parts the current day happens to draw.
+  const on=[...serOn,...stack.filter(id=>isOn(id)&&!(SER_OF.has(id)&&serOn.has(SER_OF.get(id).id)))];
   if(on.length) u.searchParams.set('layers',on.join(','));
   // Range mode writes its END day as `t` (so an old reader still lands on the right day)
   // and the start as `tfrom`; Point mode writes the playhead as before.
@@ -5577,7 +5991,14 @@ function rangeLabel(rg){
 // "why is my layer blank?" when the playhead sits outside its coverage.
 function renderAvail(){
   if(!tDomain||!tView||!tbAvail) return;
-  const rows=stack.map(id=>active.get(id)).filter(r=>r&&r.visible);
+  // A switched-on stitched series is one lane, whichever of its parts are drawn (or loaded) yet.
+  const rows=[], seen=new Set();
+  for(const id of stack){
+    const r=active.get(id); if(!r) continue;
+    if(r.ser&&serOn.has(r.ser.id)){ if(!seen.has(r.ser.id)){ seen.add(r.ser.id); rows.push({s:SER.get(r.ser.id)||r.ser}); } continue; }
+    if(r.visible) rows.push(r);
+  }
+  for(const id of serOn){ const s=SER.get(id); if(s&&s.spec.mode==='stitch'&&!seen.has(id)) rows.push({s}); }
   // 4 px lanes collapsed, 14 px lanes carrying the layer name when the Time UI is expanded.
   const exp=timebar.classList.contains('exp'), lh=exp?14:4;
   tbAvail.style.height=rows.length?(rows.length*lh)+'px':'0px';
@@ -5585,20 +6006,27 @@ function renderAvail(){
   // than the divs they produce and the extra work buys nothing.
   const bins=Math.max(1,Math.min(255,Math.round(tbScrub.clientWidth||600)));
   const bw=100/bins;
+  // An exact enumeration is drawn as its real runs; an advertised extent is drawn dimmer and
+  // hatched, because "somewhere in here" and "here" must not look the same on the track.
+  // MMGIS's density-by-opacity: a fully-covered run is solid, a sparsely-covered one fades.
+  // Only exact coverage earns the gradient — an advertised extent has no density to report,
+  // so it keeps the flat hatched treatment its own class gives it.
+  const barsOf=(av,hex)=>availBins(av.spans,bins).map(([s,e,b])=>{
+    const op=av.exact?(0.2+0.8*(b/AV_BUCKETS)).toFixed(2):null;
+    return `<div class="${av.exact?'av':'av approx'}" style="left:${(s*bw).toFixed(3)}%;width:${Math.max(0.12,(e-s)*bw).toFixed(3)}%;background-color:${hex}${op?';opacity:'+op:''}"></div>`;
+  }).join('');
   tbAvail.innerHTML=rows.map((r,i)=>{
+    if(r.s){
+      // Each part keeps its own exact-or-approximate treatment; the tooltip names them.
+      const s=r.s, av=serAvail(s); if(!av) return '';
+      const hex=catHex(catRow(s.id)?.cat||'what-now');
+      const bars=s.parts.map(id=>{const a=partSpans(s,id);return a?barsOf(a,hex):'';}).join('');
+      const tip=`${s.spec.name} · ${s.parts.length} sources · ${fmtDay(av.spans[0][0])} → ${fmtDay(av.spans[av.spans.length-1][1]-DAY)}\n`
+        +s.parts.map(id=>'  '+partLabel(s,id)).join('\n');
+      return `<div class="lane" style="top:${i*lh}px" title="${esc(tip)}">${bars}<span class="lnm">${esc(s.spec.name)}</span></div>`;
+    }
     const av=availFor(r); if(!av) return '';
-    const hex=catHex(r.d.cat);
-    const runs=availBins(av.spans,bins);
-    // An exact enumeration is drawn as its real runs; an advertised extent is drawn dimmer and
-    // hatched, because "somewhere in here" and "here" must not look the same on the track.
-    const cls=av.exact?'av':'av approx';
-    // MMGIS's density-by-opacity: a fully-covered run is solid, a sparsely-covered one fades.
-    // Only exact coverage earns the gradient — an advertised extent has no density to report,
-    // so it keeps the flat hatched treatment its own class gives it.
-    const bars=runs.map(([s,e,b])=>{
-      const op=av.exact?(0.2+0.8*(b/AV_BUCKETS)).toFixed(2):null;
-      return `<div class="${cls}" style="left:${(s*bw).toFixed(3)}%;width:${Math.max(0.12,(e-s)*bw).toFixed(3)}%;background-color:${hex}${op?';opacity:'+op:''}"></div>`;
-    }).join('');
+    const bars=barsOf(av,catHex(r.d.cat));
     const span=av.spans.length?[av.spans[0][0],av.spans[av.spans.length-1][1]-DAY]:null;
     // Name the gaps in the tooltip. Zoomed out they are sub-bin and show only as a fainter
     // bar, which is legible as "less data here" but not countable — so say how many.
@@ -5614,6 +6042,7 @@ function renderAvail(){
 function applyTime(){
   syncTime();
   for(const id of stack){ const r=active.get(id); if(r) rebuildSource(r); }
+  serSyncAll();   // after the rebuild: a part it adds is built for the new day once, not twice
   renderTree();
   hudRefresh();   // a resting cursor reads the new day
 }
@@ -6480,11 +6909,12 @@ async function loadCatalog(){
     CAT=merged; catSrc='live';
   }catch(_){ CAT=DATA.slice(); catSrc='cached'; }
   CAT=CAT.filter(d=>!MISSION_HIDDEN.has(d.id));
-  catCountEl.textContent=`${CAT.length} · ${catSrc}`;
+  buildSeries(); serSyncAll();
+  catCountEl.textContent=`${CAT.filter(inTree).length} · ${catSrc}`;
   renderTabs(); initTime(); renderTree();
 }
-renderTabs(); initTime(); renderTree();
-catCountEl.textContent=`${CAT.length} · ${catSrc}`;
+buildSeries(); renderTabs(); initTime(); renderTree();
+catCountEl.textContent=`${CAT.filter(inTree).length} · ${catSrc}`;
 // Florence first: its rows go into DATA, which loadCatalog then merges with the live
 // catalog. The other order would build the tree before the event layers exist.
 // loadMission belongs in HERE, not after loadCatalog: openFromLink's unknown-id branch
@@ -6499,7 +6929,7 @@ const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loa
 // from a Playwright evaluate — everything worth poking at has to hang off this one object.
 window.czdt={get map(){return map;},get CAT(){return CAT;},active,stack,addLayer,dropLayer,setOpacity,
              vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;},gotoDay,spec3d,
-             MISSION,get missionSrc(){return missionSrc;}};
+             MISSION,get missionSrc(){return missionSrc;},SER,serOn};
 
 // ---------- Agent ----------
 const trace=document.getElementById('trace');
@@ -7531,7 +7961,12 @@ function agentFly(a){
 async function agentLayers(a,{quiet=false}={}){
   const ids=a.ids||[];
   if(a.mode==='remove'){ ids.forEach(dropLayer); return; }
-  if(a.mode==='replace') for(const id of [...stack]) if(!ids.includes(id)) dropLayer(id);
+  // A series named in `ids` keeps its parts; one switched on but not named goes, parts and all.
+  if(a.mode==='replace'){
+    const named=id=>ids.includes(id)||(SER_OF.has(id)&&ids.includes(SER_OF.get(id).id));
+    for(const id of [...serOn]) if(!ids.includes(id)) dropLayer(id);
+    for(const id of [...stack]) if(!named(id)) dropLayer(id);
+  }
   const fresh=ids.filter(id=>!active.has(id));
   const {resolved,missingEph}=await resolveLinkIds(ids);
   if(fresh.length){ renderTabs(); initTime(); renderTree(); }

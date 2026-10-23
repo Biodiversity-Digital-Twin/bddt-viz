@@ -13,7 +13,7 @@ status: draft
 
 | param | effect |
 |---|---|
-| `layer=<id>[,<id>…]` (alias `layers=`) | turn these collections on; ids resolve against the loaded catalog, then live STAC, then a best-effort footprint |
+| `layer=<id>[,<id>…]` (alias `layers=`) | turn these collections on; ids resolve against the loaded catalog, then live STAC, then a best-effort footprint. A `ser_*` id turns on a [layer series](/layers/layer-series.md); the link button writes series ids, not the parts they happen to draw |
 | `q=<text>` | seed the request box only |
 | `run=<text>` | seed the request box and run it |
 
