@@ -959,12 +959,34 @@ html[data-embed] .lsc .lsc-h{display:none}
   --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z'/%3E%3C/svg%3E")}
 .tb-scrub.off-r::after{right:3px;
   --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'/%3E%3C/svg%3E")}
+/* Past and forecast, told apart. The dashed line is this instant; everything right of it is a day
+   that has not happened, tinted and hatched in the what-next colour, and present only while a
+   layer that holds such days is switched on. Coverage after the line is drawn in the same colour.
+   The two words sit low on the track, under the tick labels and just above the coverage lanes;
+   FORECAST at the far end of its side, since the range handles usually sit at today. */
+.tb-fut{position:absolute;top:0;bottom:0;right:0;pointer-events:none;
+  border-left:1px solid color-mix(in srgb,var(--next) 60%,transparent);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--next) 22%,transparent) 0 3px,
+    color-mix(in srgb,var(--next) 8%,transparent) 3px 7px)}
+.tb-nowln{position:absolute;top:0;bottom:0;width:0;pointer-events:none;
+  border-left:1px dashed color-mix(in srgb,var(--ink) 80%,transparent)}
+.tb-fut[hidden],.tb-nowln[hidden]{display:none}
+.tb-fut span,.tb-nowln span{position:absolute;bottom:10px;font-size:9px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;white-space:nowrap;line-height:1;text-shadow:0 1px 2px var(--mm-halo)}
+.tb-fut span{right:5px;color:var(--next)}
+.tb-nowln span{right:4px;color:var(--ink-2)}
+.timebar.exp .tb-fut span,.timebar.exp .tb-nowln span{bottom:4px}
+.tb-now.fc .tb-lbl,.tb-now.fc .tb-v{color:var(--next)}
+.tb-fc{flex-shrink:0;font-weight:700;color:var(--next);border-color:color-mix(in srgb,var(--next) 50%,var(--border))}
+.tb-fc:hover{border-color:var(--next);color:var(--next)}
+.tb-fc[hidden]{display:none}
 .tb-avail{position:absolute;left:0;right:0;bottom:5px;pointer-events:none}
 .tb-avail .lane{position:absolute;left:0;right:0;height:3px}
 .tb-avail .lane{pointer-events:auto}
 .tb-avail .av{position:absolute;height:3px;border-radius:1px;opacity:.9;top:0}
 /* An advertised extent, not an enumeration: dimmer and hatched, so "somewhere in this range"
    never reads as "data on every one of these days". */
+.tb-avail .av.fut{box-shadow:0 0 4px color-mix(in srgb,var(--next) 80%,transparent)}
 .tb-avail .av.approx{opacity:.4;
   background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 4px)}
 /* ---- expanded Time UI (MMGIS's 177 px state) ----
@@ -1052,6 +1074,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .tb-scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
 .tb-scrub input[type=range]::-moz-range-thumb{width:2px;height:40px;border:none;background:transparent}
 .lrow .out{color:var(--warn)}
+.lrow .fc{color:var(--next);font-weight:650}
 /* planned-but-not-yet-ingested layers: visible in the tree so the plan is legible,
    but not switchable — the collection does not exist in pgSTAC yet. */
 .lwrap.pend{opacity:.55}
@@ -1345,18 +1368,21 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <button class="tb-btn tb-i" id="tNext" title="Next day"><svg class="ic"><use href="#i-chevron-right"/></svg></button>
           </div>
           <button class="tb-btn tb-mode" id="tMode" title="Range: a start–end window (click a period on the bar to select it) · Point: a single day">Range</button>
-          <div class="tb-now">
-            <div class="tb-lbl">Showing</div>
+          <div class="tb-now" id="tNowBox">
+            <div class="tb-lbl" id="tLbl">Showing</div>
             <div class="tb-v" id="tNow">all time</div>
           </div>
           <div class="tb-scrub" id="tbScrub" title="Scroll to zoom · drag to pan · click to jump">
             <div class="tb-divs" id="tbDivs"></div>
+            <div class="tb-fut" id="tbFut" hidden><span>forecast</span></div>
+            <div class="tb-nowln" id="tbNowLn" hidden><span>now</span></div>
             <div class="tb-avail" id="tbAvail"></div>
             <div class="tb-past" id="tbPast"></div>
             <div class="tb-head" id="tbHead" hidden></div>
             <div class="tb-range" id="tbRange" hidden><i class="rh l" data-edge="a" title="Drag to move the start"></i><i class="rh r" data-edge="b" title="Drag to move the end"></i></div>
             <input type="range" id="tT" min="0" max="100" value="100" aria-label="Time">
           </div>
+          <button class="tb-btn tb-fc" id="tFc" hidden></button>
           <button class="tb-btn tb-i" id="tCal" title="Pick dates — type them or choose on a calendar" aria-haspopup="dialog" aria-expanded="false"><svg class="ic"><use href="#i-calendar-range"/></svg></button>
           <button class="tb-btn" id="tAll" title="Show all time — removes the date filter">All</button>
           <button class="tb-btn tb-i" id="tbCfg" title="Playback settings"><svg class="ic"><use href="#i-tune"/></svg></button>
@@ -3401,7 +3427,11 @@ function postMapState(){
   const layers=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(MISSION.get(id)||{}).liveOnly;})
     .map(id=>{const r=active.get(id);
       return {id, kind:missionKind(id)||(r.st?'stations':r.vec?'counties':r.emg?'emergency':r.baked?'baked':r.wind?'wind':r.pmt?'pmt':'stac'),
-              cmap:r.cmap, rescale:r.resc, scale:r.scale, ...(r.ser?{series:r.ser.id}:{})};});
+              cmap:r.cmap, rescale:r.resc, scale:r.scale, ...(r.ser?{series:r.ser.id}:{}),
+              ...(futureRow(r.d)?{forecast_to:fmtDay(newestOf(r.d))}:{})};});
+  // `forecast` is set when the playhead's day is after today: the map shows a prediction, and an
+  // answer about it has to say so. lead_days counts whole days past today (UTC).
+  const lead=tWin?leadDays(tWin.b):0;
   // `t` is this browser's wall clock (when the state was posted) — an established key, so
   // it stays. `day` is the date the PLAYHEAD sits on, which is the one render_map needs:
   // without it, "what do you see" described the newest slice while the user was parked on
@@ -3410,6 +3440,7 @@ function postMapState(){
     body:JSON.stringify({layers, top:layers[layers.length-1]||null, t:new Date().toISOString(),
                          day:(tWin?fmtDay(tWin.b):null),
                          range:(tWin&&tMode==='range')?[fmtDay(tWin.a),fmtDay(tWin.b)]:null,
+                         forecast:lead>0?{lead_days:lead, today:fmtDay(nowMs()), issued:fcIssued()}:null,
                          view:currentView(), tour:tourState()})}).catch(()=>{});
 }
 // The camera as the agent should read it (map_status). In photoreal 3D the MapLibre camera is
@@ -3512,8 +3543,9 @@ function addLayer(d,opts={}){
   if(opts.ser) serApply(r,opts.ser);   // a series part: the series' colours, before the first build
   active.set(d.id,r); stack.push(d.id);
   // A row kept out of the domain scan while it was off has to be let in now, or the
-  // playhead cannot reach the days it is the only layer to have.
-  if(d.nodomain) initTime();
+  // playhead cannot reach the days it is the only layer to have. A forecast's days ahead
+  // are kept out the same way.
+  if(d.nodomain||futureRow(d)) initTime();
   const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`); // reveal it in the tree
   setMapLoading(true);
   buildSource(r); restack(); syncFootprints();
@@ -3523,7 +3555,12 @@ function addLayer(d,opts={}){
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
-    if(cur&&sp){ cur.span=sp; renderAvail(); renderTree(); }
+    if(!cur||!sp) return;
+    // The real newest day can end the forecast earlier, or later, than the advertised t1 did.
+    const ahead=futureRow(cur.d)||sp[1]>nowMs();
+    cur.span=sp;
+    if(ahead) initTime();
+    renderAvail(); renderTree();
   });
   // …and the dates in between, so the coverage bar draws real ticks and real gaps instead of a
   // solid span. On activation only — never for the 37 STAC rows sitting switched off in the
@@ -3597,7 +3634,8 @@ function dropLayer(id){
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
   const i=stack.indexOf(id); if(i>=0) stack.splice(i,1);
-  if(r.d.nodomain) initTime();          // it stops driving the timeline again
+  // it stops driving the timeline again (a forecast's days ahead leave with it)
+  if(r.d.nodomain||(r.span?r.span[1]:(extentOf(r.d)||[0,0])[1])>nowMs()) initTime();
   syncFootprints(); renderTree(); renderLegends(); postMapState(); sync3dLayers();
 }
 function syncFootprints(){
@@ -4821,7 +4859,7 @@ function rowHtml(d){
   // Computed once: the tag and the row's clock icon state are the same fact, and outsideWindow
   // re-derives the layer's spans on every call.
   const miss=outsideWindow(d);
-  const outTag=miss?' · <span class="out">no data on this date</span>':'';
+  const outTag=(miss?' · <span class="out">no data on this date</span>':'')+fcRowTag(d,sp);
   // MMGIS's .timeDisplay drawer, reduced to its one useful control: jump the timeline to this
   // layer's own extent. That is MMGIS's own answer to "where is this layer's data", and here
   // it is also the answer to a 27-year domain in which one layer occupies three weeks.
@@ -4894,7 +4932,7 @@ function serRowHtml(d){
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
         <div class="ln">${esc(nameOf(d))}</div>
-        <div class="lm">${esc(meta)}${miss?' · <span class="out">no data on this date</span>':''}</div>
+        <div class="lm">${esc(meta)}${miss?' · <span class="out">no data on this date</span>':''}${fcRowTag(d,span)}</div>
       </div>
       <span class="lic">${clk}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
@@ -5566,6 +5604,7 @@ let tAnchor=null;                // epoch-ms of the parked day, or null = all ti
 // domain made the ~600 px track unusable at ~16 days per pixel; with a window the domain's
 // width stops deciding the resolution, so widening it costs nothing.
 let tView=null;
+let tFut=null;                   // the last forecast day on the bar (epoch-ms), null = none
 const MIN_VIEW=2*HOUR;           // see tickUnit(): the finest tick is an HOUR, which a Range
                                  // click selects — MERRA-2 precip is hourly.
 
@@ -5577,6 +5616,9 @@ function extentOf(d){
 // daily_flood_prediction advertises ten years and holds seven days. Ask for the real first
 // and last item instead, so the coverage strip tells the truth.
 const spanCache=new Map();
+// When the run behind a collection's newest item was made (its ProductionDateTime), read off the
+// same request that finds that item. For a forecast this is the issue time the time bar quotes.
+const issuedAt=new Map();
 function fetchSpan(id){
   if(spanCache.has(id)) return spanCache.get(id);
   const one=async sort=>{
@@ -5584,6 +5626,7 @@ function fetchSpan(id){
     if(!r.ok) throw 0;
     const f=((await r.json()).features||[])[0];
     const t=f&&f.properties&&f.properties.datetime;
+    if(sort&&f&&f.properties.ProductionDateTime) issuedAt.set(id,f.properties.ProductionDateTime);
     return t?Date.parse(t):null;
   };
   const p=(async()=>{
@@ -5596,6 +5639,44 @@ function fetchSpan(id){
   return p;
 }
 const spanFor=r=>(r&&r.span)||extentOf(r.d);
+
+// ---------- Forecast days ----------
+// A layer counts as a forecast on the time bar when it HOLDS days that have not happened yet, not
+// when it is filed under Forecast. Most Forecast rows are runs that ended long ago (ChesROMS stops
+// 2025-10-01), while impacted population, filed under Assess, is built from the LIS forecast and
+// runs as far ahead as it does. So the test is the data: its newest day starts after this instant.
+// An observation cannot pass it whatever the viewer's zone — a PACE pass stamped 10-24 00:50Z
+// exists only once that moment has gone by — and "today" is never a forecast day.
+const nowMs=()=>Date.now();
+const todayMs=()=>floorTo(nowMs(),'day');
+// Whole days after today; 0 is today, negative is the past.
+const leadDays=ms=>Math.round((floorTo(ms,'day')-todayMs())/DAY);
+// A row's newest day: the real one once fetchSpan has answered, the advertised t1 before that.
+function newestOf(d){
+  const r=active.get(d.id);
+  if(r&&r.span) return r.span[1];
+  const e=extentOf(d); return e?e[1]:null;
+}
+const futureRow=d=>!!d&&!d.series&&(t=>t!==null&&t>nowMs())(newestOf(d));
+// The newest forecast day among the layers that are on, or null when none reaches past now.
+function futureEnd(){
+  let hi=null;
+  for(const r of active.values()) if(futureRow(r.d)){ const t=newestOf(r.d); if(hi===null||t>hi) hi=t; }
+  return hi;
+}
+// The latest issue time among the forecast layers that are on.
+function fcIssued(){
+  let best=null;
+  for(const r of active.values()){ const t=futureRow(r.d)&&issuedAt.get(r.d.id); if(t&&(!best||t>best)) best=t; }
+  return best?best.replace('T',' ').slice(0,16)+' UTC':null;
+}
+// The tree's word on a row: how far ahead it runs, or that a Forecast row's run has ended.
+function fcRowTag(d,sp){
+  if(!sp) return '';
+  if(sp[1]>nowMs()) return ` · <span class="fc">forecast to ${esc(fmtDay(sp[1]))}</span>`;
+  if(d.cat==='what-next'&&sp[1]<nowMs()-30*DAY) return ' · <span class="out">no current run</span>';
+  return '';
+}
 
 // ---------- Per-layer data availability ----------
 // A collection's first and last date say nothing about what is BETWEEN them, and the console
@@ -5751,10 +5832,22 @@ function initTime(){
   // turn a GIBS layer on. The true t0/t1 stay on the row, which is what renderAvail's
   // coverage bar and outsideWindow's "no data on this date" tag read. Once the layer IS
   // switched on it counts, or its newest day would be unreachable by the slider.
+  //
+  // Days that have not happened are on the bar only while a layer that holds them is on (or
+  // waiting for the map to load, so a link to a forecast day can park there). Otherwise the bar
+  // ends today, and a forecast collection sitting off in the tree does not stretch it.
+  const today=todayMs(), queued=new Set(pending.map(([d])=>d.id));
   for(const d of CAT){
     if(d.nodomain&&!active.has(d.id)) continue;
-    const e=extentOf(d); if(!e) continue; if(e[0]<lo)lo=e[0]; if(e[1]>hi)hi=e[1]; }
-  if(!isFinite(lo)||!isFinite(hi)||hi<=lo){ timebar.hidden=true; tDomain=null; tWin=null; tView=null; updateBottomUI(); return; }
+    const e=extentOf(d); if(!e) continue;
+    let b=e[1];
+    if(b>today){ const r=active.get(d.id); b=r?(r.span?r.span[1]:b):(queued.has(d.id)?b:today); }
+    if(e[0]<lo)lo=e[0]; if(b>hi)hi=b; }
+  if(!isFinite(lo)||!isFinite(hi)||hi<=lo){ timebar.hidden=true; tDomain=null; tWin=null; tView=null; tFut=null; updateBottomUI(); return; }
+  // tFut: the last forecast day on the bar, or null. Coming on, the bar opens onto the forecast;
+  // going off with the playhead out there, the playhead comes back to today.
+  const hadFut=tFut; tFut=hi>nowMs()?hi:null;
+  const strand=!tFut&&tAnchor!==null&&tAnchor>hi;
   // Was the window showing everything? Asked BEFORE tDomain is replaced, because the answer
   // decides whether the window follows the new domain or holds its width.
   const wasFull=!tView||!tDomain||(tView.a<=tDomain.t0&&tView.b>=tDomain.t1);
@@ -5775,12 +5868,31 @@ function initTime(){
     tPos=Math.min(+tT.max,Math.max(0,msToDay(tAnchor)));
     tT.value=String(tPos);
   }
+  if(strand){
+    tAnchor=dayToMs(tPos);
+    if(tRange) tRange={a:tAnchor,b:tAnchor+DAY};
+  }
   // Not `false` unconditionally: initTime re-runs on every deep link and on the 30 s ephemeral
   // poll, so that would re-open a Time UI the user had closed, twice a minute.
   timebar.hidden=tbClosed;
   updateBottomUI();
   drawDivs();
   syncTime();
+  // After the caller has finished: addLayer calls this before the layer's source exists, and
+  // both of these rebuild every source for the new day.
+  if(tFut&&!hadFut) setTimeout(forecastFocus,0);
+  else if(strand) setTimeout(applyTime,0);
+}
+// A forecast layer just came on. Zoom the bar to the last fortnight plus the forecast, so the days
+// ahead are wide enough to click, and park on today unless a date was already chosen (a link, a
+// tour, the user) — "all time" would show the newest slice, which is the last forecast day.
+function forecastFocus(){
+  if(!tDomain||!tFut) return;
+  const today=todayMs();
+  // A playhead parked years back keeps its view; the forecast button is one click away.
+  if(tAnchor!==null&&tAnchor<today-14*DAY) return;
+  fitView(today-14*DAY,tFut+DAY);
+  if(tAnchor===null&&!tour.spec) gotoDay(fmtDay(today));
 }
 // MMGIS's _updateBottomUIHeight, as one custom property. Everything bottom-anchored — the
 // tool rail, the readout pill, the legend stack, the layer panel's height and MapLibre's own
@@ -5931,6 +6043,50 @@ function tTakeOver(){ tUserMoved=true; hideDateNote(); }
 // Reflect the playhead into tWin + the readouts. Does NOT touch the map.
 function syncTime(){
   if(!tDomain) return;
+  try{ return syncTimeInner(); } finally { syncForecast(); }
+}
+const tbFut=document.getElementById('tbFut'), tbNowLn=document.getElementById('tbNowLn');
+const tLbl=document.getElementById('tLbl'), tNowBox=document.getElementById('tNowBox'), tFc=document.getElementById('tFc');
+// The now line, the forecast side of the bar, the readout's forecast wording and the jump button,
+// from tWin and the view. Runs after every syncTime and once a minute, so the line keeps up.
+function syncForecast(){
+  if(!tDomain||!tView) return;
+  const now=nowMs(), p=pct(now), today=todayMs();
+  tbNowLn.hidden=p<0||p>100; tbNowLn.style.left=p+'%';
+  tbFut.hidden=!tFut||p>100; tbFut.style.left=clamp01(p)+'%';
+  // Forecast days are whole days after today; the readout counts those.
+  let lbl='Showing', fc=false;
+  if(tWin){
+    const a=floorTo(tWin.a,'day'), b=floorTo(tWin.b,'day');
+    if(b>today){
+      fc=true;
+      const la=leadDays(a), lb=leadDays(b), n=lb-Math.max(1,la)+1;
+      lbl=la>0?`Forecast +${la}${lb>la?'–'+lb:''} d`:`Incl. ${n} forecast day${n>1?'s':''}`;
+    }
+  }
+  tLbl.textContent=lbl; tNowBox.classList.toggle('fc',fc);
+  const iss=fc&&fcIssued();
+  tNowBox.title=fc?`Days after today (${fmtDay(now)} UTC) are a model forecast, not observations${iss?` · run issued ${iss}`:''}`:'';
+  // One button, two ways: out to the forecast from the past, back to today from the forecast.
+  tFc.hidden=!tFut;
+  const out=tWin&&floorTo(tWin.a,'day')>today;
+  tFc.textContent=out?'◂ Today':'Forecast ▸';
+  tFc.title=out?'Back to today':`Jump to the first forecast day (through ${fmtDay(tFut||now)})`;
+}
+tFc.onclick=()=>{
+  if(!tDomain||!tFut) return;
+  setPlaying(false); tTakeOver();
+  const out=tWin&&floorTo(tWin.a,'day')>todayMs();
+  gotoDay(fmtDay(out?todayMs():todayMs()+DAY));
+};
+// The line moves; at midnight UTC a day also stops being a forecast, which reshapes the bar.
+let fcDay=todayMs();
+setInterval(()=>{
+  if(!tDomain) return;
+  if(todayMs()!==fcDay){ fcDay=todayMs(); initTime(); renderTree(); }
+  else syncForecast();
+},60000);
+function syncTimeInner(){
   tModeBtn.textContent=tMode==='range'?'Range':'Point';
   tModeBtn.classList.toggle('on',tMode==='point');
   tbScrub.classList.toggle('range',tMode==='range');
@@ -6011,10 +6167,20 @@ function renderAvail(){
   // MMGIS's density-by-opacity: a fully-covered run is solid, a sparsely-covered one fades.
   // Only exact coverage earns the gradient — an advertised extent has no density to report,
   // so it keeps the flat hatched treatment its own class gives it.
-  const barsOf=(av,hex)=>availBins(av.spans,bins).map(([s,e,b])=>{
-    const op=av.exact?(0.2+0.8*(b/AV_BUCKETS)).toFixed(2):null;
-    return `<div class="${av.exact?'av':'av approx'}" style="left:${(s*bw).toFixed(3)}%;width:${Math.max(0.12,(e-s)*bw).toFixed(3)}%;background-color:${hex}${op?';opacity:'+op:''}"></div>`;
+  const binsOf=(spans,exact,hex,cls)=>availBins(spans,bins).map(([s,e,b])=>{
+    const op=exact?(0.2+0.8*(b/AV_BUCKETS)).toFixed(2):null;
+    return `<div class="${exact?'av':'av approx'}${cls}" style="left:${(s*bw).toFixed(3)}%;width:${Math.max(0.12,(e-s)*bw).toFixed(3)}%;background-color:${hex}${op?';opacity:'+op:''}"></div>`;
   }).join('');
+  // Split at this instant: what lies after it is forecast, drawn in the what-next colour.
+  const now=nowMs(), fcHex=catHex('what-next');
+  const barsOf=(av,hex)=>{
+    const past=[], fut=[];
+    for(const [a,b] of av.spans){
+      if(b<=now) past.push([a,b]); else if(a>=now) fut.push([a,b]);
+      else { past.push([a,now]); fut.push([now,b]); }
+    }
+    return binsOf(past,av.exact,hex,'')+(fut.length?binsOf(fut,av.exact,fcHex,' fut'):'');
+  };
   tbAvail.innerHTML=rows.map((r,i)=>{
     if(r.s){
       // Each part keeps its own exact-or-approximate treatment; the tooltip names them.
@@ -6350,6 +6516,7 @@ setCoord(null);
 // the kind does NOT tell you, because that is what an audience gets wrong.
 const HUD_KINDS=[
   [r=>r.emg, 'LIVE','--s3','A live feed (NWS, NOAA, FEMA) as of now. Not tied to the time slider: it shows today whatever day the slider is on.'],
+  [r=>hudFuture(r), 'FORECAST','--next','A model prediction for a day that has not happened yet. Not an observation.'],
   [r=>r.st, 'IN SITU','--s3','Measured in the water by a NOAA tide gauge or buoy, hourly. Ground truth at one point.'],
   [r=>r.vec, 'EXPOSURE','--s2','County counts (2020 Census, EPA NEI 2017 livestock) joined to storm rain and gauge flood levels: who and what was there, not who was harmed.'],
   [r=>/flood_est/.test(r.d.id), 'ESTIMATE','--s5','Our estimate, not an observation: a gauge\'s peak water level spread over USGS elevation. Ignores seawalls, drains and how long the peak lasted.'],
@@ -6372,6 +6539,7 @@ let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
 const hudPicture=r=>!!(r.pmt||(r.gibs&&!r.gibs.categorical)||(r.emg&&r.emg.type==='raster'));
 const hudVis=()=>stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!hudPicture(r);}).reverse();   // topmost first
 const shortName=r=>labelUnitFor(r).label.replace(/\s*\([^)]*\)\s*$/,'');
+const hudFuture=r=>!!(tWin&&leadDays(tWin.b)>0&&futureRow(r.d));
 function hudKind(r){ const k=HUD_KINDS.find(([t])=>t(r)); return {tag:k[1],col:k[2],def:k[3]}; }
 // Which period the layer's picture stands for, against the day the playhead is on.
 function hudWhen(r){
@@ -6393,7 +6561,8 @@ function hudWhen(r){
     const lag=day?Math.round((Date.parse(day)-Date.parse(r.day))/DAY):0;
     return lag>0?`${r.day} <span class="warn">· ${lag} d before the day shown</span>`:r.day;
   }
-  return scope+(day||'all time');
+  const lead=day?leadDays(Date.parse(day+'T00:00:00Z')):0;
+  return scope+(day||'all time')+(lead>0?` <span style="color:var(--next)">· ${lead} d ahead</span>`:'');
 }
 // The layer the cursor is reading: a station under it, else the topmost layer that has
 // something at this point (a county polygon only where there is one).
@@ -7343,9 +7512,13 @@ async function openFromLink(){
   // rebuilds tWin entirely from tPos, so a tWin set any earlier is destroyed; and doing it
   // before addLayer means datetimeParam() is already right on the first buildSource — no
   // layer is created at the wrong date and then torn down.
-  if(deepDay&&!tUserMoved) showDateNote(gotoDay(deepDay));
+  // A forecast day is on the bar only once a layer that has it is on, so a link to one adds the
+  // layers first and parks after; that costs one rebuild, and only for those links.
+  const ahead=deepDay&&Date.parse(deepDay+'T00:00:00Z')>nowMs();
+  if(deepDay&&!tUserMoved&&!ahead) showDateNote(gotoDay(deepDay));
   // zoom to the last one; addLayer defers cleanly if the map isn't ready yet
   resolved.forEach((d,i)=>addLayer(d,{zoom:i===resolved.length-1}));
+  if(ahead&&!tUserMoved){ initTime(); showDateNote(gotoDay(deepDay)); }
   // A baked layer whose window does not reach the parked day paints BLANK_PX and would
   // otherwise just look broken. (The server's focus snap normally prevents this; a shared
   // link plus a layer since re-ingested over a different window still gets here.)
