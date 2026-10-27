@@ -1405,6 +1405,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 const DATA = [];
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Viz Control API state (the API itself is at the end of this script). Declared up here because
+// the time bar, the layer stack and the camera report changes to it from the first draw on.
+let vizLive=false, vizT=0, vizLastTime=null, vizLayerSig=new Map(), vizHashT=0;
+const vizPend=new Set(), vizSubs=new Map(), vizGeo=new Map();
 const MCP_BASE=(()=>{
   const p=new URLSearchParams(location.search), abs=u=>/^https?:\/\//i.test(u)?u.replace(/\/+$/,''):'';
   const b=abs((p.get('bridge')||'').trim().replace(/\/map-click$/,''));
@@ -2959,6 +2963,7 @@ function restack(){ // walk bottom → top, each move parks the layer directly u
 // whenever it changes, so an agent can render/read WHAT IS ACTUALLY ON THE MAP rather than
 // the layer it remembers. Sibling of the /map-click click reporter; no-ops off embed mode.
 function postMapState(){
+  vizChanged('layers');   // every caller has changed the layer set or a layer's look
   const bridge=new URLSearchParams(location.search).get('bridge');
   if(!bridge) return;
   const stateUrl=bridge.replace(/\/map-click$/,'/map-state');
@@ -3142,7 +3147,7 @@ function setOpacity(id,v){
   const s=SER.get(id);
   if(s){ serState(id).opacity=v; for(const p of s.parts) if(active.has(p)) setOpacity(p,v); return; }
   const r=active.get(id); if(!r) return;
-  r.opacity=v;
+  r.opacity=v; vizChanged('layers');
   if(r.st){
     if(map.getLayer(r.lyrId)){ map.setPaintProperty(r.lyrId,'circle-opacity',v); map.setPaintProperty(r.lyrId,'circle-stroke-opacity',v); }
     sync3dLayers(); return;
@@ -3729,9 +3734,13 @@ function showPixelValues(lngLat){
   }
   pxPopup.setLngLat([lon,lat]).setHTML(html).addTo(map);
   const el=pxPopup.getElement();
+  const got=[];   // the same reads, gathered for the API's pointQueried event
   for(const id of vis){
     const r=active.get(id), {unit,kShift}=labelUnitFor(r);
-    samplePoint(r,lon,lat,signal).then(({value,bound,text,note})=>{
+    const q=samplePoint(r,lon,lat,signal);
+    got.push(q.then(({value,text})=>({layerId:id, value:value==null?null:value+kShift,
+      ...(unit?{units:unit}:{}), ...(text!=null?{text}:{})}),()=>({layerId:id, value:null})));
+    q.then(({value,bound,text,note})=>{
       // The popup may have been re-clicked, closed, or the layer switched off meanwhile.
       if(seq!==pxSeq||!el.isConnected) return;
       const cell=el.querySelector(`[data-px="${CSS.escape(id)}"]`); if(!cell) return;
@@ -3746,6 +3755,7 @@ function showPixelValues(lngLat){
         : `${esc((bound||'')+txt)}${unit?` <span class="px-u">${esc(unit)}</span>`:''}`;
     });
   }
+  Promise.all(got).then(values=>{ if(seq===pxSeq) vizEmit('pointQueried',{lon,lat,values}); });
   // The range series is on demand: one button per layer, so a click stays as fast as a
   // single-date read and only the layers someone asks about pay for the whole range.
   el.querySelectorAll('[data-tsgo]').forEach(btn=>btn.onclick=()=>{
@@ -4615,12 +4625,18 @@ function toast(msg,ms){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{ toastEl.hidden=true; },ms||2500);
 }
-// The deep-link copy, which MMGIS keeps in its bottom-left utility stack. Emits the two params
-// openFromLink() already reads (`layers`, `t`) and nothing else — an ephemeral `eph` base or an
-// `embed` flag belongs to how this page was opened, not to what is on screen, so re-emitting
-// them would hand someone else a link that is about the sender's session.
+// The deep-link copy, which MMGIS keeps in its bottom-left utility stack. The link is the full
+// view as a #s= permalink (IF-VF-07), plus the params that say where layers come from, which a
+// layer id cannot be resolved without. `embed`, `bridge` and the like belong to how this page
+// was opened, not to what is on screen, so re-emitting them would hand someone else a link
+// that is about the sender's session. A view too large for the fragment falls back to the
+// older `layers` + `t` link (no camera, no styles) until /api/v1/share exists.
+const LINK_KEEP=['stac','titiler','mmgis','mission','eph','ref'];
 document.getElementById('mmLink').onclick=async()=>{
-  const u=new URL(location.href.split('?')[0]);
+  const here=new URL(location.href), u=new URL(location.href.split(/[?#]/)[0]);
+  for(const k of LINK_KEEP) if(here.searchParams.has(k)) u.searchParams.set(k,here.searchParams.get(k));
+  const h=vizHashOf(vizGetState());
+  if(h.length<=2048){ u.hash='s='+h; return copyLink(u.toString()); }
   // A series is linked by its own id, not by the parts the current day happens to draw.
   const on=[...serOn,...stack.filter(id=>isOn(id)&&!(SER_OF.has(id)&&serOn.has(SER_OF.get(id).id)))];
   if(on.length) u.searchParams.set('layers',on.join(','));
@@ -4631,13 +4647,15 @@ document.getElementById('mmLink').onclick=async()=>{
     if(tRange.b-tRange.a>DAY) u.searchParams.set('tfrom',fmtDay(tRange.a));
   }else if(tDomain&&tMode==='point'&&tPos!==null) u.searchParams.set('t',fmtDay(dayToMs(tPos)));
   if(EPH_BASE) u.searchParams.set('eph',EPH_BASE);   // an ephemeral layer is unresolvable without it
-  const s=u.toString();
+  copyLink(u.toString());
+};
+async function copyLink(s){
   let ok=false;
   try{ await navigator.clipboard.writeText(s); ok=true; }catch(_){}
   // file:// and any non-secure context refuse clipboard writes, and this page is opened that
   // way routinely — so fall back to showing the link rather than failing silently.
   toast(ok?'Deep link copied':'Copy failed — '+s, ok?2400:9000);
-};
+}
 
 // Basemap switcher
 const baseSw=document.getElementById('baseSw');
@@ -4976,7 +4994,10 @@ async function set3d(on){
     cesiumEl.hidden=false;          // the viewer must be built into a sized, visible container
     try{
       await loadCesium();
-      if(!viewer) viewer=await buildViewer();
+      if(!viewer){
+        viewer=await buildViewer();
+        viewer.camera.moveEnd.addEventListener(()=>vizChanged('view'));
+      }
     }catch(e){
       console.error('[photoreal 3D]',e);
       cesiumEl.hidden=true;
@@ -5646,6 +5667,7 @@ function applyTime(){
   serSyncAll();   // after the rebuild: a part it adds is built for the new day once, not twice
   renderTree();
   hudRefresh();   // a resting cursor reads the new day
+  vizChanged('time');
 }
 tT.oninput=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); syncTime(); };
 tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(); };
@@ -6187,6 +6209,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&areaMode){ areaDra
 const areaDay=ms=>fmtDay(ms);
 function areaPick(bb){
   areaBox=bb; areaShow(bb);
+  vizEmit('aoiDrawn',{geometry:{type:'Polygon',coordinates:[ringFromBbox(bb)]}});
   // The window: the time bar's range if it has one, else the 30 days ending on the day shown
   // (or today). Editable — the dates are the "for when" half of the question.
   // Never past today: a forecast range on the time bar would otherwise ask the archives
@@ -7180,10 +7203,13 @@ async function pollCmds(){
 }
 async function applyCmd(c){
   const a=c.args||{};
-  if(c.op==='fly') return agentFly(a);
-  if(c.op==='layers') return agentLayers(a);
+  // Not awaited: the next queued command should not wait out the flight.
+  if(c.op==='fly'){ vizController.setView({center:a.center, zoom:a.zoom, bbox:a.bbox,
+    bearing:a.bearing, pitch:a.pitch, duration:a.duration}).catch(e=>console.warn('[map-command] fly',e)); return; }
+  if(c.op==='layers') return vizController.showLayers(a.ids||[],{mode:a.mode, announce:true});
   if(c.op==='date'){
-    const exact=gotoDay(a.day);
+    let exact=false;
+    try{ exact=vizController.setTime({instant:a.day}); }catch(_){}   // no time-enabled layer: say so below
     toast(exact?`Assistant moved the map to ${a.day}`
                :`${a.day} is outside these layers' coverage — showing ${tWin?fmtDay(tWin.b):'all time'}`,exact?2500:6000);
     postMapState(); return;
@@ -7528,6 +7554,333 @@ fetch('data/tours/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null)
   const tid=(new URLSearchParams(location.search).get('tour')||'').trim();
   if(tid) linkReady.finally(()=>playTourById(tid));
 }
+
+// ---------- Viz Control API (IF-VF-05) ----------
+// The one way anything outside the map changes it: the FE shell, the Assistant's UI tools, the
+// agent bridge above, #s= permalinks and an embedding page all come through
+// window.vizController. Contract: docs/architecture/02-vis-fe-interfaces.md §7. What is not
+// built yet (compare, charts, animation export) throws {code:'not_implemented'}.
+//
+// Two additions to the contract, both needed until every layer comes from STAC (step 4):
+// a LayerSpec with an `id` and no `source` names a row of this catalog (a reference layer, a
+// mission row), and showLayers(ids,{mode}) switches several on at once, as the agent bridge's
+// set_map_layers does. Range times are [start, end): end is the first instant NOT shown.
+const VIZ_API_VERSION='1.0';
+const vizErr=(code,message)=>Object.assign(new Error(message),{code});
+const vizMapUp=new Promise(res=>{ const t=()=>mapReady?res():setTimeout(t,100); t(); });
+const vizBooted=Promise.all([linkReady,vizMapUp]);
+
+function vizEmit(ev,payload){
+  for(const cb of vizSubs.get(ev)||[]) try{ cb(payload); }catch(e){ console.warn('[viz]',ev,e); }
+  embedPost(ev,payload);
+}
+// Changes arrive in bursts (a time step rebuilds every layer, a fling fires several moveends),
+// so they are collected and reported once things settle.
+function vizChanged(kind){
+  if(!vizLive) return;
+  vizPend.add(kind); clearTimeout(vizT); vizT=setTimeout(vizFlush,250);
+}
+function vizFlush(){
+  const ks=new Set(vizPend); vizPend.clear();
+  if(ks.has('view')) vizEmit('viewChanged',vizView());
+  if(ks.has('time')){
+    const t=vizTime(), k=JSON.stringify(t);
+    if(k!==vizLastTime){ vizLastTime=k; vizEmit('timeChanged',t); }
+  }
+  if(ks.has('layers')){
+    const now=new Map(vizListLayers().map(h=>[h.id,JSON.stringify(h)]));
+    for(const [id,sig] of now) if(sig!==vizLayerSig.get(id))
+      vizEmit('layerChanged',{id,change:vizLayerSig.has(id)?'updated':'added'});
+    for(const id of vizLayerSig.keys()) if(!now.has(id)) vizEmit('layerChanged',{id,change:'removed'});
+    vizLayerSig=now;
+  }
+  vizHashSoon();
+}
+
+// --- view
+// MapLibre's zoom for the Cesium camera's height: the inverse of agentFly's radius.
+function vizZoom3d(lat,h){
+  return Math.log2(EARTH_CIRC*Math.cos(lat*Math.PI/180)*cesiumEl.clientHeight/(1024*Math.max(1,h)));
+}
+function vizView(){
+  const v=currentView(); if(!v) return null;
+  const zoom=v.mode==='3d'?+vizZoom3d(v.center[1],v.height_m).toFixed(2):v.zoom;
+  return {mode:v.mode==='3d'?'3d':'2d', center:v.center, zoom, bearing:v.bearing, pitch:v.pitch};
+}
+// Resolves when the camera has arrived. `duration` (seconds, default 2.5) is an addition to
+// ViewSpec; 0 jumps, which is what a restored permalink wants.
+async function vizSetView(v={}){
+  await vizMapUp;
+  if(v.mode==='3d'&&!is3d){
+    if(!ION_TOKEN) throw vizErr('no_3d','3D needs a Cesium ion token');
+    await set3d(true);
+    if(!is3d) throw vizErr('no_3d','3D did not open');
+  }else if(v.mode==='2d'&&is3d) await set3d(false);
+  if(v.mode) vizChanged('view');
+  if(!v.center&&!v.bbox) return;
+  const dur=v.duration??2.5;
+  const a={center:v.center, zoom:v.zoom??vizView().zoom, bbox:v.bbox, bearing:v.bearing, pitch:v.pitch, duration:dur};
+  if(is3d){ agentFly(a); await sleep(dur*1000+50); return; }
+  await new Promise(res=>{
+    const fin=()=>{ clearTimeout(t); map.off('moveend',fin); res(); };
+    const t=setTimeout(fin,dur*1000+1500);   // a flight to where the camera already is may not move
+    map.on('moveend',fin);
+    agentFly(a);
+  });
+}
+
+// --- time
+// A one-day range (the bar's default) and Point mode both read as an instant, so a state
+// written in either mode restores in the bar's default one.
+function vizTime(){
+  if(tMode==='point') return tAnchor===null?null:{instant:fmtDay(tAnchor)};
+  if(!tRange) return null;
+  if(tRange.b-tRange.a===DAY&&tRange.a===floorTo(tRange.a,'day')) return {instant:fmtDay(tRange.a)};
+  return {start:new Date(tRange.a).toISOString(), end:new Date(tRange.b).toISOString()};
+}
+// null is "all time". Out-of-domain times are clamped; the return says whether the time asked
+// for is the one shown (the agent bridge says so when it is not).
+function vizSetTime(t){
+  if(!tDomain) throw vizErr('no_time','No time-enabled layer is loaded');
+  setPlaying(false); tTakeOver();
+  if(!t){ tPos=null; tRange=null; tAnchor=null; applyTime(); return true; }
+  if(t.instant) return gotoDay(t.instant);
+  let a=Date.parse(t.start), b=Date.parse(t.end);
+  if(!(a<b)) throw vizErr('bad_time','A range needs start before end');
+  const lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY, inside=a>=lo&&b<=hi;
+  a=Math.max(lo,Math.min(a,hi-HOUR)); b=Math.min(hi,Math.max(b,a+HOUR));
+  tMode='range'; tRange={a,b}; tAnchor=floorTo(b-1,'day');
+  fitView(a,b); applyTime();
+  return inside;
+}
+
+// --- layers
+function vizKind(id,r){
+  if(vizGeo.has(id)) return 'geojson';
+  return missionKind(id)||(r.st?'stations':r.vec?'features':r.baked?'baked':r.wind?'wind':r.pmt?'pmtiles':'stac');
+}
+function vizHandle(id){
+  const g=vizGeo.get(id);
+  if(g) return {id, title:g.title||id, kind:'geojson', visible:g.visible!==false, opacity:g.style?.opacity??0.8};
+  const r=active.get(id); if(!r) return null;
+  return {id, title:nameOf(r.d), kind:vizKind(id,r), visible:r.visible, opacity:r.opacity,
+          ...(scalable(r)?{colormap:r.cmap, rescale:r.resc.split(',').map(Number)}:{}),
+          ...(r.ser?{series:r.ser.id}:{})};
+}
+function vizListLayers(){
+  return [...stack.map(vizHandle), ...[...vizGeo.keys()].map(vizHandle)].filter(Boolean);
+}
+// A STAC collection is the layer's source; any other row is named by its catalog id.
+function vizSpecOf(h){
+  const r=active.get(h.id), g=vizGeo.get(h.id);
+  if(g) return {id:h.id, title:g.title, source:g.source, style:g.style, visible:h.visible};
+  const style={opacity:+h.opacity.toFixed(2), ...(h.rescale?{colormap:h.colormap, rescale:h.rescale}:{})};
+  return {id:h.id, title:h.title, ...(h.kind==='stac'&&!r.d.eph?{source:{type:'stac-collection',collection:h.id}}:{}),
+          style, ...(h.visible?{}:{visible:false})};
+}
+function vizSpecId(spec){
+  const src=spec.source;
+  if(!src) return spec.id||null;
+  if(src.type==='stac-collection') return src.collection;
+  throw vizErr('not_implemented',`Layer source "${src.type}" is not supported yet`);
+}
+function vizStyle(id,spec){
+  const st=spec.style||{}, r=active.get(id);
+  if(st.opacity!=null) setOpacity(id,+st.opacity);
+  if(spec.visible!=null&&r) setVisible(id,!!spec.visible);
+  if(r&&scalable(r)&&(st.colormap||st.rescale)){
+    if(st.colormap){ r.cmap=st.colormap; if(!st.rescale) rebuildSource(r); }
+    const [lo,hi]=st.rescale||r.resc.split(',').map(Number);
+    if(st.rescale) setScale(id,lo,hi,r.scale);
+    renderLegends(); postMapState();
+  }
+}
+async function vizShowLayers(ids,{mode='add',announce=false}={}){
+  await vizBooted;
+  await agentLayers({ids,mode},{quiet:!announce});
+}
+async function vizAddLayer(spec={}){
+  await vizBooted;
+  if(spec.source&&spec.source.type==='geojson') return vizGeoAdd(spec);
+  const id=vizSpecId(spec);
+  if(!id) throw vizErr('bad_spec','A LayerSpec needs an id or a source');
+  await agentLayers({ids:[id],mode:'add'},{quiet:true});
+  if(!active.has(id)&&!serOn.has(id)){
+    vizEmit('layerChanged',{id,change:'error',error:'not drawable'});
+    throw vizErr('not_found',`Layer "${id}" could not be drawn`);
+  }
+  vizStyle(id,spec);
+  return vizHandle(id)||{id};
+}
+function vizUpdateLayer(id,patch={}){
+  if(vizGeo.has(id)) return vizGeoAdd({...vizGeo.get(id),...patch,id});
+  if(!active.has(id)&&!SER.has(id)) throw vizErr('not_found',`Layer "${id}" is not on the map`);
+  vizStyle(id,patch);
+}
+function vizRemoveLayer(id){
+  if(vizGeo.has(id)){ vizGeoDrop(id); vizChanged('layers'); return; }
+  if(active.has(id)||SER.has(id)) dropLayer(id);
+}
+// GeoJSON layers (an AOI, an upload): drawn above every raster, 2D only for now.
+let vizGeoSeq=0;
+function vizGeoDrop(id){
+  const src='vizgj-'+id;
+  for(const l of [src+'-fill',src+'-line',src+'-pt']) if(map.getLayer(l)) map.removeLayer(l);
+  if(map.getSource(src)) map.removeSource(src);
+  vizGeo.delete(id);
+}
+function vizGeoAdd(spec){
+  const id=spec.id||'geojson-'+(++vizGeoSeq), src='vizgj-'+id;
+  if(!spec.source||!spec.source.data) throw vizErr('bad_spec','A geojson layer needs source.data');
+  vizGeoDrop(id);
+  const st=spec.style||{}, op=st.opacity??0.8, col=(st.vector&&st.vector.color)||'#ffb000';
+  const vis={visibility:spec.visible===false?'none':'visible'};
+  const poly=['in',['geometry-type'],['literal',['Polygon','MultiPolygon']]];
+  const pt=['in',['geometry-type'],['literal',['Point','MultiPoint']]];
+  map.addSource(src,{type:'geojson',data:spec.source.data});
+  map.addLayer({id:src+'-fill',type:'fill',source:src,filter:poly,layout:vis,paint:{'fill-color':col,'fill-opacity':0.15*op}});
+  map.addLayer({id:src+'-line',type:'line',source:src,filter:['!',pt],layout:vis,paint:{'line-color':col,'line-width':2,'line-opacity':op}});
+  map.addLayer({id:src+'-pt',type:'circle',source:src,filter:pt,layout:vis,
+    paint:{'circle-color':col,'circle-radius':5,'circle-opacity':op,'circle-stroke-color':'#0a0c10','circle-stroke-width':1}});
+  vizGeo.set(id,{...spec,id});
+  vizChanged('layers');
+  return vizHandle(id);
+}
+
+// --- state
+function vizGetState(){
+  const t=tDomain?vizTime():null, layers=vizListLayers().map(vizSpecOf);
+  return {v:'1', view:vizView(), ...(t?{time:t}:{}), layers, compare:null,
+          provenance:{stac_item_ids:[], model_run_ids:[], created:new Date().toISOString()}};
+}
+// Layers first, so a time only they have is on the bar before the playhead is parked on it.
+async function vizSetState(state){
+  if(!state||String(state.v)!=='1') throw vizErr('bad_state','Expected a ViewState with v "1"');
+  await vizBooted;
+  const specs=state.layers||[], geo=specs.filter(s=>s.source&&s.source.type==='geojson');
+  const ids=specs.filter(s=>!geo.includes(s)).map(vizSpecId).filter(Boolean);
+  await agentLayers({ids,mode:'replace'},{quiet:true});
+  for(const id of [...vizGeo.keys()]) vizGeoDrop(id);
+  geo.forEach(vizGeoAdd);
+  // Draw order is the list's order, bottom first.
+  stack.sort((a,b)=>(ids.indexOf(a)+1||1e9)-(ids.indexOf(b)+1||1e9)); restack();
+  for(const s of specs) if(!geo.includes(s)) vizStyle(vizSpecId(s),s);
+  renderTree(); renderLegends();
+  if(tDomain) vizSetTime(state.time||null);
+  if(state.view) await vizSetView({...state.view,duration:0});
+}
+
+// --- export
+// Read the canvas inside the frame that drew it: MapLibre and Cesium both clear the WebGL
+// buffer after presenting, so a read at any other moment is blank.
+function vizExportImage(o={}){
+  if(o.includeLegend) return Promise.reject(vizErr('not_implemented','The legend is not drawn into exports yet'));
+  return new Promise((res,rej)=>{
+    const grab=src=>{
+      const c=document.createElement('canvas');
+      c.width=o.width||src.width; c.height=o.height||src.height;
+      c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+      c.toBlob(b=>b?res(b):rej(vizErr('export_failed','The map could not be read back')),'image/png');
+    };
+    if(is3d&&viewer){ viewer.render(); grab(viewer.scene.canvas); return; }
+    map.once('render',()=>grab(map.getCanvas()));
+    map.triggerRepaint();
+  });
+}
+const vizTodo=what=>()=>{ throw vizErr('not_implemented',`${what} is not built yet`); };
+
+window.vizController=Object.freeze({
+  version:VIZ_API_VERSION,
+  ready:vizBooted.then(()=>{}),
+  addLayer:vizAddLayer, updateLayer:vizUpdateLayer, removeLayer:vizRemoveLayer, listLayers:vizListLayers,
+  showLayers:vizShowLayers,
+  setView:vizSetView, setTime:vizSetTime,
+  play(opts={}){ if(opts.stepMs>0) playMs=opts.stepMs; setPlaying(true); },
+  pause(){ setPlaying(false); },
+  setCompare(spec){ if(spec) vizTodo('Compare')(); },
+  openChart:async req=>vizTodo('openChart')(), closeChart:vizTodo('closeChart'),
+  getState:vizGetState, setState:vizSetState,
+  exportImage:vizExportImage, exportAnimation:async()=>vizTodo('exportAnimation')(),
+  permalink:()=>vizPermalink(vizGetState()),
+  on(ev,cb){
+    if(!vizSubs.has(ev)) vizSubs.set(ev,new Set());
+    vizSubs.get(ev).add(cb);
+    if(ev==='ready'&&vizLive) cb({version:VIZ_API_VERSION});   // late subscribers still hear it
+    return ()=>vizSubs.get(ev).delete(cb);
+  },
+});
+const vizController=window.vizController;
+
+// --- permalinks (IF-VF-07): #s=<base64url(ViewState)>
+// The fragment follows the view as it changes, so the address bar is always the share link.
+// Catalog layers' titles are left out (the catalog has them) to keep it under the 2 KB the contract allows;
+// a state still larger than that needs /api/v1/share, which does not exist yet, so the
+// fragment is dropped rather than left describing an older view.
+const b64uEnc=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64uDec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+function vizHashOf(state){
+  const {provenance,...rest}=state;
+  return b64uEnc(JSON.stringify({...rest, layers:state.layers.map(({title,...l})=>l.source?.type==='geojson'?{title,...l}:l)}));
+}
+function vizPermalink(state){
+  const h=vizHashOf(state);
+  if(h.length>2048) return null;
+  const u=new URL(location.href); u.hash='s='+h; return u.toString();
+}
+function vizHashSoon(){
+  clearTimeout(vizHashT);
+  vizHashT=setTimeout(()=>{
+    const url=vizPermalink(vizGetState());
+    if(!url){ console.warn('[viz] view too large for a #s= link'); }
+    const u=url?new URL(url):new URL(location.href);
+    if(!url) u.hash='';
+    if(u.toString()!==location.href) history.replaceState(history.state,'',u);
+  },600);
+}
+function vizHashState(){
+  const m=/(?:^#|&)s=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if(!m) return null;
+  try{ return JSON.parse(b64uDec(m[1])); }
+  catch(e){ toast('This link\'s map view could not be read',5000); return null; }
+}
+// A pasted link in the same tab: replaceState above never fires this, only a real change does.
+window.addEventListener('hashchange',()=>{
+  const st=vizHashState();
+  if(st) vizSetState(st).catch(e=>toast('Could not restore that view: '+e.message,5000));
+});
+
+// --- embed (IF-VF-07): a postMessage subset for allow-listed parent pages.
+// Read-only: a parent may move the camera and the time, nothing else. Requests are
+// {type:'viz', id, op:'setTime'|'setView', args}; each gets {type:'viz', id, ok, error?} back.
+// The parent hears 'ready' and 'timeChanged' as {type:'viz', event, payload}.
+const EMBED_ORIGINS=new Set([location.origin]);   // add PANGEA's hosts here
+const EMBED_OPS={setTime:a=>vizSetTime(a), setView:a=>vizSetView(a)};
+function embedPost(ev,payload){
+  if(window.parent===window||(ev!=='ready'&&ev!=='timeChanged')) return;
+  for(const o of EMBED_ORIGINS) try{ window.parent.postMessage({type:'viz',event:ev,payload},o); }catch(_){}
+}
+window.addEventListener('message',async e=>{
+  const m=e.data;
+  if(!EMBED_ORIGINS.has(e.origin)||!m||m.type!=='viz'||!m.op) return;
+  const reply=x=>e.source&&e.source.postMessage({type:'viz',id:m.id,...x},e.origin);
+  const op=EMBED_OPS[m.op];
+  if(!op) return reply({ok:false,error:{code:'not_allowed',message:`${m.op} is not open to embedding pages`}});
+  try{ await op(m.args); reply({ok:true}); }
+  catch(err){ reply({ok:false,error:{code:err.code||'error',message:err.message}}); }
+});
+
+// Boot: a #s= link wins over ?layer= / ?t= (openFromLink has already applied those), then the
+// API reports from a settled start and says it is ready.
+vizBooted.then(async()=>{
+  const st=vizHashState();
+  if(st) await vizSetState(st).catch(e=>toast('Could not restore the linked view: '+e.message,5000));
+  map.on('moveend',()=>vizChanged('view'));
+  vizLastTime=JSON.stringify(vizTime());
+  vizLayerSig=new Map(vizListLayers().map(h=>[h.id,JSON.stringify(h)]));
+  vizLive=true;
+  vizEmit('ready',{version:VIZ_API_VERSION});
+  vizHashSoon();
+});
 </script>
 </body>
 </html>

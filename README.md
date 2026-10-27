@@ -60,11 +60,42 @@ Where the layers come from, per load (all optional):
 | `stac=<STAC API>` + `titiler=<TiTiler>` | a STAC catalog and its tiler (IF-VF-02). Any pgSTAC + titiler-pgstac pair works as a stand-in until the ESDT Record exists |
 | `mmgis=<instance>` + `mission=<Name>` | an MMGIS mission's layer tree, over the mirror in `data/mission/<name>.json` |
 | `eph=<store>` / `bridge=<agent>` | layers an agent made on demand, and the agent bridge |
-| `layer=<id>[,…]` | layers to switch on at load |
+| `layer=<id>[,…]` (+ `t=<day>`) | layers to switch on at load, and the day to show |
 | `ref=0` | leave out the reference layers |
+| `#s=<ViewState>` | the full view: layers, styles, time, camera (see below). Wins over `layer` and `t` |
 
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.
+
+## Viz Control API
+
+`window.vizController` is the one way anything outside the map changes it (IF-VF-05,
+[contract](docs/architecture/02-vis-fe-interfaces.md#7-if-vf-05--viz-control-api-in-browser)).
+The agent bridge, permalinks and embedding pages go through it too.
+
+```js
+await vizController.ready;
+await vizController.addLayer({id: 'ref_tmf_annual_change'});
+await vizController.addLayer({id: 'gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_Mean_201904_202303', style: {opacity: 0.5}});
+vizController.setTime({instant: '2005-06-01'});            // or {start, end}, [start, end); null = all time
+await vizController.setView({center: [16, -1], zoom: 6});  // mode: '2d' | '3d'; duration in s (0 jumps)
+vizController.on('pointQueried', e => console.log(e.values));
+const state = vizController.getState();                    // ViewState → setState(state) restores it
+```
+
+| | |
+|---|---|
+| works | `addLayer` / `updateLayer` / `removeLayer` / `listLayers`, `setView`, `setTime`, `play` / `pause`, `getState` / `setState`, `exportImage`, `on` with `ready`, `viewChanged`, `timeChanged`, `layerChanged`, `pointQueried`, `aoiDrawn` |
+| not yet (throws `{code:'not_implemented'}`) | `setCompare`, `openChart` / `closeChart`, `exportAnimation`, `exportImage({includeLegend})`; layer sources other than `stac-collection` and `geojson` |
+| additions | a LayerSpec with an `id` and no `source` names a catalog row (reference layers, mission rows); `showLayers(ids, {mode: 'add' \| 'replace' \| 'remove'})`; `permalink()`; `ready` (a promise) |
+
+**Permalinks.** The address bar keeps `#s=<base64url(ViewState)>` up to date, and the link
+button in the rail copies it. A state over 2 KB has no fragment until `/api/v1/share` exists.
+
+**Embedding.** A parent page on an allowed origin (`EMBED_ORIGINS` in the page; only the
+page's own origin for now) may send `{type:'viz', id, op:'setTime'|'setView', args}` and gets
+`{type:'viz', id, ok, error?}` back. It hears `ready` and `timeChanged` as
+`{type:'viz', event, payload}`. Nothing else is open to it.
 
 ## Reference layers
 

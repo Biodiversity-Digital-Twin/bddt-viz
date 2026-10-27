@@ -60,7 +60,7 @@ Consequences:
 | VIZ-07 provenance panel | P | ○ | `esdt:` fields, `model_run_id`, STAC link |
 | VIZ-08 reference layers | P | ◐ WDPA, OSM roads/rivers/borders and labels, elevation, drivers (`data/reference.json`) | vector boundaries we can style and query, PANGEA sites, plots |
 | VIZ-10 sensitivity label | P | ○ | read `X-ESDT-Sensitivity` / `esdt:sensitivity` |
-| VIZ-12 / IF-VF-05 Viz Control API | P | ◐ agent bridge (`fly`, `layers`, `date`, `annotate`, `clear`, `tour`) over polling; deep links | `window.vizController` façade with the IF-VF-05 types; the bridge becomes one client of it |
+| VIZ-12 / IF-VF-05 Viz Control API | P | ● `window.vizController` (layers, view, time, play, state, image export, events); the agent bridge and permalinks use it | compare, charts, animation export |
 | VIZ-20 time slider from `cube:dimensions` | P | ● MMGIS-style Time UI, per-layer availability, irregular steps | read the datacube extension |
 | VIZ-21 animation | P | ● play, step, rate | — |
 | VIZ-22 AOI time series | P | ◐ time series at a clicked pixel | AOI reducer via Data Query Service (IF-VF-02c), units, UQ envelope |
@@ -69,8 +69,8 @@ Consequences:
 | VIZ-26 swipe, side-by-side, difference | F | ○ | new |
 | VIZ-28 UQ maps and bands | F | ○ | new |
 | VIZ-30 suitability + corridors | P | ◐ raster + WFS overlay works | product styling |
-| FE-05 permalinks | P | ◐ `?layer=`, `?q=`, `?run=` | full `ViewState` in `#s=` (IF-VF-07) |
-| FE-07 embed | E | ● `?embed=1`, chrome-free | `postMessage` subset of IF-VF-05, origin allow-list |
+| FE-05 permalinks | P | ● full `ViewState` in `#s=`, kept in the address bar; `?layer=`, `?t=` still read | `/api/v1/share` for states over 2 KB; access re-check needs the gateway |
+| FE-07 embed | E | ● `?embed=1`, chrome-free; `postMessage` `setTime`/`setView`, `ready`/`timeChanged` | add PANGEA's origins to `EMBED_ORIGINS` |
 | AST-01..03 Assistant | P (proto) | ◐ CZDT agent panel, LibreChat link, ADK agent with MCP tools | rebuild on the IF-VF-06 tools (`search_catalog`, `get_timeseries`, `show_layer`, …); show tool calls and STAC IDs |
 | FE-02 roles, OIDC | P | ○ | not in a static page; needs the gateway |
 | NFR-31 i18n, French | P/F | ○ | extract UI strings from the start |
@@ -107,7 +107,15 @@ These stay: the map/globe core, layer registry and tree, layer series, legend, c
    *Not done:*
    - National boundaries come only as the OSM raster. GIBS has the DoS boundaries as vector tiles only, and the viewer does not style vector tiles yet.
    - GIBS's OSM reference tiles intermittently return HTTP 500 (an upstream problem).
-3. **Viz Control API (IF-VF-05).** `window.vizController` with `addLayer`, `setView`, `setTime`, `getState`/`setState` and events. Then route the agent bridge and deep links through it, and add `#s=` permalinks.
+3. **Viz Control API (IF-VF-05).** ✓ Done 2026-10-27. `window.vizController` in `web/index.html`, a façade over the page's own layer, time and camera code:
+   - `addLayer`, `updateLayer`, `removeLayer`, `listLayers`, `setView` (2D/3D), `setTime` (instant, `[start, end)` or all time), `play`/`pause`, `getState`/`setState`, `exportImage`, and the events `ready`, `viewChanged`, `timeChanged`, `layerChanged`, `pointQueried`, `aoiDrawn`.
+   - The agent bridge's `fly`, `layers` and `date` commands now call it.
+   - `#s=` permalinks: the address bar follows the view, the rail's link button copies it, and a loaded `#s=` wins over `?layer=`/`?t=`.
+   - Embed `postMessage` subset (`setTime`, `setView` in; `ready`, `timeChanged` out) for origins in `EMBED_ORIGINS`.
+
+   Two additions to the contract, to settle with FE: a LayerSpec with only an `id` names a catalog row (the reference layers have no STAC source), and `showLayers(ids, {mode})` switches several at once, as `set_map_layers` does.
+
+   *Not done:* compare, charts and animation export throw `not_implemented`; `stac-item`, `features`, `vector-tiles` and `3dtiles` sources wait for step 4; GeoJSON layers draw in 2D only; `provenance` in the state is empty until layers carry `esdt:` fields.
 4. **STAC-driven layers.** Build layers from a STAC API: the `render`, `datacube` and `esdt:` extensions, plus the provenance panel and the sensitivity badge.
 5. **Full-release items.** Compare modes, UQ, and the scenario picker on top of layer series.
 
