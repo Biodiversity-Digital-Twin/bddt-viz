@@ -1,0 +1,105 @@
+# From MMGIS-Lite (CZDT) to the Biodiversity ESDT viewer
+
+| | |
+|---|---|
+| Status | DRAFT, 2026-10-26 |
+| Starting point | MMGIS-Lite `e7868eb` (history kept), the agent-driven map built for the Coastal Zone Digital Twin |
+| Purpose | The Visualization (VIZ) and Front-End (FE) subsystems of the Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors: one portal (FE-01) with the map, discovery, workflows, workspace and the Assistant |
+| Drives it | [architecture review](architecture/01-architecture-review.md), [interfaces IF-VF-01..09](architecture/02-vis-fe-interfaces.md), [requirements](architecture/03-vis-fe-requirements.md), the [project website](https://github.jpl.nasa.gov/pages/seungwon/biodiversity-dt-webpages/index.html) |
+
+## 1. What the viewer is for
+
+The ESDT answers three questions for Central Africa: **What Then** (past state, 2000–present), **What Now** (current forest structure, carbon, habitat and corridors) and **What Next** (forecasts to 2050, vegetation to 2100, under scenarios). It supports the PANGEA field campaign. A **What-If** line (SVI / EVDT model) is also listed on the team page.
+
+Study area: DRC, Republic of the Congo, Cameroon, Gabon and Equatorial Guinea (roughly `[5.5, -13.5, 31.5, 13.1]` lon/lat).
+
+The viewer has to show the nine project deliverables:
+
+| # | Deliverable | Pillar | Owner | How it shows in the viewer |
+|---|---|---|---|---|
+| 1 | Forest structure time series (2017–present): canopy height, vertical structure, biomass | Observation | Maryland | time-enabled raster, What Then/Now |
+| 2 | LCLUC time series (2000–present) | Observation | JPL | categorical raster, time-enabled |
+| 3 | LCLUC driver stack: population, roads, hydrology, urban, night lights, protected areas, topography | Observation | MIT | reference rasters and vectors (VIZ-08) |
+| 4 | Driver–LCLUC linkage models | Process | MIT | provenance, not a layer |
+| 5 | Habitat suitability and corridors | Process | NCMNS | suitability raster with corridor vectors on top (VIZ-30) |
+| 6 | ED2.2 vegetation demography (2017–2100) | Forecast | Maryland, Cornell | scenario × horizon raster, UQ |
+| 7 | Driver forecasts (present–2050) | Forecast | MIT | scenario rasters |
+| 8 | LCLUC forecasts (present–2050) | Forecast | MIT | scenario categorical rasters, compare with #2 |
+| 9 | Forecast habitat suitability and corridors | Forecast | NCMNS | scenario compare with #5 |
+
+Animal tracks (Movebank, forest elephants) are **restricted**: the public sees only generalized products (F9, SEC-02).
+
+## 2. Proposal vs current direction
+
+The project website shows the proposal design. The kickoff and the architecture review changed it.
+
+| | Proposal (website) | Current direction (kickoff, review) |
+|---|---|---|
+| VIZ engine | ReactJS SPAs on the **Common Mapping Client (CMC)** + GeoServer | **MMGIS** reuse, digital thread, agentic AI, 2D/3D |
+| FE | FastAPI on Azure Apps, Azure Maps for GIS queries | Portal behind an API Gateway (IF-VF-01), Assistant Service |
+| Infrastructure | Azure: Blob / Planetary Computer, Functions, Batch, Databricks, ML | not fixed in the review; NFR-51 says "NASA Science Cloud" |
+| Record | COG + NetCDF with kerchunk references (Zarr-compatible) | Zarr/COG, STAC, TiTiler, GeoServer, Data Query Service |
+
+Consequences:
+- Finding **F13** in the review ("CMC is undefined") is answered: CMC is JPL's Common Mapping Client. MMGIS-Lite takes its place here; whether any CMC parts are still wanted is a question for Marc.
+- **Cloud is open.** The website says Azure, NFR-51 says NASA Science Cloud. The viewer is static files and does not care, but the gateway and tile URLs do. To settle with Brian.
+- Kerchunk/NetCDF in Record means TiTiler may need a Zarr/kerchunk reader (titiler-xarray, or something similar). DR-REC-01 (COG with overviews or multiscale Zarr) still holds.
+
+## 3. Requirements against what MMGIS-Lite has today
+
+● there now, ◐ partial, ○ missing. Pilot (P) items come first.
+
+| Req | Ph | Today | Gap / work |
+|---|---|---|---|
+| VIZ-01 2D rasters and vectors | P | ● MapLibre 5.24; STAC/TiTiler, GIBS WMTS, GeoServer WMS/WFS, PMTiles, baked filmstrips | point the STAC rows at the ESDT gateway (`/api/v1/tiles`) instead of `iss.czdt.smce.nasa.gov` |
+| VIZ-02 3D globe, same layers | P | ● CesiumJS globe, layers draped ("CZDT layers in 3D"), Google photoreal tiles | photoreal tiles add little over rainforest canopy; check terrain and iPad memory (NFR-02) |
+| VIZ-03 toggle, opacity, legend with units | P | ◐ toggle, opacity slider, legend stack; draw order follows activation | user reordering |
+| VIZ-04 style from STAC `render`, colormaps | P | ◐ colorbar min/max, lin/log, mission colormaps | read the `render` extension; add CVD-safe colormaps |
+| VIZ-05 values at a click | P | ● click-to-value (TiTiler point, decoded filmstrips) | values for every visible layer at once, with units |
+| VIZ-06 draw/upload AOI | P | ◐ bbox tool (Area panel) | polygons, GeoJSON/Shapefile/KML upload |
+| VIZ-07 provenance panel | P | ○ | `esdt:` fields, `model_run_id`, STAC link |
+| VIZ-08 reference layers | P | ○ (CZDT ones only) | boundaries, protected areas (WDPA), hydrology, roads, PANGEA sites, plots |
+| VIZ-10 sensitivity label | P | ○ | read `X-ESDT-Sensitivity` / `esdt:sensitivity` |
+| VIZ-12 / IF-VF-05 Viz Control API | P | ◐ agent bridge (`fly`, `layers`, `date`, `annotate`, `clear`, `tour`) over polling; deep links | `window.vizController` façade with the IF-VF-05 types; the bridge becomes one client of it |
+| VIZ-20 time slider from `cube:dimensions` | P | ● MMGIS-style Time UI, per-layer availability, irregular steps | read the datacube extension |
+| VIZ-21 animation | P | ● play, step, rate | — |
+| VIZ-22 AOI time series | P | ◐ time series at a clicked pixel | AOI reducer via Data Query Service (IF-VF-02c), units, UQ envelope |
+| VIZ-23 past vs forecast on axes | F | ● forecast days told apart on the time bar | multi-year horizons (2030, 2050, 2100) instead of days |
+| VIZ-25 scenario/horizon/run picker | F | ◐ layer series: one quantity, several sources or runs | drive it from `esdt:scenario`, `esdt:horizon`, `esdt:model_run_id` |
+| VIZ-26 swipe, side-by-side, difference | F | ○ | new |
+| VIZ-28 UQ maps and bands | F | ○ | new |
+| VIZ-30 suitability + corridors | P | ◐ raster + WFS overlay works | product styling |
+| FE-05 permalinks | P | ◐ `?layer=`, `?q=`, `?run=` | full `ViewState` in `#s=` (IF-VF-07) |
+| FE-07 embed | E | ● `?embed=1`, chrome-free | `postMessage` subset of IF-VF-05, origin allow-list |
+| AST-01..03 Assistant | P (proto) | ◐ CZDT agent panel, LibreChat link, ADK agent with MCP tools | rebuild on the IF-VF-06 tools (`search_catalog`, `get_timeseries`, `show_layer`, …); show tool calls and STAC IDs |
+| FE-02 roles, OIDC | P | ○ | not in a static page; needs the gateway |
+| NFR-31 i18n, French | P/F | ○ | extract UI strings from the start |
+| NFR-30 508 / WCAG 2.1 AA | F | ○ (not audited) | axe in CI |
+
+## 4. What is CZDT-specific and goes
+
+These parts of `web/index.html` serve CZDT only. They come out or are replaced by ESDT equivalents:
+
+- Branding: title, `CZDT` mark, header subtitle, attribution footer.
+- The `DATA` catalog constant (CZDT pgSTAC collections: SST, SWOT, PACE, ChesROMS, flood forecasts).
+- Event backfills: Florence, Matthew, Katrina, Florence water-quality, Helene (with GFS wind), the nor'easter, and county exposure.
+- Emergency: live hazard feeds (NWS alerts, MRMS radar, FEMA flood, tide gauges) and the NOAA stations popup.
+- Water-quality questions, the ingest console's trace and stages, and the `open in LibreChat` link.
+- `data/mission/coastalzone.json`. It is replaced by an ESDT mission mirror once an MMGIS instance exists (`sync/mission_sync.py --instance … --mission …`).
+- `adk/`: the CZDT ingest agent. Kept for now as the pattern for the Assistant Service (F3), then replaced by IF-VF-06 tools.
+
+These stay: the map/globe core, layer registry and tree, layer series, legend, click-to-value, point series, Time UI and availability, Area tool, embed mode, agent bridge, deep links, story tours, `sync/`, `contribute/` and the OKF bundle (to be renamed).
+
+## 5. Proposed order of work
+
+1. **Rebrand and re-center.** ESDT Central Africa title and mark, study-area home view, What Then / What Now / What Next / What-If tabs, CZDT data removed. The page must still load with an empty catalog.
+2. **Reference layers and stand-ins.** Public data that exists today, so the viewer shows something real before the ESDT Record is up: GEDI L4B biomass, Hansen GFC loss, JRC TMF, WDPA protected areas and national boundaries.
+3. **Viz Control API (IF-VF-05).** `window.vizController` with `addLayer`, `setView`, `setTime`, `getState`/`setState` and events. Then route the agent bridge and deep links through it, and add `#s=` permalinks.
+4. **STAC-driven layers.** Build layers from a STAC API: the `render`, `datacube` and `esdt:` extensions, plus the provenance panel and the sensitivity badge.
+5. **Full-release items.** Compare modes, UQ, and the scenario picker on top of layer series.
+
+## 6. Open questions
+
+- Is there an ESDT MMGIS instance planned, or is MMGIS-Lite the pilot viewer? The sync tooling assumes an MMGIS system of record.
+- Which cloud (§2), and what gateway host and tile URLs to target?
+- How to share code with MMGIS-Lite upstream: a fork that diverges, or a common core with each mission's parts as config?

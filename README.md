@@ -1,35 +1,50 @@
-# MMGIS-Lite
+# Biodiversity Digital Twin — MMGIS-Lite
 
-A lightweight, agent-driven map that mirrors an [MMGIS](https://github.com/NASA-AMMOS/MMGIS)
-mission, plus the tooling to keep it in step with MMGIS and to hand its features back.
+The map viewer for the **Earth System Digital Twin (ESDT) for Central Africa Carbon and
+Biodiversity Corridors** (JPL, PI Seungwon Lee, [project site](https://github.jpl.nasa.gov/pages/seungwon/biodiversity-dt-webpages/index.html)).
+It holds both the Visualization and the Front-End subsystems: one portal with the map,
+discovery, workflows, workspace and the Assistant. It shows What Then, What Now and What Next maps of forest structure, carbon,
+land cover, habitat suitability and corridors across the DRC, Republic of the Congo,
+Cameroon, Gabon and Equatorial Guinea, in support of the PANGEA field campaign.
 
-MMGIS is the system of record; MMGIS-Lite is the agent's lightweight view onto it. It is a
-single static page (MapLibre GL JS + CesiumJS, no build step, no server of its own) that an AI
-agent can open inside a chat and drive.
+It starts from [MMGIS-Lite](https://github.jpl.nasa.gov/kyun/MMGIS-Lite), the agent-driven map
+built for the Coastal Zone Digital Twin (CZDT), whose history this repo keeps. The page is
+still the CZDT map; [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
+goes, and the order of work.
+
+## Documents
+
+| doc | what |
+|---|---|
+| [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) | purpose, deliverables to show, requirements vs what exists, CZDT parts to remove, plan |
+| [docs/architecture/01-architecture-review.md](docs/architecture/01-architecture-review.md) | VIZ/FE review of the ESDT architecture, findings F1–F16, decisions D1–D10 |
+| [docs/architecture/02-vis-fe-interfaces.md](docs/architecture/02-vis-fe-interfaces.md) | interfaces IF-VF-01..09, incl. the Viz Control API (IF-VF-05) |
+| [docs/architecture/03-vis-fe-requirements.md](docs/architecture/03-vis-fe-requirements.md) | VIZ, FE, Assistant, security and non-functional requirements |
+| [docs/MMGIS-vs-MapLibre.md](docs/MMGIS-vs-MapLibre.md) | why the page draws with MapLibre + Cesium and how it tracks MMGIS |
 
 ## Layout
 
 | path | what |
 |---|---|
 | `web/` | the map (`index.html`) and a range-capable dev server (`serve-local.py`) |
-| `adk/` | Google ADK agent that drives ingest and the map through MCP tools, exposable over A2A ([adk/ADK.md](adk/ADK.md)) |
-| `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools and the CZDT ingest bundle |
+| `adk/` | Google ADK agent that drives ingest and the map through MCP tools (CZDT; pattern for the Assistant Service) ([adk/ADK.md](adk/ADK.md)) |
+| `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools |
 | `sync/` | learning from MMGIS: `mission_sync.py` mirrors a mission's config, `upstream_watch.py` reports each upstream release |
 | `contribute/` | features to give back to MMGIS core or MMGIS plugins: [backlog](contribute/BACKLOG.md) and specs |
-| `data/mission/` | sample mission mirror (CZDT CoastalZone) |
-| `docs/` | design notes, e.g. [MMGIS vs MapLibre](docs/MMGIS-vs-MapLibre.md) |
+| `data/mission/` | sample mission mirror (CZDT CoastalZone, until an ESDT mission exists) |
+| `docs/` | the documents above |
 
 Clone with the submodule:
 
 ```bash
-git clone --recurse-submodules https://github.jpl.nasa.gov/kyun/MMGIS-Lite.git
+git clone --recurse-submodules https://github.jpl.nasa.gov/Biodiversity-Digital-Twin/biodiversity-digital-twin-mmgis-lite.git
 ```
 
 ## Run the map
 
 The page reads `data/...` relative to its own URL, so serve it from a directory that has both
-the page and the data. In a host repo that carries MMGIS-Lite as a submodule, that is the
-host's root. Use a server that supports HTTP range requests, or PMTiles layers stay blank:
+the page and the data. Use a server that supports HTTP range requests, or PMTiles layers stay
+blank:
 
 ```bash
 python3 web/serve-local.py 8000
@@ -42,7 +57,6 @@ python3 web/serve-local.py 8000
 
 ```bash
 # mirror a mission's layer tree into ./data/mission/<mission>.json and print the drift
-python3 sync/mission_sync.py                                  # CZDT CoastalZone
 python3 sync/mission_sync.py --instance https://host --mission Name
 
 # what changed upstream since the last review
@@ -50,9 +64,8 @@ python3 sync/upstream_watch.py               # writes sync/reports/<date>-<from>
 python3 sync/upstream_watch.py --mark-reviewed   # after deciding adopt / skip / contribute
 ```
 
-`upstream_watch.py` follows `NASA-AMMOS/MMGIS` `development`. Upstream versions such as
-`5.4.6-20261020` live in `package.json`, and only some releases are tagged. The last reviewed
-commit is recorded in `sync/upstream.json`. Set `GITHUB_TOKEN` to lift the API rate limit.
+`upstream_watch.py` follows `NASA-AMMOS/MMGIS` `development`. The last reviewed commit is
+recorded in `sync/upstream.json`. Set `GITHUB_TOKEN` to lift the API rate limit.
 
 ## Give back to MMGIS
 
@@ -60,16 +73,8 @@ See [contribute/README.md](contribute/README.md). Since MMGIS 5.4, layer types a
 are plugins (`plugins/<container>/<kind>/<Name>/plugin.json`), so most contributions are
 plugins, and core changes are reserved for existing surfaces such as `QueryURL` and `mmgisAPI`.
 
-## Knowledge bundle
-
-```bash
-python3 okf/czdt-okf/tools/okf_validate.py --strict okf/bundle/mmgis-lite
-python3 okf/czdt-okf/tools/okf_graph.py okf/bundle/mmgis-lite --out okf/graph
-```
-
-Every concept is `status: draft` until a maintainer reviews it and adds a `verified` entry.
-
 ## Secrets
 
 None are committed. The ADK agent reads `CZDT_MCP_URL` / `CZDT_LITELLM_*` from the
-environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`, which is gitignored and written by the host.
+environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`, which is
+gitignored and written by the host.
