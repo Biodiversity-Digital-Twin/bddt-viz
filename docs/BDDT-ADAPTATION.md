@@ -92,7 +92,8 @@ These stay: the map/globe core, layer registry and tree, layer series, legend, c
 
 ## 5. Proposed order of work
 
-1. **Rebrand and re-center.** ESDT Central Africa title and mark, study-area home view, What Then / What Now / What Next / What-If tabs, CZDT data removed. The page must still load with an empty catalog.
+1. **Rebrand and re-center.** ✓ Done 2026-10-26. ESDT title and mark, map-first layout (the ingest console column is gone), study-area home view, What Then / Now / Next / If tabs, ESDT layer groups and search terms. CZDT data and event loaders are removed, and STAC, TiTiler and the MMGIS mission are opt-in per load (`?stac=`, `?titiler=`, `?mmgis=`, `?mission=`). The page loads with an empty catalog and no errors, in standalone and embed mode.
+   *Still in the page, dormant:* lookup tables keyed by CZDT ids or variables (`VIZ`, `VMETA`, `TITLE`, `ID_TITLE`, `SCEN_*`, `NODATA`, `ZERO_ANCHORED`, the MUR and keep-up special cases), and the renderers for NOAA stations, county exposure and the emergency feeds. Nothing reaches them without CZDT ids; remove them as the ESDT products replace them.
 2. **Reference layers and stand-ins.** Public data that exists today, so the viewer shows something real before the ESDT Record is up: GEDI L4B biomass, Hansen GFC loss, JRC TMF, WDPA protected areas and national boundaries.
 3. **Viz Control API (IF-VF-05).** `window.vizController` with `addLayer`, `setView`, `setTime`, `getState`/`setState` and events. Then route the agent bridge and deep links through it, and add `#s=` permalinks.
 4. **STAC-driven layers.** Build layers from a STAC API: the `render`, `datacube` and `esdt:` extensions, plus the provenance panel and the sensitivity badge.

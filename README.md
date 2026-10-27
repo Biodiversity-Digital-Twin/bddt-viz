@@ -8,8 +8,9 @@ land cover, habitat suitability and corridors across the DRC, Republic of the Co
 Cameroon, Gabon and Equatorial Guinea, in support of the PANGEA field campaign.
 
 It starts from [MMGIS-Lite](https://github.jpl.nasa.gov/kyun/MMGIS-Lite), the agent-driven map
-built for the Coastal Zone Digital Twin (CZDT), whose history this repo keeps. The page is
-still the CZDT map; [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
+built for the Coastal Zone Digital Twin (CZDT), whose history this repo keeps. The page now opens on the
+study area with What Then / Now / Next / If tabs; it has no layers of its own until the ESDT
+Record publishes. [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
 goes, and the order of work.
 
 ## Documents
@@ -47,8 +48,17 @@ the page and the data. Use a server that supports HTTP range requests, or PMTile
 blank:
 
 ```bash
-python3 web/serve-local.py 8000
+python3 web/serve-local.py 8000        # then open http://localhost:8000/web/index.html
 ```
+
+Where the layers come from, per load (all optional):
+
+| param | source |
+|---|---|
+| `stac=<STAC API>` + `titiler=<TiTiler>` | a STAC catalog and its tiler (IF-VF-02). Any pgSTAC + titiler-pgstac pair works as a stand-in until the ESDT Record exists |
+| `mmgis=<instance>` + `mission=<Name>` | an MMGIS mission's layer tree, over the mirror in `data/mission/<name>.json` |
+| `eph=<store>` / `bridge=<agent>` | layers an agent made on demand, and the agent bridge |
+| `layer=<id>[,…]` | layers to switch on at load |
 
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.

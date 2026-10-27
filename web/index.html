@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>CZDT · Agentic Ingestion Console (Prototype)</title>
+<title>ESDT Central Africa · Viewer (Prototype)</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"/>
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
@@ -29,7 +29,7 @@
   --grid:#2c2c2a; --line:#383835; --border:rgba(255,255,255,0.10);
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s7:#9085e9; --s8:#e66767;
   --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
-  --now:#3987e5; --next:#c98500; --if:#199e70;
+  --then:#9085e9; --now:#3987e5; --next:#c98500; --if:#199e70;
 
   /* ---- MMGIS design tokens -------------------------------------------------
      Taken from NASA-AMMOS MMGIS `src/css/mmgis.css` and checked against the
@@ -93,7 +93,7 @@
   --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --line:#c3c2b7; --border:rgba(11,11,11,0.10);
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s7:#4a3aa7; --s8:#e34948;
-  --now:#2a78d6; --next:#eda100; --if:#1baf7a;
+  --then:#6f5fd6; --now:#2a78d6; --next:#eda100; --if:#1baf7a;
   /* MMGIS ships no light theme — its only light surface is the login form. This
      console has one, so the neutral ramp is inverted here to keep the chrome
      legible; the three accents are NOT inverted, because they carry meaning
@@ -108,13 +108,14 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
 a{color:var(--s1)}
-.wrap{max-width:1320px;margin:0 auto;padding:20px}
-header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:16px;margin-bottom:18px}
+.wrap{max-width:none;margin:0;padding:0 14px 14px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:10px 0;margin-bottom:12px}
 .logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--s1),var(--s3));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px;letter-spacing:.5px}
 h1{font-size:19px;margin:0;font-weight:650}
 .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
 .spacer{flex:1}
 .pill{font-size:11px;padding:4px 9px;border-radius:20px;border:1px solid var(--border);color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
+.pill[hidden]{display:none}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
 button{font-family:inherit;cursor:pointer}
 .btn{background:var(--s1);color:#fff;border:none;border-radius:8px;padding:9px 15px;font-weight:600;font-size:13px}
@@ -125,9 +126,10 @@ button{font-family:inherit;cursor:pointer}
 .kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
 .kpi .v{font-size:26px;font-weight:680;letter-spacing:-.5px}
 .kpi .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
-.cols{display:grid;grid-template-columns:370px minmax(0,1fr);gap:16px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .cols>div{min-width:0}
 .card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+.cols .card{background:none;border:0;padding:0;margin:0}
 .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 12px}
 .req textarea{width:100%;background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:9px;padding:11px;font-family:inherit;font-size:13.5px;resize:vertical;min-height:62px}
 .examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
@@ -270,7 +272,7 @@ button{font-family:inherit;cursor:pointer}
 #tSnap .x .ic{width:13px;height:13px}
 #tSnap .x:hover{opacity:1}
 /* map */
-#map{position:relative;height:clamp(520px,72vh,900px);border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
+#map{position:relative;height:max(520px,calc(100dvh - 92px));border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
 .maplibregl-map{background:#0a0a0a;font-family:inherit}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-2)}
@@ -295,9 +297,7 @@ html[data-embed] body{overflow:hidden}
 html[data-embed] .wrap{max-width:none;padding:0;height:100dvh}
 html[data-embed] header.top{display:none}
 html[data-embed] .cols{grid-template-columns:1fr;gap:0;height:100dvh}
-html[data-embed] .cols>div:first-child{display:none}                    /* agent + pipeline chrome */
-html[data-embed] .cols>div:last-child{height:100dvh}
-html[data-embed] .cols>div:last-child .card:last-child{display:none}    /* "agent output artifacts" card */
+html[data-embed] .cols>div{height:100dvh}
 html[data-embed] .card{margin:0;padding:0;border:0;border-radius:0;background:none;height:100dvh}
 html[data-embed] .card>h2,html[data-embed] .legend,html[data-embed] #mapNote{display:none}
 html[data-embed] #map{height:100dvh;border:0;border-radius:0}
@@ -1129,109 +1129,24 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 </svg>
 <div class="wrap">
 <header class="top">
-  <div class="logo">CZDT</div>
+  <div class="logo">ESDT</div>
   <div>
-    <h1>Agentic Ingestion Console</h1>
-    <div class="sub">Coastal Zone Digital Twin · Information Subsystem → MMGIS &nbsp;•&nbsp; prototype</div>
+    <h1>Central Africa Carbon &amp; Biodiversity Corridors</h1>
+    <div class="sub">Earth System Digital Twin · What Then · What Now · What Next &nbsp;•&nbsp; viewer prototype</div>
   </div>
   <div class="spacer"></div>
-  <span class="pill"><span class="dot" id="stacDot"></span><span id="stacStat">STAC catalog: live</span></span>
-  <!-- Live-vs-mirror for the MMGIS mission config is a SEPARATE fact from pgSTAC
-       live-vs-cached above: the config can be reachable while pgSTAC is not, and
-       vice versa. Folding them into one pill would report a state that is true of
-       neither. Hidden until loadMission() has decided. -->
+  <!-- Shown only when a STAC API is configured (?stac=); there is no ESDT Record yet. -->
+  <span class="pill" id="stacPill" hidden><span class="dot" id="stacDot"></span><span id="stacStat"></span></span>
+  <!-- Live-vs-mirror for an MMGIS mission config (?mission=), a separate fact from STAC.
+       Hidden until loadMission() has decided. -->
   <span class="pill" id="missionPill" hidden><span class="dot" id="missionDot"></span><span id="missionStat"></span></span>
-  <!-- How it works lives in the repository but is excluded from the published
-       site (see _config.yml), so there is no link here — it would 404 on Pages. -->
-
-  <!-- The MCP Inspector is the local backend view: the same six ingest tools this
-       console fakes client-side, served for real by czdt_mcp_server.py. It is a
-       localhost dev tool, so the link is hidden unless this page is itself being
-       served locally (the reveal script below) — on Pages it would never connect. -->
-  <a class="btn ghost" id="mcpLink" href="http://localhost:6274" target="_blank"
-     rel="noopener" hidden style="text-decoration:none"
-     title="MCP tool inspector for czdt_mcp_server.py — start it with:  mcp dev czdt_mcp_server.py">⚙ MCP tools</a>
   <button class="btn ghost" id="themeBtn">☾ Theme</button>
 </header>
-<script>
-  // Only surface the MCP Inspector link when this page is served from localhost;
-  // it points at a local process (port 6274) that does not exist on the published
-  // site, so showing it there would just be a link that can't connect.
-  if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
-    var _mcp = document.getElementById('mcpLink');
-    if (_mcp) _mcp.hidden = false;
-  }
-</script>
 
 <div class="cols">
-  <!-- LEFT: agent + pipeline -->
-  <div>
-    <div class="card req">
-      <h2>1 · Ingest request <span style="text-transform:none;color:var(--muted)">— replaces the manual Dataset Ingest Request form</span></h2>
-      <textarea id="req" placeholder="Describe the dataset to ingest in plain language…">Ingest the latest MUR sea-surface temperature for Chesapeake Bay and publish it as a what-now layer in MMGIS.</textarea>
-      <div class="examples" id="examples"></div>
-      <div class="row">
-        <button class="btn" id="runBtn">▸ Run ingest agent</button>
-        <button class="btn ghost" id="resetBtn">Reset</button>
-        <!-- The console fakes the plan→run loop client-side. LibreChat is where it
-             runs for real: a CZDT agent wired to the czdt-ingest MCP tools (see
-             librechat.yaml). This static page can't host LibreChat, so we link out
-             to a deployment instead of pretending — hidden unless one is configured,
-             so nothing dead ships to Pages (same discipline as the ⚙ MCP link). -->
-        <a class="btn ghost" id="lcLink" href="#" target="_blank" rel="noopener"
-           hidden style="text-decoration:none"
-           title="Open this request in LibreChat — a CZDT agent wired to the czdt-ingest MCP tools (see librechat.yaml). Configure the URL with window.CZDT_LIBRECHAT_URL or localStorage 'czdt.librechatUrl'.">⬈ Open in LibreChat</a>
-        <span class="st-sub" id="planHint" style="color:var(--muted)"></span>
-      </div>
-    </div>
-    <script>
-      // Reveal + wire the "Open in LibreChat" link. Resolve the target in priority
-      // order:
-      //   window.CZDT_LIBRECHAT_URL          (set before this script)
-      //   localStorage 'czdt.librechatUrl'   (set once in the browser console)
-      //   http://localhost:3080              (LibreChat's default port — only when
-      //                                       this page is itself served locally)
-      // If none resolves, the link stays hidden (Pages gets no dead button). When
-      // the configured URL contains "{q}", the current request text is URL-encoded
-      // in its place — for LibreChat builds that accept a seeded prompt; otherwise
-      // the base URL opens as-is and the request is pasted into the chat.
-      (function(){
-        var isLocal = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-        var stored = null;
-        try { stored = localStorage.getItem('czdt.librechatUrl'); } catch(e){}
-        var base = window.CZDT_LIBRECHAT_URL || stored || (isLocal ? 'http://localhost:3080' : null);
-        var link = document.getElementById('lcLink');
-        if (!link || !base) return;                 // no host configured → stay hidden
-        function target(){
-          if (base.indexOf('{q}') === -1) return base;
-          var box = document.getElementById('req');
-          return base.replace('{q}', encodeURIComponent(box ? box.value : ''));
-        }
-        link.href = target();
-        var box = document.getElementById('req');
-        if (box) box.addEventListener('input', function(){ link.href = target(); });
-        link.hidden = false;
-      })();
-    </script>
-
-    <div class="card" id="traceCard">
-      <h2>2 · Agent reasoning trace
-        <button class="btn ghost" id="traceZoom" title="Enlarge the trace (Esc to close)">⤢ Enlarge</button>
-      </h2>
-      <div class="trace" id="trace"><span class="muted">Idle. Enter a request and run the agent — it will resolve the source, plan the ingest DAG, and orchestrate each stage.</span></div>
-    </div>
-    <div id="traceBackdrop" hidden></div>
-
-    <div class="card">
-      <h2>3 · Ingest &amp; transform pipeline</h2>
-      <div class="pipe" id="pipe"></div>
-    </div>
-  </div>
-
-  <!-- RIGHT: map (with layer tree + legend stack overlaid) + outputs -->
+  <!-- The map, with the layer tree, legend stack and Time UI overlaid -->
   <div>
     <div class="card">
-      <h2>4 · MMGIS map preview <span style="text-transform:none;color:var(--muted)">— toggle any number of layers</span></h2>
       <div id="map">
         <div class="map-loading" id="mapLoading" hidden><span class="spin"></span> loading tiles…</div>
         <div id="cesium" hidden></div>
@@ -1253,8 +1168,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
                grounds that the title chip beside it said the same thing in text; with that chip
                gone the badge IS the band's identity, so it is labelled rather than hidden — in
                ?embed=1 the page's own <h1> is display:none and this is all a screen reader has. -->
-          <div class="mm-mark" title="CZDT · Coastal Zone Digital Twin"><span class="mk" role="img"
-               aria-label="CZDT, Coastal Zone Digital Twin">CZDT</span></div>
+          <div class="mm-mark" title="ESDT · Central Africa Carbon and Biodiversity Corridors"><span class="mk" role="img"
+               aria-label="ESDT, Central Africa Carbon and Biodiversity Corridors">ESDT</span></div>
           <!-- Two chips used to sit here and both are gone, for the same reason.
                TITLE ('CZDT · COASTAL ZONE'): it stood next to a badge that says CZDT, on a page
                whose own <h1> says it again — three statements of one fact, the widest of them
@@ -1284,12 +1199,12 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <button class="mm-tool" data-tool="legendStack" data-label="Legend"
                     data-empty="Legend — nothing to show until a layer is visible"
                     title="Legend"><svg class="ic"><use href="#i-map-legend"/></svg></button>
-            <button class="mm-tool" id="mmArea" title="Area — draw a box on the map to find data in it (ISS catalog, NFSS forecasts, IASS impact, NASA CMR)"><svg class="ic"><use href="#i-bbox"/></svg></button>
+            <button class="mm-tool" id="mmArea" title="Area — draw a box on the map to find data in it (catalog, NASA CMR)"><svg class="ic"><use href="#i-bbox"/></svg></button>
           </div>
           <div class="mm-grp mm-bot">
             <button class="mm-tool" id="mmLink" title="Copy a deep link to this exact view"><svg class="ic"><use href="#i-link-variant"/></svg></button>
             <button class="mm-tool" id="mmFull" title="Fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
-            <a class="mm-tool" id="mmHelp" href="how-it-works.html" target="_blank" rel="noopener" title="How this works"><svg class="ic"><use href="#i-help-rhombus-outline"/></svg></a>
+            <a class="mm-tool" id="mmHelp" href="https://github.jpl.nasa.gov/Biodiversity-Digital-Twin/biodiversity-digital-twin-mmgis-lite#readme" target="_blank" rel="noopener" title="About this viewer"><svg class="ic"><use href="#i-help-rhombus-outline"/></svg></a>
           </div>
         </div>
 
@@ -1302,13 +1217,14 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <!-- Static, not rendered with the tabs: the colours are CSS variables and never
                  change, so there is nothing for JS to keep in sync. -->
             <div class="cat-key">
-              <span title="what-now — observed: satellite retrievals and model nowcasts of the present"><i style="background:var(--now)"></i>now</span>
-              <span title="what-next — forecast: model prediction of the days ahead"><i style="background:var(--next)"></i>next</span>
-              <span title="what-if — on-demand: scenarios, impact assessments and workflow outputs"><i style="background:var(--if)"></i>if</span>
+              <span title="what-then — past state: historical records, 2000 to present"><i style="background:var(--then)"></i>then</span>
+              <span title="what-now — current state: forest structure, carbon, habitat and corridors"><i style="background:var(--now)"></i>now</span>
+              <span title="what-next — forecast: projections to 2050 (vegetation to 2100) under scenarios"><i style="background:var(--next)"></i>next</span>
+              <span title="what-if — on-demand: user scenarios and analysis outputs"><i style="background:var(--if)"></i>if</span>
             </div>
             <div class="lyr-search">
               <svg class="ic"><use href="#i-magnify"/></svg>
-              <input id="lyrSearch" type="text" placeholder="Search layers — chlorophyll, rain, SWOT…"
+              <input id="lyrSearch" type="text" placeholder="Search layers — canopy height, biomass, land cover…"
                      spellcheck="false" autocomplete="off" aria-label="Search layers" title="Search layers (/)">
               <button id="lyrSearchX" title="Clear search (Esc)" aria-label="Clear search" hidden><svg class="ic"><use href="#i-close"/></svg></button>
             </div>
@@ -1453,11 +1369,12 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <button id="mmAttr" title="Attribution and data sources" aria-expanded="false"><svg class="ic"><use href="#i-information-outline"/></svg></button>
       </div>
       <div class="legend">
-        <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (observations)</div>
+        <div class="k"><span class="sw" style="background:var(--then)"></span>what-then (past state)</div>
+        <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (current state)</div>
         <div class="k"><span class="sw" style="background:var(--next)"></span>what-next (forecast)</div>
         <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
       </div>
-      <div class="note" id="mapNote">Tiles stream from <code>iss.czdt.smce.nasa.gov/titilerpgstac</code> at each collection's native resolution. If they don't render, you're off the CZDT network — the layer footprint and metadata still load.</div>
+      <div class="note" id="mapNote">No ESDT catalog is connected yet. Point the viewer at a STAC API with <code>?stac=…&amp;titiler=…</code>, or at an MMGIS mission with <code>?mmgis=…&amp;mission=…</code>.</div>
       <div class="credit">
         <!-- One basemap, so one credit: the Terrain and Dark lines came out with their buttons
              (see BASEMAPS). Attribution for tiles the page no longer requests is noise. -->
@@ -1467,440 +1384,29 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <b>Photoreal 3D</b> — Google Photorealistic 3D Tiles served through
         <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a>, rendered with CesiumJS
         (Google and Cesium credits appear inside the 3D view).
-        <b>Coastal layers</b> — NASA CZDT Information Subsystem; source data from PO.DAAC, OB.DAAC, GES DISC and NOAA.
-        <b>Hurricane Florence 2018</b> — backfilled here, not from the CZDT catalog: MODIS-Aqua ocean color and
-        GHRSST MUR SST via <a href="https://coastwatch.pfeg.noaa.gov/erddap" target="_blank" rel="noopener">NOAA CoastWatch ERDDAP</a>,
-        reflectance from ESA Ocean Colour CCI v6.0. Suspended matter is derived (Nechad et al. 2010), not a NASA product.
-        <b>Florence water-quality scenarios</b> — derived here from those layers; wetland cover from NLCD 2016 (MRLC),
-        facilities from NC DEQ permit records, floodplain from the FEMA NFHL, river flow and samples from USGS and the
-        Water Quality Portal. The <i>no wetlands</i> and <i>hardened infrastructure</i> layers are first-order scenarios, not model runs.
+        <b>ESDT layers</b> — Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors (JPL); source data and models from the project's partner institutions.
         <b>Tool icons</b> — <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a>
         (Pictogrammers, Apache 2.0), the set <a href="https://github.com/NASA-AMMOS/MMGIS" target="_blank" rel="noopener">MMGIS</a> uses.
       </div>
     </div>
 
-    <div class="card">
-      <h2>5 · Agent output artifacts</h2>
-      <div class="two">
-        <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">STAC item (ingested)</div><pre class="json" id="stacOut">—</pre></div>
-        <div><div class="st-sub" style="margin-bottom:5px;color:var(--muted)">MMGIS layer config</div><pre class="json" id="mmgisOut">—</pre></div>
-      </div>
-    </div>
   </div>
 </div>
 
 </div>
 
 <script type="module">
-const DATA = [{"id": "2016_hurricane_matthew-PRECCON", "v": "PRECCON", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOT", "v": "PRECTOT", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-16", "t1": "2016-10-16", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "2016_hurricane_matthew-SoilMoist_tavg_0", "v": "SoilMoist_tavg_0", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-TotalPrecip_tavg", "v": "TotalPrecip_tavg", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-01", "t1": "2016-10-15", "bbox": [-80.6, 36.4, -74.5, 43.0]}, {"id": "2016_hurricane_matthew-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-05", "t1": "2016-10-19", "bbox": [-77.7, 36.41, -75.19, 39.91]}, {"id": "2016_hurricane_matthew_forecast-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "Hurricane Matthew (2016) scenario", "t0": "2016-09-17", "t1": "2016-10-20", "bbox": [-77.7, 36.4, -75.19, 39.91]}, {"id": "6001ebc1-cf1d-4c29-8df6-04099f63aa16-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "C1276812838-GES_DISC-PRECCON", "v": "PRECCON", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2016-08-01", "t1": "2026-09-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOT", "v": "PRECTOT", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2016-08-01", "t1": "2026-09-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1276812838-GES_DISC-PRECTOTCORR", "v": "PRECTOTCORR", "cat": "what-now", "src": "GES DISC Precipitation", "t0": "2016-08-01", "t1": "2026-09-01", "bbox": [-180.31, -90.25, 179.69, 90.25]}, {"id": "C1996881146-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C1996881146-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST (PO.DAAC)", "t0": "2025-05-02", "t1": "2025-08-25", "bbox": [-180.0, -89.99, 180.01, 89.99]}, {"id": "C2036880657-POCLOUD-analysed_sst", "v": "analysed_sst", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C2036880657-POCLOUD-sst_anomaly", "v": "sst_anomaly", "cat": "what-now", "src": "GHRSST MUR SST v4.1 (PO.DAAC)", "t0": "2025-06-01", "t1": "2026-07-01", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin", "v": "ssh_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssh_karin_2", "v": "ssh_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin", "v": "ssha_karin", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3233942278-POCLOUD-ssha_karin_2", "v": "ssha_karin_2", "cat": "what-now", "src": "SWOT L2 SSH KaRIn (PO.DAAC)", "t0": "2023-03-28", "t1": "2026-03-22", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-carbon_phyto", "v": "carbon_phyto", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-chlor_a", "v": "chlor_a", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "C3620139643-OB_CLOUD-poc", "v": "poc", "cat": "what-now", "src": "PACE Ocean Color (OB.DAAC)", "t0": "2025-07-02", "t1": "2026-03-25", "bbox": [-180.0, -90.0, 180.0, 90.0]}, {"id": "bennett_w_huffman_jpl_nasa_gov-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "c96d55b6-2340-41c2-aeb8-b35cd18ee273-impacted_population", "v": "impacted_population", "cat": "what-if", "src": "On-demand user run", "t0": "2020-01-01", "t1": "2020-01-01", "bbox": [-80.59, 36.41, -74.51, 42.99]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-10-01", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-bottom-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-oxygen", "v": "oxygen", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton", "v": "phytoplankton", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-salt", "v": "salt", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-forecast-temp", "v": "temp", "cat": "what-next", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-02", "t1": "2025-08-28", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen", "v": "oxygen", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton", "v": "phytoplankton", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-salt", "v": "salt", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "chesroms_ECB_HR_avg-surface-nowcast-temp", "v": "temp", "cat": "what-now", "src": "ChesROMS-ECB ocean model", "t0": "2025-05-01", "t1": "2025-08-27", "bbox": [-77.37, 36.55, -75.03, 39.61]}, {"id": "daily_flood_prediction-FloodedFrac_tavg", "v": "FloodedFrac_tavg", "cat": "what-next", "src": "CZDT Daily Flood Prediction", "t0": "2016-09-01", "t1": "2026-06-03", "bbox": [-77.7, 36.4, -75.19, 39.91]}];
+// The built-in catalog: rows that exist without any server. Empty until the ESDT Record
+// publishes; layers come from ?stac=, ?mission= and the on-demand store (?eph=).
+const DATA = [];
 
-// Hurricane Florence (2018) case study.
-//
-// These collections are NOT in pgSTAC — they were backfilled by
-//   python czdt-ingest-agent.py --event florence     (the plan)
-//   python florence-backfill.py                      (the run)
-// which publishes to data/florence/ instead, because the plan's write target is
-// NASA production and read-only to us. Each layer is one PNG filmstrip of real
-// 2018 measurements; see loadFlorence() and the baked-raster block further down.
-//
-// The list below is the fallback for when that manifest cannot be read (opening
-// this file over file:// blocks the fetch, for one). Rows then render as PLANNED
-// rather than disappearing.
-//
-// Sensor note: PACE OCI (2024-03), SWOT (2022-12) and Sentinel-6 MF (2020-11) all
-// postdate Florence, so the 2018 panel uses the heritage sensors that flew at the time.
-const FLORENCE_BBOX=[-82.0,25.0,-70.0,41.0];   // US East Coast, Biscayne Bay to Long Island
-const FLORENCE_PLANNED=[
-  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
-  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2018 backfill"],
-  ["ssha","what-now","Gridded L4 SSHA (Jason-3 + Sentinel-3A)"],
-  ["chlor_a","what-now","MODIS Aqua ocean color (OB.DAAC)"],
-  ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC)"],
-  ["Rrs_645","what-now","MODIS Aqua ocean color (OB.DAAC)"],
-  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
-  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-].map(([v,cat,src])=>({id:`2018_hurricane_florence-${v}`,v,cat,src,
-  t0:"2018-09-01",t1:"2018-10-31",bbox:FLORENCE_BBOX,pend:1}));
-
-const FLORENCE_ROOT='data/florence';
-async function loadFlorence(){
-  let rows=FLORENCE_PLANNED;
-  try{
-    const r=await withTimeout(fetch(`${FLORENCE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    rows=m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      // `home` is picked by the backfill, which can see the pixels: the best-observed
-      // frame in the fortnight after landfall. With the playhead on "all time" that is
-      // the frame worth opening on.
-      baked:{...L, homeFrame:L.home||0, root:FLORENCE_ROOT}}));
-    // A planned layer with no open source (the gridded L4 SSHA) keeps its PLANNED row,
-    // carrying the reason it is missing rather than vanishing from the tree.
-    for(const u of (m.unbuilt||[]))
-      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
-                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
-  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
-  DATA.push(...rows);
-}
-
-// Hurricane Matthew (2016) — the water-clarity half of a scenario that was already here.
-//
-// The seven Matthew rows in the catalog above are a land/flood chain (MERRA-2 -> LIS ->
-// flooded fraction -> impacted population) that came out of production pgSTAC. What none
-// of them can show is what the rain did once it reached the sea, so Kd(490) is backfilled
-// the same way Florence and Helene are:
-//   python czdt-ingest-agent.py --event matthew    (the plan)
-//   python florence-backfill.py --event matthew    (the run — Kd only, see EVENT_LAYERS)
-//
-// On the whole East Coast (Biscayne Bay to Long Island), not only the Chesapeake box the
-// flood chain was run over: Matthew tracked up the Florida/Georgia coast, landed at
-// McClellanville SC and crested the Lumber, Neuse and Cape Fear — over the Bay alone the
-// same composites are flat. It is Florence's exact box and ramp, which makes 2016 and 2018
-// two readings of one instrument over one coast.
-const MATTHEW_BBOX=[-82.0,25.0,-70.0,41.0];     // US East Coast — same box as Florence
-const MATTHEW_PLANNED=[
-  ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC) — 2016 backfill"],
-  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-].map(([v,cat,src])=>({id:`2016_hurricane_matthew-${v}`,v,cat,src,
-  t0:"2016-09-01",t1:"2016-10-20",bbox:MATTHEW_BBOX,pend:1}));
-
-const MATTHEW_ROOT='data/matthew';
-async function loadMatthew(){
-  let rows=MATTHEW_PLANNED;
-  try{
-    const r=await withTimeout(fetch(`${MATTHEW_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    rows=m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      baked:{...L, homeFrame:L.home||0, root:MATTHEW_ROOT}}));
-    // No `unbuilt` loop, unlike Florence and Helene: this event's plan carries no altimetry
-    // row, so its manifest has nothing to keep showing as PLANNED (florence-backfill.py:
-    // UNBUILT_EVENTS).
-  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
-  DATA.push(...rows);
-}
-
-// Hurricane Katrina (2005) over the northern Gulf of Mexico — the Florence panel, on the
-// storm it is most often compared to:
-//   python czdt-ingest-agent.py --event katrina    (the plan)
-//   python florence-backfill.py --event katrina    (the run)
-// The window ends 2005-09-20, the day Hurricane Rita entered the same box. No stand-in
-// sensors here: MODIS-Aqua and the MUR reanalysis both cover 2005.
-const KATRINA_BBOX=[-94.0,23.0,-80.0,31.0];     // Texas/Louisiana shelf to the Florida peninsula
-const KATRINA_PLANNED=[
-  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2005 backfill"],
-  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2005 backfill"],
-  ["ssha","what-now","Gridded L4 SSHA (Jason-1 + Envisat)"],
-  ["chlor_a","what-now","MODIS Aqua ocean color (OB.DAAC)"],
-  ["Kd_490","what-now","MODIS Aqua ocean color (OB.DAAC)"],
-  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
-  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
-  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-].map(([v,cat,src])=>({id:`2005_hurricane_katrina-${v}`,v,cat,src,
-  t0:"2005-08-10",t1:"2005-09-20",bbox:KATRINA_BBOX,pend:1}));
-
-const KATRINA_ROOT='data/katrina';
-async function loadKatrina(){
-  let rows=KATRINA_PLANNED;
-  try{
-    const r=await withTimeout(fetch(`${KATRINA_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    rows=m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      baked:{...L, homeFrame:L.home||0, root:KATRINA_ROOT}}));
-    for(const u of (m.unbuilt||[]))
-      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
-                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
-  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
-  DATA.push(...rows);
-}
-
-// Hurricane Florence (2018) — the water-quality scenarios. Not another backfill: these are
-// derived from the Florence layers above by florence-wq.py, one static frame each, and they
-// answer three stakeholder questions (plume extent / wetlands / infrastructure). The
-// what-now rows are thresholds on measurements; the what-if rows are first-order scenarios,
-// and say so in their own names. No PLANNED stand-ins: a scenario that has not been run
-// has nothing honest to show.
-const FLORENCE_WQ_ROOT='data/florence-wq';
-let WQ_QUESTIONS={};            // key -> {ask, tool, layers}, from the manifest
-async function loadFlorenceWq(){
-  try{
-    const r=await withTimeout(fetch(`${FLORENCE_WQ_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    WQ_QUESTIONS=m.questions||{};
-    DATA.push(...m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src, t0:m.t0, t1:m.t1, bbox:L.grid.bbox,
-      baked:{...L, homeFrame:0, root:FLORENCE_WQ_ROOT}})));
-  }catch(_){ /* not built here — the scenario simply is not offered */ }
-}
-
-// Hurricane Helene (2024) over the Chesapeake / Virginia Beach — a second event
-// scenario, same baked-filmstrip shape as Florence plus one new kind of row: the
-// animated NOAA GFS wind field (data/helene/wind/, rendered by WindOverlay).
-const HELENE_BBOX=[-77.6,36.8,-75.2,39.8];      // Chesapeake mouth + Virginia Beach + shelf
-const HELENE_PLANNED=[
-  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2024 NRT"],
-  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2024 NRT"],
-  ["ssha","what-now","Gridded L4 SSHA (Jason-3 + Sentinel-3A)"],
-  ["chlor_a","what-now","MODIS Aqua ocean color (NRT)"],
-  ["Kd_490","what-now","MODIS Aqua ocean color (NRT)"],
-  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
-  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
-  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-].map(([v,cat,src])=>({id:`2024_hurricane_helene-${v}`,v,cat,src,
-  t0:"2024-09-15",t1:"2024-10-15",bbox:HELENE_BBOX,pend:1}));
-
-const HELENE_ROOT='data/helene';
-async function loadHelene(){
-  let rows=HELENE_PLANNED;
-  try{
-    const r=await withTimeout(fetch(`${HELENE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    rows=m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      baked:{...L, homeFrame:L.home||0, root:HELENE_ROOT}}));
-    // The animated wind row: not a baked PNG but a per-frame u/v grid JSON series
-    // (data/helene/wind/), advertised by helene-wind.py in manifest.wind.
-    const wm=m.wind;
-    if(wm){
-      const idx=await withTimeout(fetch(`${HELENE_ROOT}/${wm.root}/${wm.index}`),8000)
-        .then(x=>x.ok?x.json():null).catch(()=>null);
-      const frames=(idx&&idx.frames)?idx.frames.map(f=>f.file):[];
-      if(frames.length) rows.push({
-        id:wm.id, v:wm.var, cat:wm.cat, src:wm.src,
-        t0:wm.times[0], t1:wm.times[wm.times.length-1], bbox:wm.aoi,
-        wind:{label:wm.label, unit:wm.unit, cadence:wm.cadence, times:wm.times,
-              root:`${HELENE_ROOT}/${wm.root}`, frames, homeFrame:0}});
-    }
-    for(const u of (m.unbuilt||[]))
-      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason,
-                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
-  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
-  DATA.push(...rows);
-}
-
-// East Coast Nor'easter (2025-26) — the first scenario that is not a hurricane:
-//   python czdt-ingest-agent.py --event noreaster    (the plan)
-//   python florence-backfill.py --event noreaster    (the run)
-// Built on the coastal low of 2025-10-10..13 over the mid-Atlantic shelf. The ocean rows
-// are the Florence panel; the three rows after them are what the scenario is really for.
-// CNES Shoreliner waterlines are a collaboration still to be agreed (PROPOSED) and stay
-// greyed. The NOAA tide gauges and buoys are built — hourly station series baked by
-// noreaster-stations.py into stations.json — and only fall back to these greyed rows
-// when that file is missing.
-const NOREASTER_BBOX=[-77.6,34.0,-70.0,41.5];   // Cape Lookout to Cape Cod
-const NOREASTER_PARTNER=[
-  ["shoreline","CNES Shoreliner — Sentinel-2 sub-pixel waterline","PROPOSED",
-   "Potential CNES collaboration, not agreed and not ingested."],
-  ["water_level","NOAA CO-OPS tide gauges — observed minus predicted water level","NOT BAKED",
-   "Run noreaster-stations.py to bake the gauge series (data/noreaster/stations.json)."],
-  ["wave_height","NOAA NDBC buoys — significant wave height","NOT BAKED",
-   "Run noreaster-stations.py to bake the buoy series (data/noreaster/stations.json)."],
-];
-const NOREASTER_PLANNED=[
-  ["analysed_sst","what-now","GHRSST MUR L4 v4.1 — 2025 NRT"],
-  ["sst_anomaly","what-now","GHRSST MUR L4 v4.1 — 2025 NRT"],
-  ["chlor_a","what-now","MODIS Aqua ocean color (NRT)"],
-  ["Kd_490","what-now","MODIS Aqua ocean color (NRT)"],
-  ["Rrs_665","what-now","ESA CCI Ocean Colour v6.0"],
-  ["tsm_nechad","what-if","Derived TSM — Nechad et al. 2010"],
-  ["Kd_490_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-  ["chlor_a_8day","what-now","MODIS Aqua — 8-day gap-filled composite"],
-  ...NOREASTER_PARTNER.map(([v,src,tag,why])=>[v,"what-now",src,tag,why]),
-].map(([v,cat,src,tag,why])=>({id:`2025_noreaster-${v}`,v,cat,src,tag,why,
-  t0:"2025-10-01",t1:"2025-10-31",bbox:NOREASTER_BBOX,pend:1}));
-
-const NOREASTER_ROOT='data/noreaster';
-async function loadNoreaster(){
-  let rows=NOREASTER_PLANNED;
-  try{
-    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    rows=m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      baked:{...L, homeFrame:L.home||0, root:NOREASTER_ROOT}}));
-    for(const u of (m.unbuilt||[]))
-      rows.push({id:u.id, v:u.var, cat:u.cat, src:u.src, why:u.reason, tag:u.tag,
-                 t0:m.t0, t1:m.t1, bbox:m.aoi, pend:1});
-  }catch(_){ /* manifest unreachable — the PLANNED rows above stand in */ }
-  // The NOAA partner rows, built: hourly gauge and buoy series (noreaster-stations.py). Each
-  // replaces its PLANNED placeholder; without the file the placeholder stays, greyed.
-  try{
-    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/stations.json`,{cache:'no-cache'}),8000);
-    if(r.ok){
-      const sj=await r.json();
-      for(const L of sj.layers||[]){
-        if(!L.stations||!L.stations.length) continue;
-        const xs=L.stations.map(s=>s.lon), ys=L.stations.map(s=>s.lat);
-        const row={id:L.id, v:L.var, cat:'what-now', src:L.src, t0:sj.t0, t1:sj.t1,
-                   bbox:[Math.min(...xs)-0.4,Math.min(...ys)-0.4,Math.max(...xs)+0.4,Math.max(...ys)+0.4],
-                   st:{...L}};
-        const i=rows.findIndex(x=>x.id===L.id);
-        if(i>=0) rows[i]=row; else rows.push(row);
-      }
-    }
-  }catch(_){ /* no station bake — the partner rows stay PLANNED */ }
-  // Impact layers (noreaster-impact.py): MRMS rain, the bathtub flood ESTIMATES, and the county
-  // exposure table. Built outside the catalog, which has no October 2025 impact run.
-  try{
-    const r=await withTimeout(fetch(`${NOREASTER_ROOT}/impact.json`,{cache:'no-cache'}),8000);
-    if(r.ok){
-      const im=await r.json();
-      for(const L of im.layers||[]) rows.push({id:L.id, v:L.var, cat:L.cat, src:L.src,
-        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-        baked:{...L, homeFrame:L.home||0, root:NOREASTER_ROOT}});
-      const C=im.counties;
-      if(C){
-        const gj=await (await withTimeout(fetch(`${NOREASTER_ROOT}/${C.file}`,{cache:'no-cache'}),8000)).json();
-        rows.push({id:C.id, v:C.var, cat:'what-if', src:C.src, t0:'2025-10-09', t1:'2025-10-15',
-                   bbox:NOREASTER_BBOX, vec:{...C, geojson:gj, summary:im.summary}});
-      }
-    }
-  }catch(_){ /* no impact bake — no impact rows */ }
-  DATA.push(...rows);
-}
-
-// ---------- Emergency: live hazard feeds ----------
-// NWS alerts, NOAA radar, FEMA flood zones and NOAA tide gauges, as a layer group beside
-// the satellite and model layers. LIVE, unlike everything else in the tree: each shows now,
-// whatever day the time slider is on, so the rows carry no t0/t1 and never shape the
-// timeline. The radar is NOAA's own WMS and works anywhere; the rest come through the CZDT
-// MCP server (czdt_hazards.py), which assembles NWS zone polygons, reads the gauges, and
-// draws FEMA's flood zones into tiles from Esri's hosted copy of NFHL — hazards.fema.gov
-// drops most connections, and the console has no feature-service layer to draw it with.
-const EMG_BBOX=[-77.6,36.7,-75.0,39.7];          // the Bay, its rivers and the Delmarva coast
-const MRMS_WMS='https://mapservices.weather.noaa.gov/eventdriven/services/radar/radar_base_reflectivity_time/ImageServer/WMSServer';
-function loadEmergency(){
-  const needs=MCP_BASE?null:'Needs the CZDT MCP server: open the map from the chat (open_map) or the deployed console.';
-  // `v` deliberately does not repeat the id's tail: runOf() would read the rest of the id
-  // as a run name and print "emg_nws" where the source belongs.
-  const row=(id,v,src,emg,server)=>({id, v, cat:'what-now', src, bbox:EMG_BBOX, nodomain:1, emg,
-    ...(server&&needs?{pend:1, tag:'NEEDS SERVER', why:needs}:{})});
-  DATA.push(
-    row('emg_nws_alerts','alert_area','NWS api.weather.gov · live',
-        {type:'geo', geom:'fill', url:`${MCP_BASE}/hazards/alerts.geojson`, refresh:300, opacity:0.4},1),
-    row('emg_mrms_radar','dbz','NOAA MRMS · live, every 5 min',
-        {type:'raster', refresh:300, opacity:0.75,
-         tiles:`${MRMS_WMS}?service=WMS&version=1.3.0&request=GetMap&layers=radar_base_reflectivity_time&styles=`
-              +'&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}'}),
-    row('emg_fema_flood','fema_zone','FEMA NFHL via Esri Living Atlas',
-        {type:'raster', minzoom:9, opacity:0.8, tiles:`${MCP_BASE}/hazards/flood/sfha/{z}/{x}/{y}.png`},1),
-    row('emg_fema_ve','fema_ve','FEMA NFHL VE zones via Esri Living Atlas',
-        {type:'raster', minzoom:9, opacity:0.9, tiles:`${MCP_BASE}/hazards/flood/ve/{z}/{x}/{y}.png`},1),
-    row('emg_fema_nfhl','fema_mapserver','FEMA hazards.fema.gov · slow, often down',
-        {type:'raster', minzoom:9, opacity:0.65, tiles:`${MCP_BASE}/hazard-tile/nfhl/{z}/{x}/{y}.png`},1),
-    row('emg_tide_gauges','gauge_level','NOAA CO-OPS · latest reading',
-        {type:'geo', geom:'circle', url:`${MCP_BASE}/hazards/gauges.geojson`, refresh:360, opacity:1},1));
-}
-
-// The keep-up store: the same baked-filmstrip shape as Florence, but a rolling
-// window that czdt-keepup-crawler.py extends instead of a closed event. Absent
-// until the crawler has run at least once, which is why nothing here is a
-// hard dependency — no manifest simply means no live rows.
-const LIVE_ROOT='data/live';
-let LIVE_META=null;
-async function loadLive(){
-  try{
-    const r=await withTimeout(fetch(`${LIVE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    LIVE_META=m;
-    DATA.push(...m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox, live:1,
-      // `home` here is the newest frame that actually has pixels, not simply the
-      // newest one — an optical layer clouded out today would otherwise open on
-      // an empty map and read as broken.
-      baked:{...L, homeFrame:L.home||0, root:LIVE_ROOT}})));
-    renderLive(m);
-  }catch(_){ /* crawler has not run, or is not published — no live rows */ }
-}
-
-// PACE OCI Kd(490), full mission. A baked filmstrip like Florence/Helene, but
-// not a storm scenario — it's a standalone climatology from data/pace-kd490/
-// (built by pace-kd490.py against OB.DAAC, the one PACE source, behind Earthdata
-// Login). Same baked-raster render path; grouped under Collections/PACE.
-const PACE_ROOT='data/pace-kd490';
-async function loadPace(){
-  try{
-    const r=await withTimeout(fetch(`${PACE_ROOT}/manifest.json`,{cache:'no-cache'}),8000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    DATA.push(...m.layers.map(L=>({
-      id:L.id, v:L.var, cat:L.cat, src:L.src,
-      t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-      baked:{...L, homeFrame:L.home||0, root:PACE_ROOT}})));
-  }catch(_){ /* not built yet — no PACE row, nothing else depends on it */ }
-}
-
-// MERRA-2 + IMERG daily precipitation over an event window (precip-merra2-imerg.py):
-// the reanalysis field that forces the plan's LIS run and the satellite observation of
-// the same quantity, both baked to mm/day on one ramp. Unlike the event backfills this
-// root holds one subdirectory per built event, listed in index.json — so building a
-// second event adds rows here instead of replacing them.
-const PRECIP_ROOT='data/precip';
-async function loadPrecip(){
-  try{
-    const ix=await withTimeout(fetch(`${PRECIP_ROOT}/index.json`,{cache:'no-cache'}),8000);
-    if(!ix.ok) throw 0;
-    for(const ev of ((await ix.json()).events||[])){
-      const root=`${PRECIP_ROOT}/${ev}`;
-      const r=await withTimeout(fetch(`${root}/manifest.json`,{cache:'no-cache'}),8000);
-      if(!r.ok) continue;                       // listed but half-written — skip it
-      const m=await r.json();
-      DATA.push(...m.layers.map(L=>({
-        id:L.id, v:L.var, cat:L.cat, src:L.src,
-        t0:L.times[0], t1:L.times[L.times.length-1], bbox:L.grid.bbox,
-        baked:{...L, homeFrame:L.home||0, root}})));
-    }
-  }catch(_){ /* not built yet — no precip rows, nothing else depends on them */ }
-}
-
-// Ephemeral layers: data the MCP server fetched ON DEMAND (ingest_ephemeral) and is
-// holding in memory. Same baked-raster path as everything above — the server's three
-// /ephemeral routes deliberately mirror the static store's shape (index.json ->
-// manifest.json -> filmstrip PNG) so this loader is the only new code the console needs.
-//
-// The base comes from ?eph= (open_map puts it there), never a default: the console is
-// often served from GitHub Pages, where nothing is listening on localhost, and probing
-// for it on every load would just cost a failed fetch. Absolute http/https only.
-//
-// These rows are gone on the next reload once the layer expires or the server restarts.
-//
-// Callable more than once, and deliberately so: the store is live, so what it holds can
-// change under a page that is already open (a layer ingested after load, or one that
-// idled out). Rows are UPSERTED by id rather than pushed — a blind push duplicated every
-// row on the second call, and `loadCatalog`'s id-keyed merge keeps whichever DATA row it
-// meets first, so a duplicate is not harmless. Returns the set of ids now live, which is
-// what ephSettle and the poller below compare against.
-// The MCP server, for the bbox tool's /area-search and /area-load. From the link when open_map
-// made it (?bridge=…/map-click, ?eph=…/ephemeral); otherwise only where this console is the
-// deployed one — beside the server under …/czdt/console/ (Caddy's …/czdt/mcp/), or on the
-// console.<host> name (mcp.<host>). Anywhere else (GitHub Pages, a laptop) it stays empty and
-// the panel says the area search needs the server, rather than probing for one.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const MCP_BASE=(()=>{
   const p=new URLSearchParams(location.search), abs=u=>/^https?:\/\//i.test(u)?u.replace(/\/+$/,''):'';
   const b=abs((p.get('bridge')||'').trim().replace(/\/map-click$/,''));
   if(b) return b;
   const e=abs((p.get('eph')||'').trim().replace(/\/+$/,'').replace(/\/ephemeral$/,''));
   if(e) return e;
-  const m=location.pathname.match(/^(.*)\/czdt\/console\//);
-  if(m) return location.origin+m[1]+'/czdt/mcp';
-  if(/^console\./.test(location.hostname)) return location.protocol+'//'+location.host.replace(/^console\./,'mcp.');
   return '';
 })();
 // ?eph= as before; on the deployed console without one, the same server's store — a layer the
@@ -1970,46 +1476,15 @@ async function ephSettle(ids,tries=5,gap=3000){
   return live;
 }
 
-// Global PACE Kd(490) as PMTiles. Global coverage can't be a filmstrip PNG
-// (gigapixel) or loose XYZ tiles (half a million files), so each 8-day composite
-// ships as one PMTiles archive of pre-coloured WebP tiles that MapLibre reads by
-// range request through the pmtiles:// protocol. Built by pace-kd490-global.py;
-// served over any range-capable host (GitHub Pages included).
-const PACE_GLOBAL_ROOT='data/pace-kd490-global';
-async function loadPaceGlobal(){
-  try{
-    const r=await withTimeout(fetch(`${PACE_GLOBAL_ROOT}/manifest.json`,{cache:'no-cache'}),5000);
-    if(!r.ok) throw 0;
-    const m=await r.json();
-    if(!m.frames||!m.frames.length) return;
-    const res=m.res_label||m.res||'';                 // e.g. "4 km"
-    const label=`PACE Kd490 — global${res?` (${res})`:''}`;
-    DATA.push({
-      id:'pace_oci_global-Kd_490_8day', v:m.var, cat:m.cat,
-      src:`PACE OCI — Kd@490nm, 8-day${res?`, ${res}`:''}, global`,
-      t0:m.times[0], t1:m.times[m.times.length-1], bbox:[-180,-85.05,180,85.05],
-      pmt:{label, unit:m.unit, cmap:m.cmap,
-           enc:m.enc, cadence:m.cadence, zmax:m.zmax, times:m.times,
-           root:PACE_GLOBAL_ROOT, frames:m.frames.map(f=>f.file), homeFrame:m.times.length-1}});
-  }catch(_){ /* not built yet — no global row, nothing else depends on it */ }
-}
-
-// ---------- The MMGIS CoastalZone mission ----------
-// iss.czdt.smce.nasa.gov/?mission=CoastalZone is the JPL team's own front end. Its
-// /api/configure/get tree is the AUTHORITY for which layers exist, how they are grouped,
-// what they are called and how they are coloured — facts that used to live here as a hand
-// transcription (VIZ, GROUPS) and in czdt_mcp_server.py as a second hand transcription
-// (_VIZ) that had already drifted from the first. One mirror, two readers.
-//
-// Two sources, both used, for one reason: the config says WHICH layers exist, but only
-// GIBS' 5.8 MB WMTSCapabilities says which DAYS a GIBS layer actually has, and no browser
-// should download that on page load. So the validated enrichment (value ranges, newest
-// day, matrix level, palette LUT, float `equivalent`) comes from the committed mirror that
-// sync/mission_sync.py writes, and the live config is fetched on top of it to catch
-// structural drift — a layer the site added, removed or recoloured since the last sync.
-// A row only the live config knows is marked `liveOnly`: it is real, but the MCP server
-// has only the mirror, so it must not reach the agent as if the agent could look it up.
-const MISSION_MIRROR='data/mission/coastalzone.json';
+// ---------- The MMGIS mission ----------
+// ?mmgis=<instance>&mission=<Name> makes an MMGIS mission's /api/configure/get tree the
+// authority for which layers exist, how they are grouped, named and coloured. The committed
+// mirror that sync/mission_sync.py writes (data/mission/<name>.json) carries what only a sync
+// can know (value ranges, newest day, palette LUTs); the live config is fetched on top of it to
+// catch drift. A row only the live config knows is marked `liveOnly`. No ?mission=, no mission:
+// the ESDT has no MMGIS instance yet.
+const MISSION_NAME=(new URLSearchParams(location.search).get('mission')||'').trim();
+const MISSION_MIRROR=MISSION_NAME?`data/mission/${MISSION_NAME.toLowerCase()}.json`:'';
 const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by the hooks below
 // GIBS publishes its colormaps keyed by PALETTE, not by layer — four files cover the
 // twelve layers — so the mirror holds them once here and each row names one. Only the
@@ -2019,7 +1494,7 @@ const MISSION=new Map();      // id -> the mirror row (+ liveOnly), consulted by
 const MPALETTES={};
 // Site layers left off our tree (the mirror's `hidden`, from sync/mission_sync.py's HIDE).
 // They stay in pgSTAC, so loadCatalog drops them too, not just the mission rows.
-const MISSION_HIDDEN=new Set(['C3233942278-POCLOUD-ssh_karin','C3233942278-POCLOUD-ssha_karin']);
+const MISSION_HIDDEN=new Set();
 let missionSrc='none';        // 'live+mirror' | 'mirror' | 'live' | 'none'
 // A legend row for one class, honouring CLASS_RGB: a hidden class gets an empty dashed box
 // and says so, rather than a white swatch for a colour that is not on the map.
@@ -2045,7 +1520,8 @@ function rgbCss(pal,code){
 const MGROUP_TOP={Nowcast:'Nowcast', Forecast:'Forecast', 'Impact Assessment':'Assess',
                   'Workflow Outputs':'Assess', Events:'Scenarios', Atmospheric:'Collections',
                   Boundaries:'Other', Basemaps:'Other', Other:'Other'};
-const MGROUP_CAT={Nowcast:'what-now', Forecast:'what-next', 'Impact Assessment':'what-if',
+const MGROUP_CAT={'What Then':'what-then', Historical:'what-then', Nowcast:'what-now', 'What Now':'what-now',
+                  Forecast:'what-next', 'What Next':'what-next', 'Impact Assessment':'what-if',
                   'Workflow Outputs':'what-if', Events:'what-if'};
 // The points where we knowingly disagree with the site's config. SOURCE OF TRUTH is
 // sync/mission_sync.py's OVERRIDES, which carries each one's full reason and the date it
@@ -2088,13 +1564,14 @@ function walkLive(node,path,out){
   for(const k of kids) walkLive(k,nm?path.concat([nm]):path,out);
 }
 async function loadMission(){
+  if(!MISSION_NAME) return;
   let mirror=null, live=null;
   try{
     const r=await withTimeout(fetch(MISSION_MIRROR),8000);
     if(r.ok) mirror=await r.json();
   }catch(_){ /* not built, or a bare file:// open — the live config can still carry us */ }
-  try{
-    const r=await withTimeout(fetch(`${ISS}/api/configure/get?mission=CoastalZone`,{mode:'cors'}),8000);
+  if(ISS) try{
+    const r=await withTimeout(fetch(`${ISS}/api/configure/get?mission=${encodeURIComponent(MISSION_NAME)}`,{mode:'cors'}),8000);
     if(r.ok) live=await r.json();
   }catch(_){ /* off-VPN / blocked — the mirror is the fallback, which is the whole point */ }
   for(const id of ((mirror||{}).hidden||[])) MISSION_HIDDEN.add(id);
@@ -2130,7 +1607,7 @@ async function loadMission(){
     // cannot load at all. A checkbox for either would switch on an empty layer.
     const drawable=(m.kind==='gibs'||m.kind==='wms');
     upsertRow(DATA,{id, v, cat:MGROUP_CAT[(m.group||[])[0]]||catOf(id),
-                    src:m.kind==='gibs'?'NASA GIBS (WMTS)':m.kind==='wms'?'CZDT GeoServer':(m.label||id),
+                    src:m.kind==='gibs'?'NASA GIBS (WMTS)':m.kind==='wms'?'GeoServer':(m.label||id),
                     t0, t1,
                     bbox:m.kind==='gibs'?[-180,-85.05,180,85.05]:null,
                     mission:1, nodomain:1,
@@ -2176,22 +1653,18 @@ function renderLive(m){
     `${m.generated?` · last crawl ${esc(m.generated.slice(0,10))}`:''}</div>`;
   el.hidden=false;
 }
-// Both roots default to iss.czdt but are overridable per load (?stac=…&titiler=…).
-// The override exists for one situation: iss.czdt serving an expired TLS cert. The
-// browser will not load a tile or run a fetch across a bad cert and offers no
-// click-through for a subresource, so the layers silently stay blank — pointing these
-// at the MCP server's pass-through (CZDT_TILE_PROXY=1) restores them. No params = the
-// normal case, straight to iss.czdt.
 const _ROOTQ=new URLSearchParams(location.search);
-const STAC=(_ROOTQ.get('stac')||"https://iss.czdt.smce.nasa.gov/stac").replace(/\/+$/,'');
-const TITILER=(_ROOTQ.get('titiler')||"https://iss.czdt.smce.nasa.gov/titilerpgstac").replace(/\/+$/,'');
-// The MMGIS instance itself, for /api/configure/get (loadMission). Derived from ?stac=
-// so the same override that points the tiles at a proxy points the config there too.
-const ISS=STAC.replace(/\/stac\/?$/,'');
+// The Record's STAC API and TiTiler (IF-VF-02). Neither exists for the ESDT yet, so both are
+// opt-in per load (?stac=…&titiler=…) and every fetch against them is guarded by HAS_STAC.
+// ?mmgis= is the MMGIS instance for ?mission= (loadMission); it defaults to the STAC host.
+const STAC=(_ROOTQ.get('stac')||'').replace(/\/+$/,'');
+const TITILER=(_ROOTQ.get('titiler')||'').replace(/\/+$/,'');
+const HAS_STAC=/^https?:\/\//i.test(STAC);
+const ISS=(_ROOTQ.get('mmgis')||STAC.replace(/\/stac\/?$/,'')).replace(/\/+$/,'');
 
 // Per-variable render defaults (colormap + rescale) for TiTiler, transcribed from the live
 // CoastalZone MMGIS config (/api/configure/get?mission=CoastalZone → cogColormap/cogMin/cogMax)
-// so the demo renders the same colors as iss.czdt.smce.nasa.gov.
+// (CZDT values, kept until the ESDT products have their own; see docs/BDDT-ADAPTATION.md).
 const VIZ={
   analysed_sst:['jet','270,310'], sst_anomaly:['jet','0,10'],
   chlor_a:['turbo','0,10'], Kd_wavelength_490:['turbo','0.02,4'], carbon_phyto:['turbo','0,1000'], poc:['turbo','-5,5'],
@@ -2308,7 +1781,7 @@ const VMETA={
   MD_GCS_3m_NAVDm:['Elevation (NAVD88)','m'], gpw_v4:['Population density','persons km⁻²']
   // (baked event layers carry their own label and unit — see VIZ above)
 };
-function cvarFor(cat){return cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
+function cvarFor(cat){return cat==='what-then'?'--then':cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
 function catHex(cat){return getComputedStyle(document.documentElement).getPropertyValue(cvarFor(cat)).trim()||'#3987e5';}
 // One <use> into the #mmIcons sprite. Used both for markup built in JS and for the three
 // buttons whose glyph changes with state — those used to assign textContent, which would wipe
@@ -2346,10 +1819,10 @@ function zoomForGsd(deg){
   if(!deg||!isFinite(deg)) return 14;
   return Math.min(22, Math.max(6, Math.ceil(Math.log2(360/(256*deg)))+1));
 }
-const COS_BAY=Math.cos(38.5*Math.PI/180);
+const COS_REF=Math.cos(0);   // the study area straddles the equator
 function gsdLabel(deg){
   if(!deg||!isFinite(deg)) return '';
-  const m=deg*111320*COS_BAY;
+  const m=deg*111320*COS_REF;
   return m<1000 ? `${m<10?m.toFixed(1):Math.round(m)} m` : `${(m/1000).toFixed(m<1e4?1:0)} km`;
 }
 const gsdCache=new Map();   // id -> Promise<{deg,unit,label}>
@@ -2357,6 +1830,7 @@ function fetchGsd(id){
   if(gsdCache.has(id)) return gsdCache.get(id);
   const p=(async()=>{
     try{
+      if(!HAS_STAC) throw 0;
       const r=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1`,{mode:'cors'}),8000);
       if(!r.ok) throw 0;
       const f=((await r.json()).features||[])[0]; if(!f) throw 0;
@@ -2372,8 +1846,9 @@ function fetchGsd(id){
 // ---------- Map (MapLibre GL; guarded so a CDN failure can't break the console) ----------
 let map=null, mapReady=false;
 const pending=[];
-const AOI=[[-77.6,36.8],[-75.2,36.8],[-75.2,39.8],[-77.6,39.8],[-77.6,36.8]]; // bay AOI ring
-const BAY_BBOX=[-77.6,36.8,-75.2,39.8];
+// The study area: DRC, Republic of the Congo, Cameroon, Gabon and Equatorial Guinea.
+const STUDY_BBOX=[5.5,-13.5,31.5,13.1];
+const AOI=ringFromBbox(STUDY_BBOX);   // study-area ring, drawn dashed
 function ringFromBbox(bb){ // [w,s,e,n] -> closed lng/lat ring
   return [[bb[0],bb[1]],[bb[2],bb[1]],[bb[2],bb[3]],[bb[0],bb[3]],[bb[0],bb[1]]];
 }
@@ -2490,7 +1965,8 @@ try{
   map=new maplibregl.Map({
     container:'map',
     style:{version:8, sources, layers:baseLayers},
-    center:[-76.2,38.3], zoom:7, attributionControl:false
+    bounds:[[STUDY_BBOX[0],STUDY_BBOX[1]],[STUDY_BBOX[2],STUDY_BBOX[3]]],
+    fitBoundsOptions:{padding:{top:60,bottom:110,left:70,right:40}}, attributionControl:false
   });
   // No NavigationControl and no FullscreenControl. Both were MapLibre's own chrome in MapLibre's
   // own idiom, stacked in the one corner this console keeps clear, and both duplicated something
@@ -2625,13 +2101,13 @@ function vizFor(d){
 }
 // A global event collection (Matthew's MERRA-2 precip) is framed on its storm's coast, not
 // the bay: the rain this scenario is about fell on the Carolinas and Georgia, south of it.
-const EVENT_BBOX=[[/^2016_hurricane_matthew/,[-82.0,25.0,-70.0,41.0]]];
+const EVENT_BBOX=[];
 function bboxOf(d){
   const bb=d.bbox;
-  // global collections render as a flat sheet over the whole world — clamp the outline to the bay
+  // global collections render as a flat sheet over the whole world — clamp the outline to the study area
   if(!bb||bb.length<4||(bb[2]-bb[0])>60){
     const e=EVENT_BBOX.find(([re])=>re.test(d.id||''));
-    return e?e[1]:BAY_BBOX;
+    return e?e[1]:STUDY_BBOX;
   }
   return bb;
 }
@@ -2799,7 +2275,7 @@ function gibsDay(r){
 const gibsTileUrl=(r,day)=>r.gibs.tiles.replace('{time}',day);
 // GIBS tiles arrive already coloured, so drawing a class differently (CLASS_RGB) means
 // repainting the tile. A categorical GIBS layer whose palette CLASS_RGB touches is routed
-// through czdtcls://<palette>/<host/path>: the handler fetches the real tile, swaps the exact
+// through gibscls://<palette>/<host/path>: the handler fetches the real tile, swaps the exact
 // palette colours, and hands MapLibre a PNG. Exact matches only, and a tile that is not a
 // class map at all — GIBS's bad render, below — is refetched or dropped. The click readout
 // still fetches the ORIGINAL tile and inverts the published palette, so it is unaffected.
@@ -2816,7 +2292,7 @@ function recolorFor(palName){
 }
 const gibsSrcUrl=(r,day)=>{
   const u=gibsTileUrl(r,day), pal=r.gibs.palette;
-  return recolorFor(pal)?`czdtcls://${pal}/${u.replace(/^https?:\/\//,'')}`:u;
+  return recolorFor(pal)?`gibscls://${pal}/${u.replace(/^https?:\/\//,'')}`:u;
 };
 // GIBS does not serve this layer consistently: the SAME tile URL, fetched ten times on
 // 2026-09-28 (DSWx-HLS 2016-10-08 z9/195/148), came back 6x as the real (empty) tile and 4x as
@@ -2828,8 +2304,8 @@ const gibsSrcUrl=(r,day)=>{
 // than the garbage. Three tries at ~60% clean each is ~94% of tiles recovered.
 const GIBS_BAD_FRAC=0.02, GIBS_TRIES=3;
 const EMPTY_PNG=(()=>{ let p=null; return ()=>p||(p=new OffscreenCanvas(256,256).convertToBlob({type:'image/png'}).then(b=>b.arrayBuffer())); })();
-if(typeof maplibregl!=='undefined') maplibregl.addProtocol('czdtcls',async(params,ctl)=>{
-  const m=/^czdtcls:\/\/([^/]+)\/(.+)$/.exec(params.url);
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('gibscls',async(params,ctl)=>{
+  const m=/^gibscls:\/\/([^/]+)\/(.+)$/.exec(params.url);
   const pal=MPALETTES[m[1]], known=new Set(Object.keys((pal&&pal.lut)||{})), rc=recolorFor(m[1]);
   for(let t=0;t<GIBS_TRIES;t++){
     const res=await fetch('https://'+m[2]+(t?`?czdt=${Date.now()}_${t}`:''),{signal:ctl.signal});
@@ -2892,7 +2368,7 @@ function wmsTileUrl(m){
 }
 function buildWmsSource(r){
   map.addSource(r.srcId,{type:'raster',tiles:[wmsTileUrl(r.wms)],tileSize:256,
-                         attribution:'CZDT GeoServer'});
+                         attribution:'GeoServer'});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
@@ -3090,7 +2566,7 @@ async function refreshBaked(r,force){
   if(!r.baked.png){
     // A missing PNG, an expired ephemeral layer, or a CORS/taint failure all land
     // here; warn rather than swallow, or the layer just goes blank with no clue why.
-    try{ r.baked.png=await loadBakedPng(r.baked.root||FLORENCE_ROOT,r.baked.file); }
+    try{ r.baked.png=await loadBakedPng(r.baked.root||'data',r.baked.file); }
     catch(err){ console.warn('baked PNG failed',r.baked.root,r.baked.file,err); return; }
     if(!active.has(r.d.id)) return;           // dropped while decoding
     // The playhead moved while this call waited (a tour shot adds its layer on the last
@@ -3740,7 +3216,7 @@ function legendHtml(r){
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}</div>
       <img class="lg-img" src="${esc(r.wms.wms)}?service=WMS&amp;version=1.1.1&amp;request=GetLegendGraphic&amp;format=image/png&amp;layer=${encodeURIComponent(r.wms.type_name)}&amp;style=${WMS_STYLE}" alt="legend" loading="lazy">
-      <div class="lg-f"><span>vector outlines</span><span>CZDT GeoServer</span></div>
+      <div class="lg-f"><span>vector outlines</span><span>GeoServer</span></div>
     </div>`;
   }
   const {label,unit,kShift}=labelUnitFor(r);
@@ -3868,7 +3344,7 @@ async function bakedPoint(r,lon,lat){
   const b=r.baked, f=r.frame;
   if(f==null||f<0) return {note:'no frame at this date'};
   if(!b.png){
-    try{ b.png=await loadBakedPng(b.root||FLORENCE_ROOT,b.file); }
+    try{ b.png=await loadBakedPng(b.root||'data',b.file); }
     catch(_){ return {note:'image unavailable'}; }
   }
   const {w:W,h:H,bbox}=b.grid;
@@ -4014,7 +3490,7 @@ function bakedDecode(b,byte){
 async function bakedSeries(r,lon,lat){
   const b=r.baked;
   if(b.classes||!b.enc) return null;
-  if(!b.png){ try{ b.png=await loadBakedPng(b.root||FLORENCE_ROOT,b.file); }catch(_){ return {note:'image unavailable'}; } }
+  if(!b.png){ try{ b.png=await loadBakedPng(b.root||'data',b.file); }catch(_){ return {note:'image unavailable'}; } }
   const {w:W,h:H,bbox}=b.grid;
   if(b.png.w!==W||b.png.h!==H*b.times.length) return {note:'stale image — reload'};
   const ix=Math.floor((lon-bbox[0])/(bbox[2]-bbox[0])*W), iy=Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*H);
@@ -4199,79 +3675,24 @@ function showPixelValues(lngLat){
 }
 
 // ---------- Catalog / layer tree ----------
-// Group paths transcribed from the live MMGIS CoastalZone tree so the demo reads the same way.
+// Group paths by product, following the project's deliverables (docs/BDDT-ADAPTATION.md §1).
+// Matched against the id; the first match wins. A mission's own tree (missionGroupOf) wins
+// where it has a real group.
 const GROUPS=[
-  [/^emg_(nws|mrms)/,                           'Emergency','Weather alerts & radar'],
-  [/^emg_fema/,                                 'Emergency','Flood hazard (FEMA)'],
-  [/^emg_tide/,                                 'Emergency','Water levels'],
-  // first, ahead of even the keep-up rows: an ephemeral id ends in the variable name
-  // it was ingested for, so /SoilMoist|TotalPrecip/ below would otherwise swallow it
-  [/^eph_/,                                     'Nowcast','Ephemeral (in memory)'],
-  // Chlorophyll is data, not pictures. The site's Nowcast/Chlorophyll menu is three GIBS
-  // WMTS layers — pre-coloured tiles with no value in any pixel, so no statistic can be
-  // taken from them. The group now holds the rows that DO carry chlorophyll values: the
-  // keep-up MODIS-Aqua NRT grids (to yesterday, Chesapeake) and the PACE pgSTAC collection
-  // (TiTiler reads it; it stops 2026-03-25). Anything else — another box, another window,
-  // PACE this week — is ingest_chlorophyll in the chat, whose eph_ layer the tools can
-  // summarise. The GIBS three stay reachable, under a heading that says what they are.
-  [/^czdt_keepup-chlor_a/,                      'Nowcast','Chlorophyll'],
-  [/^C3620139643-OB_CLOUD-chlor_a$/,            'Nowcast','Chlorophyll'],
-  // SST likewise: the site's Nowcast/Sea Surface Temperature menu is three GIBS MODIS
-  // pictures. The rows with values are the keep-up MUR grids (1 km, sub-sampled to ~3 km,
-  // to yesterday). The pgSTAC MUR collection stays under Collections: 174 of its 553
-  // slices, every day since 2026-07-02 among them, are 8-bit-wrapped integers rather than
-  // temperatures (czdt_mcp_server._implausible), so it is not what this heading opens on.
-  [/^czdt_keepup-(analysed_sst|sst_anomaly)$/,  'Nowcast','Sea Surface Temperature'],
-  [/^gibs_.*(Chlorophyll|_SST_)/i,              'Other','GIBS imagery (no values)'],
-  // then: the keep-up ids carry variable names that later patterns also match
-  [/^czdt_keepup-/,                             'Nowcast','Live keep-up'],
-  [/^2005_hurricane_katrina/,                   'Scenarios','Hurricane Katrina 2005'],
-  [/^2016_hurricane_matthew/,                   'Scenarios','Hurricane Matthew 2016'],
-  [/^2018_hurricane_florence/,                  'Scenarios','Hurricane Florence 2018'],
-  [/^2024_hurricane_helene/,                    'Scenarios','Hurricane Helene 2024'],
-  [/^2025_noreaster/,                           'Scenarios',"East Coast Nor'easter 2025-26"],
-  [/impacted_population/,                       'Assess','Impacted population'],
-  // Salinity and temperature split out of the old shared 'Ocean' subgroup. The site's own
-  // config has a Nowcast/Salinity menu and puts FOUR GIBS SMAP layers in it — pre-coloured
-  // global WMTS pictures with no readable pixels — while the ChesROMS `salt` rasters, which
-  // are real pgSTAC collections TiTiler will hand you a number from, sat one group over
-  // under 'Ocean' next to water temperature. So the group named Salinity was the one place
-  // in the panel where salinity could not be measured, and the measurable version was
-  // filed under a heading nobody opens looking for salt. Same ids, same rasters, moved to
-  // where the question is asked. Temperature keeps its own heading rather than staying
-  // 'Ocean' with one variable in it.
-  [/-nowcast-salt$/,                            'Nowcast','Salinity'],
-  [/-nowcast-temp$/,                            'Nowcast','Water temperature'],
-  [/-nowcast-oxygen$/,                          'Nowcast','Oxygen'],
-  [/-nowcast-phytoplankton$/,                   'Nowcast','Phytoplankton'],
-  [/-forecast-salt$/,                           'Forecast','Salinity'],
-  [/-forecast-temp$/,                           'Forecast','Water temperature'],
-  [/-forecast-oxygen$/,                         'Forecast','Oxygen'],
-  [/-forecast-phytoplankton$/,                  'Forecast','Phytoplankton'],
-  [/^lis_|^what_now-/,                          'Nowcast','Flooding'],
-  [/SoilMoist|TotalPrecip/,                     'Nowcast','Flooding'],
-  [/FloodedFrac|flood_prediction|flood/i,       'Forecast','Flooding'],
-  [/^C1276812838-GES_DISC-/,                    'Collections','MERRA-2'],
-  [/^C3620139643-OB_CLOUD-/,                    'Collections','PACE'],
-  [/^pace_oci_global-/,                         'Collections','PACE global'],
-  [/^pace_oci-/,                                'Collections','PACE'],
-  [/POCLOUD-(analysed_sst|sst_anomaly)/,        'Collections','MUR'],
-  [/^C3233942278-POCLOUD-/,                     'Collections','SWOT'],
-  [/^chesroms_ECB_HR_avg-(salt|oxygen|temp)$/,  'Collections','CBEFS'],
-  // The PACE IOP absorption rows sit with their Kd(490), which the site files under Water Clarity.
-  [/^C4124887231-OB_CLOUD-/,                    'Nowcast','Water Clarity'],
-  [/^wms_shellfish$/,                           'Other','Reference'],
-  [/^MD_GCS|dem|elevation/i,                    'Other','Elevation'],
-  [/^gpw|population/i,                          'Other','Population'],
+  [/^eph_/,                                         'On demand','Ephemeral (in memory)'],
+  [/canopy|chm|forest_?struct|rh\d\d|gedi/i,          'Forest','Forest structure'],
+  [/agb|biomass|carbon/i,                           'Forest','Biomass and carbon'],
+  [/ed2|demograph/i,                                'Forest','Vegetation demography (ED2.2)'],
+  [/lclu|landcover|land_cover|gfc|tmf|radd|glad/i,  'Land cover','Land cover and change'],
+  [/driver|population|road|night|urban/i,           'Land cover','Drivers'],
+  [/habitat|suitab/i,                               'Biodiversity','Habitat suitability'],
+  [/corridor|connectiv/i,                           'Biodiversity','Corridors'],
+  [/movebank|track|elephant/i,                      'Biodiversity','Animal movement'],
+  [/protected|wdpa|boundar|admin|hydro|river/i,     'Reference','Reference layers'],
+  [/pangea|plot|forestgeo|afritron/i,               'Reference','Field sites and plots'],
+  [/dem|elevation|srtm/i,                           'Reference','Elevation'],
 ];
-// Scenarios first, ahead of Nowcast. This used to follow MMGIS's own what-now →
-// what-next → assess reading order, which is right for an operational console whose
-// question is "what is happening today". It is the wrong order for this one: the two
-// hurricanes are what a viewer is brought here to look at, and they were four groups
-// down, below 40-odd rows, off the bottom of a 350 px panel without scrolling.
-// Emergency second: live "what is happening now" feeds an emergency manager opens first,
-// one tab below the storms the demo is built around.
-const GORDER=['Scenarios','Emergency','Nowcast','Forecast','Assess','Collections','Other'];
+const GORDER=['Forest','Land cover','Biodiversity','On demand','Reference','Collections','Other'];
 // The mission's own header path, for a row the regexes above cannot place. Order matters:
 // GROUPS is hand-tuned for the pgSTAC ids (ChesROMS surface/bottom, the event backfills),
 // while 18 of the mission's 37 pgSTAC nodes sit in one flat "Other" — so the mission wins
@@ -4311,11 +3732,13 @@ function varOf(id){
   return (tail.includes('_') && KNOWN_VARS.find(v=>tail.endsWith('_'+v))) || tail;
 }
 function catOf(id){
-  // The site's own Nowcast/Forecast split beats our id regex where it exists.
+  // The mission's own top-level split beats our id regex where it exists. Without one, the
+  // `esdt:domain` names (02 §4) in the id decide; anything else is current state.
   const m=MISSION.get(id);
   if(m&&MGROUP_CAT[(m.group||[])[0]]) return MGROUP_CAT[m.group[0]];
-  if(/forecast|prediction/i.test(id)) return 'what-next';
-  if(/matthew|_jpl_nasa_gov|_gov-|^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)) return 'what-if';
+  if(/what[-_]?then|histor/i.test(id)) return 'what-then';
+  if(/what[-_]?next|forecast|projection|scenario|ssp\d/i.test(id)) return 'what-next';
+  if(/what[-_]?if|_jpl_nasa_gov|_gov-|^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)) return 'what-if';
   return 'what-now';
 }
 // ChesROMS ships surface/bottom variants of the same variable — keep the qualifier visible.
@@ -4440,80 +3863,9 @@ function runOf(d){
 // offset rides on the layer (r.ser), so the legend, the range boxes and a clicked value agree.
 // `cut` ends a part's use in the series early: MUR Final's slices since 2026-07-02 are 8-bit-wrapped
 // integers, not temperatures (MUR_BAD), so after 2026-07-01 the series does not draw it.
-const MUR_CUT=[[/^C2036880657-POCLOUD-/,'2026-07-01']];
-const evPart=v=>new RegExp(`^20\\d\\d_(hurricane_[a-z]+|noreaster)-${v}$`);
-// A LIS product's runs, operational first. Per-user runs are not listed: they are hidden (inTree).
-const lisRuns=v=>[`daily_flood_prediction_forecast-${v}`,`daily_flood_prediction-${v}`,
-  `flood_prediction_[0-9-]+_forecast-${v}`,`flood_prediction_[0-9-]+-${v}`,
-  `daily_flood_prediction_\\d{8}-${v}`,`(none|what_now)-${v}`,`lis_${v}`].map(s=>new RegExp(`^${s}$`));
-const SERIES_SPEC=[
-  {id:'ser_mur_sst', name:'Sea-surface temperature (MUR)', short:'SST', v:'analysed_sst',
-   group:['Nowcast','Sea Surface Temperature'], viz:['jet',0,32,'linear'], unit:'°C', kelvin:/POCLOUD-analysed_sst$/, cut:MUR_CUT,
-   parts:[/^czdt_keepup-analysed_sst$/, evPart('analysed_sst'), /^C2036880657-POCLOUD-analysed_sst$/, /^C1996881146-POCLOUD-analysed_sst$/]},
-  // The pgSTAC anomaly is a difference in K, which is a difference in °C: no offset.
-  {id:'ser_mur_ssta', name:'SST anomaly (MUR)', short:'SST anomaly', v:'sst_anomaly',
-   group:['Nowcast','Sea Surface Temperature'], viz:['rdbu_r',-4,4,'linear'], unit:'°C', cut:MUR_CUT,
-   parts:[/^czdt_keepup-sst_anomaly$/, evPart('sst_anomaly'), /^C2036880657-POCLOUD-sst_anomaly$/, /^C1996881146-POCLOUD-sst_anomaly$/]},
-  {id:'ser_modis_chl', name:'Chlorophyll-a (MODIS-Aqua, daily)', short:'Chl-a', v:'chlor_a',
-   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
-   parts:[/^czdt_keepup-chlor_a$/, evPart('chlor_a')]},
-  {id:'ser_modis_chl8', name:'Chlorophyll-a (MODIS-Aqua, 8-day)', short:'Chl-a 8-day', v:'chlor_a_8day',
-   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
-   parts:[/^czdt_keepup-chlor_a_8day$/, evPart('chlor_a_8day')]},
-  // The archive collection stops 2026-03-25 and the NRT one starts 2026-04-01; same units
-  // (mg m⁻³, checked on items from both 2026-10-23).
-  {id:'ser_pace_chl', name:'Chlorophyll-a (PACE OCI)', short:'Chl-a PACE', v:'chlor_a',
-   group:['Nowcast','Chlorophyll'], viz:['turbo',0.05,30,'log'], unit:'mg m⁻³',
-   parts:[/^C4124887054-OB_CLOUD-chlor_a$/, /^C3620139643-OB_CLOUD-chlor_a$/]},
-  {id:'ser_modis_kd', name:'Water clarity, Kd490 (MODIS-Aqua, daily)', short:'Kd490', v:'Kd_490',
-   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
-   parts:[/^czdt_keepup-Kd_490$/, evPart('Kd_490')]},
-  {id:'ser_modis_kd8', name:'Water clarity, Kd490 (MODIS-Aqua, 8-day)', short:'Kd490 8-day', v:'Kd_490_8day',
-   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
-   parts:[/^czdt_keepup-Kd_490_8day$/, evPart('Kd_490_8day')]},
-  // The global part is PMTiles, pre-coloured on this same ramp, so it cannot be rescaled.
-  {id:'ser_pace_kd8', name:'Water clarity, Kd490 (PACE OCI, 8-day)', short:'Kd490 PACE', v:'Kd_490_8day',
-   group:['Nowcast','Water Clarity'], viz:['turbo',0.02,4,'log'], unit:'m⁻¹',
-   parts:[/^pace_oci-kd490-Kd_490_8day$/, /^pace_oci_global-Kd_490_8day$/]},
-  {id:'ser_cci_rrs', name:'Red reflectance, Rrs665 (ESA CCI)', short:'Rrs665', v:'Rrs_665',
-   group:['Nowcast','Water Clarity'], viz:['greys',0,0.02,'linear'], unit:'sr⁻¹', parts:[evPart('Rrs_665')]},
-  {id:'ser_tsm', name:'Suspended sediment, TSM (derived from Rrs665)', short:'TSM', v:'tsm_nechad',
-   group:['Nowcast','Water Clarity'], viz:['turbo',0.05,50,'log'], unit:'g m⁻³', parts:[evPart('tsm_nechad')]},
-  {id:'ser_pace_poc', name:'Particulate organic carbon (PACE OCI)', short:'POC', v:'poc',
-   group:['Nowcast','Phytoplankton'], viz:['turbo',20,2000,'log'], unit:'mg m⁻³',
-   parts:[/^C4124887054-OB_CLOUD-poc$/, /^C3620139643-OB_CLOUD-poc$/]},
-  {id:'ser_pace_cphyto', name:'Phytoplankton carbon (PACE OCI)', short:'Phyto carbon', v:'carbon_phyto',
-   group:['Nowcast','Phytoplankton'], viz:['turbo',5,500,'log'], unit:'mg m⁻³',
-   parts:[/^C4124887054-OB_CLOUD-carbon_phyto$/, /^C3620139643-OB_CLOUD-carbon_phyto$/]},
-  // Matthew's copies are the same GES DISC granules over the storm's month.
-  ...[['PRECTOT','Total precipitation','Total precip'],['PRECTOTCORR','Bias-corrected precipitation','Corrected precip'],
-      ['PRECCON','Convective precipitation','Convective precip']].map(([v,n,sh])=>(
-    {id:'ser_merra_'+v.toLowerCase(), name:`${n} (MERRA-2, hourly)`, short:sh, v,
-     group:['Nowcast','Precipitation'], viz:['viridis',0,0.001,'linear'], unit:'kg m⁻² s⁻¹',
-     parts:[new RegExp(`^C1276812838-GES_DISC-${v}$`), new RegExp(`^2016_hurricane_matthew-${v}$`)]})),
-  {id:'ser_lis_flood', mode:'pick', runs:1, name:'Flooded fraction (LIS)', v:'FloodedFrac_tavg', cat:'what-next',
-   group:['Forecast','Flooding'], parts:lisRuns('FloodedFrac_tavg')},
-  {id:'ser_lis_elev', mode:'pick', runs:1, name:'Surface water elevation (LIS)', v:'SurfElev_tavg', cat:'what-next',
-   group:['Forecast','Flooding'], parts:lisRuns('SurfElev_tavg')},
-  {id:'ser_lis_soil', mode:'pick', runs:1, name:'Soil moisture (LIS)', v:'SoilMoist_tavg_0',
-   group:['Nowcast','Flooding'], parts:lisRuns('SoilMoist_tavg_0')},
-  {id:'ser_lis_precip', mode:'pick', runs:1, name:'Total precipitation (LIS, daily)', v:'TotalPrecip_tavg',
-   group:['Nowcast','Precipitation'], parts:lisRuns('TotalPrecip_tavg')},
-  {id:'ser_lis_pop', mode:'pick', runs:1, name:'Impacted population (LIS × GPW)', v:'impacted_population', cat:'what-if',
-   group:['Assess','Impacted population'], parts:lisRuns('impacted_population')},
-  {id:'ser_gibs_sst', mode:'pick', name:'Sea Surface Temperature imagery (MODIS-Aqua, GIBS)', v:'sst',
-   group:['Nowcast','Sea Surface Temperature'],
-   parts:['Thermal_4km','MidIR_4km','MidIR_9km'].map(k=>new RegExp(`^gibs_MODIS_Aqua_L3_SST_${k}_Night_Daily$`))},
-  {id:'ser_gibs_sss', mode:'pick', name:'Sea Surface Salinity imagery (SMAP, GIBS)', v:'sss',
-   group:['Nowcast','Salinity'],
-   parts:['CAP_8Day_RunningMean','CAP_Monthly','REMSS_8Day_RunningMean','REMSS_Monthly'].map(k=>new RegExp(`^gibs_SMAP_L3_Sea_Surface_Salinity_${k}$`))},
-  {id:'ser_gibs_chl', mode:'pick', name:'Chlorophyll imagery (GIBS)', v:'chlorophyll',
-   group:['Nowcast','Chlorophyll'],
-   parts:[/^gibs_OCI_PACE_Chlorophyll_a$/, /^gibs_MODIS_Aqua_L2_Chlorophyll_A$/, /^gibs_MODIS_Terra_L2_Chlorophyll_A$/]},
-  {id:'ser_gibs_dswx', mode:'pick', name:'Surface water extent (OPERA DSWx, GIBS)', v:'dswx',
-   group:['Nowcast','Flooding'],
-   parts:[/^gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS$/, /^gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1$/]},
-];
+// No series yet: the ESDT products will define them (one quantity across runs or sources,
+// e.g. canopy height from GEDI and from the wall-to-wall product). See the spec format above.
+const SERIES_SPEC=[];
 const SER=new Map();        // series id -> {id, spec, parts:[ids, priority order]}
 const SER_OF=new Map();     // part id -> its series
 const serOn=new Set();      // series switched on from their row (or a link naming the series)
@@ -4531,13 +3883,7 @@ function partSpans(s,id){
 }
 // The scenarios, for their "go to" rows and their parts' names. `home` is landfall (or the
 // nor'easter's peak), the day a scenario is worth opening on.
-const EVENTS=[
-  {pre:'2005_hurricane_katrina', home:'2005-08-29'},
-  {pre:'2016_hurricane_matthew', home:'2016-10-08'},
-  {pre:'2018_hurricane_florence', home:'2018-09-14'},
-  {pre:'2024_hurricane_helene', home:'2024-09-27'},
-  {pre:'2025_noreaster', home:'2025-10-12'},
-];
+const EVENTS=[];
 // Rebuild the series rows from whatever CAT now holds. Idempotent: loadCatalog replaces CAT
 // wholesale, so this runs after every load and simply starts again.
 function buildSeries(){
@@ -4729,7 +4075,6 @@ const lyrList=document.getElementById('lyrList');
 const catTabs=document.getElementById('catTabs');
 const catCountEl=document.getElementById('catCount');
 const onCountEl=document.getElementById('onCount');
-const reqEl=document.getElementById('req');
 const isOnRaw=id=>{const r=active.get(id);return !!(r&&r.visible);};
 // A series is on when its row switched it on, or when something else (a link, a tour) put one
 // of its parts on the map.
@@ -4742,32 +4087,26 @@ const isOn=id=>{const s=SER.get(id);return s?(serOn.has(id)||s.parts.some(isOnRa
 // ("chlorofil", "salinty"). Filtering only: the tree keeps its own order and grouping.
 // ---------------------------------------------------------------------------
 const SEARCH_SYN=[
-  ['alert','warning','advisory','watch','nws','emergency','hazard','gale','small craft'],
-  ['radar','reflectivity','dbz','mrms','storm','thunderstorm'],
-  ['fema','flood zone','floodplain','nfhl','sfha','shoreline','coastal hazard','vulnerable'],
-  ['gauge','tide','water level','co-ops','coops'],
-  ['sst','sea surface temperature','temperature','temp','thermal'],
-  ['ssh','sea surface height','sea level','altimetry','swot','karin'],
-  ['ssha','height anomaly'],
-  ['chlorophyll','chlor','chl','algae','algal','bloom','hab','ocean color','ocean colour','phytoplankton'],
-  ['precipitation','precip','rain','rainfall','imerg'],
-  ['flood','flooding','flooded','inundation','water extent','dswx'],
-  ['salinity','salt','sss','smap'],
-  ['kd490','kd 490','kd','clarity','turbidity','attenuation'],
-  ['sediment','tsm','suspended','turbidity'],
-  ['population','people','impacted','exposure'],
-  ['soil moisture','soilmoist','soil'],
-  ['oxygen','hypoxia','dissolved oxygen'],
-  ['wind','winds','gfs'],
-  ['county','counties','boundary','boundaries'],
-  ['hurricane','storm','cyclone','florence','helene','matthew','katrina'],
-  ['noreaster',"nor'easter",'storm','erosion','shoreline','shoreliner','surge'],
-  ['plume','turbidity','turbid','sediment','suspended','tsm','outflow'],
-  ['wetland','wetlands','marsh','marshes','swamp','buffer'],
-  ['swine','hog','hogs','lagoon','cafo','livestock','floodplain','infrastructure'],
-  ['forecast','prediction','predicted','next'],
-  ['nowcast','now','observed'],
-  ['reflectance','rrs'],
+  ['canopy height','canopy','chm','tree height','rh98','rh95','gedi','lidar'],
+  ['biomass','agb','aboveground biomass','carbon','carbon stock'],
+  ['forest structure','structure','vertical structure','intactness'],
+  ['land cover','landcover','lclu','lcluc','land use','land-use','classification'],
+  ['deforestation','forest loss','loss','disturbance','gfc','tmf','radd','glad'],
+  ['drivers','population','roads','night lights','urban','settlements'],
+  ['habitat','habitat suitability','suitability','sdm','species distribution'],
+  ['corridor','corridors','connectivity','circuitscape'],
+  ['elephant','elephants','movebank','tracks','animal movement','telemetry'],
+  ['protected area','protected areas','wdpa','park','parks','reserve'],
+  ['boundary','boundaries','border','admin','country'],
+  ['river','rivers','hydrology','streams','water'],
+  ['plot','plots','field site','field sites','pangea','forestgeo','afritron','forestplots'],
+  ['elevation','dem','topography','srtm','terrain'],
+  ['ed2','ed2.2','ecosystem demography','vegetation model','demography','emulator'],
+  ['scenario','scenarios','ssp','bau','business as usual'],
+  ['uncertainty','quantile','spread','stddev','ensemble'],
+  ['forecast','prediction','projection','predicted','next','what-next'],
+  ['current','now','observed','what-now'],
+  ['historical','past','then','what-then'],
 ];
 const SEARCH_STOP=new Set(['the','a','an','of','for','and','in','on','layer','layers','data','map']);
 const snorm=t=>String(t||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
@@ -4837,7 +4176,7 @@ function matchesSearch(d,terms){
 }
 let lyrQuery='';
 function renderTabs(){
-  const tabs=[['all','All'],['what-now','now'],['what-next','next'],['what-if','if']];
+  const tabs=[['all','All'],['what-then','then'],['what-now','now'],['what-next','next'],['what-if','if']];
   catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.filter(inTree).length:CAT.filter(d=>inTree(d)&&d.cat===c[0]).length}</span></button>`).join('');
 }
 function rowHtml(d){
@@ -4871,7 +4210,7 @@ function rowHtml(d){
   // A planned collection has no pgSTAC items and no tiles — say so instead of
   // offering a checkbox that would switch on an empty layer.
   if(d.pend) return `<div class="lwrap pend" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;${esc(d.why||'Planned by the Florence backfill; not yet ingested.')}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;${esc(d.why||'Planned; not yet ingested.')}">
       <input type="checkbox" disabled>
       <div class="lbl">
         <div class="ln">${esc(nameOf(d))}</div>
@@ -5043,7 +4382,8 @@ function renderTree(){
   const keep=fs&&{id:fa.closest('.lwrap').dataset.id, sc:fs, v:fa.value};
   lyrList.innerHTML=html||(lyrQuery
     ?`<div class="lyr-empty">No layers match “${esc(lyrQuery.trim())}”${curCat!=='all'?' in this tab':''}.</div>`
-    :'<div class="lyr-empty">No collections match this filter.</div>');
+    :CAT.length?'<div class="lyr-empty">No collections match this filter.</div>'
+    :'<div class="lyr-empty">No layers yet: no catalog is connected. Open with <code>?stac=…&amp;titiler=…</code> or <code>?mmgis=…&amp;mission=…</code>.</div>');
   if(keep){
     const el=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(keep.id)}"] [data-sc="${keep.sc}"]`);
     if(el){ el.value=keep.v; el.focus(); }
@@ -5088,7 +4428,6 @@ lyrList.onclick=e=>{
     if(act==='fit'){ const av=serAvail(sr); if(av&&av.spans.length) fitView(av.spans[0][0],av.spans[av.spans.length-1][1]); return; }
     if(act==='zoom'&&isOn(sr.id)){ const p=serWanted(sr).find(x=>active.has(x)); if(p) zoomTo(p); return; }
     if(act==='zoom'||!isOn(sr.id)) serEnable(sr); else serDisable(sr);
-    reqEl.value=`Load the ${sr.spec.name} layer into MMGIS over Chesapeake Bay.`;
     return;
   }
   if(act==='sc'){                                        // colorbar range row: only ↺ acts on click
@@ -5108,7 +4447,6 @@ lyrList.onclick=e=>{
   }
   if(active.has(id)){ setVisible(id,!isOn(id)); renderTree(); }
   else addLayer(d);
-  reqEl.value=`Load the ${nameOf(d)} ${d.cat} layer (${d.src}) into MMGIS over Chesapeake Bay.`;
 };
 lyrList.onchange=e=>{
   if(e.target.dataset.act==='pick'){
@@ -5275,13 +4613,13 @@ const ION_TOKEN=(()=>{
   let t=null;
   try{ t=new URLSearchParams(location.search).get('ionToken'); }catch(e){}
   if(t){
-    try{ localStorage.setItem('czdt.cesiumIonToken',t); }catch(e){}
+    try{ localStorage.setItem('esdt.cesiumIonToken',t); }catch(e){}
     // Remembered now — don't leave it in the address bar, history, or a copied link.
     try{ const u=new URL(location.href); u.searchParams.delete('ionToken'); history.replaceState(null,'',u); }catch(e){}
     return t;
   }
   if(window.CESIUM_ION_TOKEN) return window.CESIUM_ION_TOKEN;
-  try{ return localStorage.getItem('czdt.cesiumIonToken'); }catch(e){ return null; }
+  try{ return localStorage.getItem('esdt.cesiumIonToken'); }catch(e){ return null; }
 })();
 let cesiumLoading=null, p3dTimer=null;
 
@@ -5388,7 +4726,7 @@ function cesiumToMap(){
   });
 }
 
-// ---------- CZDT layers in 3D ----------
+// ---------- Map layers in 3D ----------
 // The 2D layer stack, draped over the Google mesh as imagery layers on the tileset: same order,
 // visibility, opacity and time step. Reconciled rather than mirrored call by call — each 2D
 // change point calls sync3dLayers(), which diffs what 3D should show against what it has.
@@ -6526,7 +5864,7 @@ const HUD_KINDS=[
   [r=>r.wind, 'MODEL','--s7','NOAA GFS model winds, not a measurement.'],
   [r=>catOf(r.d.id)==='what-next', 'FORECAST','--next','A model forecast for this day, not an observation.'],
   [r=>/lis_|nwm|chesroms|SoilMoist|FloodedFrac|TotalPrecip|Streamflow|_tavg/i.test(r.d.id), 'MODEL','--s7','Computed by a model run, not measured.'],
-  [r=>r.wms, 'VECTOR','--color-a4','Outlines from the CZDT GeoServer.'],
+  [r=>r.wms, 'VECTOR','--color-a4','Outlines from GeoServer.'],
   [r=>(r.baked&&(r.baked.cadence==='8-day'||r.baked.cadence==='static')), 'COMPOSITE','--s1','Combined over several days: fewer cloud gaps, less exact timing.'],
   [()=>true, 'SATELLITE','--s1','A satellite retrieval for this day. Blank where cloud, land or no overpass hid the surface.'],
 ];
@@ -6668,13 +6006,11 @@ function hudBind3d(v){
   },Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 }
 // ---------- Area selection (the bbox tool) ----------
-// The map as the way in: draw a box, get what the three places CZDT data lives hold for it —
-// ISS (the STAC catalog, items checked in the window), NFSS forecasts and IASS impact runs
-// (their own S3 outputs, Chesapeake grid only), and the NASA CMR products the server pulls on
-// demand — then put any of them on the map. The server does the looking (/area-search, one
-// request per section so each fills as it lands) and the loading (/area-load, into its
-// in-memory store, read back through /ephemeral like any on-demand layer). The box also goes
-// to the agent through /map-click, so "what's in my box?" works in the chat as well.
+// The map as the way in: draw a box, get what the catalog and NASA CMR hold for it, then put
+// any of it on the map. The agent server does the looking (/area-search, one request per
+// section so each fills as it lands) and the loading (/area-load, into its in-memory store,
+// read back through /ephemeral like any on-demand layer). The box also goes to the agent
+// through /map-click, so "what's in my box?" works in the chat as well.
 const areaPanel=document.getElementById('areaPanel'), areaBtn=document.getElementById('mmArea'),
       areaRes=document.getElementById('areaRes'), areaNote=document.getElementById('areaNote'),
       areaFrom=document.getElementById('areaFrom'), areaTo=document.getElementById('areaTo');
@@ -6764,12 +6100,8 @@ function areaPick(bb){
   areaSearch();
 }
 const AREA_SECTIONS=[
-  ['iss','ISS','CZDT catalog, items in the window'],
-  ['nfss','NFSS','7-day flood forecasts'],
-  ['iass','IASS','impacted population'],
+  ['iss','Catalog','STAC catalog, items in the window'],
   ['cmr','CMR','NASA archive, pulled on demand'],
-  // Live NOAA / NWS / FEMA feeds. Not CMR collections, and not windowed: every row is "now".
-  ['hazards','Live hazards','NWS · NOAA · FEMA, right now'],
 ];
 function areaSecHtml(key,title,sub,body,n){
   return `<div class="ar-sec" data-sec="${key}"><div class="ar-sh">${title}<span class="ar-sub">${esc(sub)}</span>`+
@@ -6784,7 +6116,7 @@ async function areaSearch(){
   const seq=++areaSeq, bb=areaBox, s=areaFrom.value, e=areaTo.value;
   areaData={};
   if(!MCP_BASE){
-    areaRes.innerHTML=`<div class="ar-empty">Area search needs the CZDT MCP server. Open the map from the chat (open_map) or the deployed console.</div>`;
+    areaRes.innerHTML=`<div class="ar-empty">Area search needs the Assistant's tool server (IF-VF-06). Open the map from the chat (open_map) or the deployed console.</div>`;
     return;
   }
   areaRes.innerHTML=AREA_SECTIONS.map(([k,t,sub])=>areaSecHtml(k,t,sub,'<div class="ar-empty">searching…</div>')).join('');
@@ -6802,7 +6134,7 @@ async function areaSearch(){
     if(!j.ok){ for(const k of (p==='subsystems'?['nfss','iass']:[p])) areaFill(k,{error:j.error}); return; }
     for(const k of (p==='subsystems'?['nfss','iass']:[p])){ areaData[k]=j[k]; areaFill(k,j[k]); }
   };
-  await Promise.all(['iss','subsystems','cmr','hazards'].map(part));
+  await Promise.all(['iss','cmr'].map(part));
 }
 function areaFill(k,d){
   const sec=areaRes.querySelector(`[data-sec="${k}"]`); if(!sec) return;
@@ -6823,7 +6155,7 @@ function areaFill(k,d){
     if(!rows.length&&d.reachable!==false) body+=`<div class="ar-empty">No catalog collection has items here in this window${d.advertised_only?` (${d.advertised_only} advertise it but hold nothing)`:''}.</div>`;
   }
   else if(k==='nfss'||k==='iass'){
-    if(d.covers===false){ body=`<div class="ar-empty">Outside the ${k.toUpperCase()} grid — it covers the Chesapeake (${d.domain.join(', ')}).</div>`; n='—'; }
+    if(d.covers===false){ body=`<div class="ar-empty">Outside the ${k.toUpperCase()} grid — it covers ${d.domain.join(', ')}.</div>`; n='—'; }
     else{
       const rows=d.runs||[]; n=rows.length;
       body=rows.map((r,i)=>k==='nfss'
@@ -7058,6 +6390,7 @@ tbScrub.addEventListener('click',e=>{
 // Pull the real catalog; the baked-in DATA snapshot stays as the off-network fallback.
 async function loadCatalog(){
   try{
+    if(!HAS_STAC) throw new Error('no STAC configured');
     const r=await withTimeout(fetch(`${STAC}/collections?limit=300`,{mode:'cors'}),8000);
     if(!r.ok) throw new Error('HTTP '+r.status);
     const cols=(await r.json()).collections||[];
@@ -7069,7 +6402,7 @@ async function loadCatalog(){
       const t=(iv&&iv[0])||[];
       const bb=(((c.extent||{}).spatial||{}).bbox||[])[0];
       return {id:c.id, v:b.v||varOf(c.id), cat:b.cat||catOf(c.id),
-              src:b.src||c.title||c.description||'CZDT collection',
+              src:b.src||c.title||c.description||'STAC collection',
               t0:(t[0]||'').slice(0,10)||b.t0||null,
               t1:(t[1]||'').slice(0,10)||b.t1||null,
               bbox:bb||b.bbox||null};
@@ -7084,65 +6417,22 @@ async function loadCatalog(){
 }
 buildSeries(); renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.filter(inTree).length} · ${catSrc}`;
-// Florence first: its rows go into DATA, which loadCatalog then merges with the live
-// catalog. The other order would build the tree before the event layers exist.
-// loadMission belongs in HERE, not after loadCatalog: openFromLink's unknown-id branch
-// mints a plain TiTiler row for any ?layer= it does not recognise, which for a mirrored
-// id would draw a blank map with no error — the same trap the baked layers hit (see the
-// comment above openFromLink).
-const catalogReady=Promise.all([loadFlorence(),loadFlorenceWq(),loadHelene(),loadMatthew(),loadKatrina(),loadNoreaster(),loadLive(),loadPace(),
-                                loadPaceGlobal(),loadPrecip(),loadEphemeral(),loadMission(),loadEmergency()])
+// The on-demand store and the mission mirror put rows into DATA/MISSION, which loadCatalog
+// then merges with the live catalog; the other order would build the tree without them.
+const catalogReady=Promise.all([loadEphemeral(),loadMission()])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
 // This script is a module, so nothing else here is reachable from the devtools console or
 // from a Playwright evaluate — everything worth poking at has to hang off this one object.
-window.czdt={get map(){return map;},get CAT(){return CAT;},active,stack,addLayer,dropLayer,setOpacity,
+window.esdt={get map(){return map;},get CAT(){return CAT;},active,stack,addLayer,dropLayer,setOpacity,
              vizFor,zoomForGsd,setGlobe,get isGlobe(){return isGlobe;},gotoDay,spec3d,
              MISSION,get missionSrc(){return missionSrc;},SER,serOn};
 
-// ---------- Agent ----------
-const trace=document.getElementById('trace');
-function line(cls,txt){const s=document.createElement('div');s.innerHTML=`<span class="${cls}">${txt}</span>`;trace.appendChild(s);trace.scrollTop=trace.scrollHeight;}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-
-// intent resolver: match request text to a real collection
-function resolve(text){
-  const t=text.toLowerCase();
-  const kw=[
-    [['sst','sea surface','temperature','mur'],'analysed_sst'],
-    [['anomaly'],'sst_anomaly'],
-    [['chlor','chlorophyll','ocean color','ocean colour','hab','algae'],'chlor_a'],
-    [['ssh','sea surface height','swot','altimet'],'ssha_karin_2'],
-    [['salin','salt'],'salt'],
-    [['oxygen','hypox','dissolved'],'oxygen'],
-    [['flood','inundation'],'FloodedFrac_tavg'],
-    [['population','impact'],'impacted_population'],
-    [['precip','rain'],'PRECTOT'],
-    [['soil'],'SoilMoist_tavg_0'],
-    [['phyto','plankton'],'phytoplankton'],
-  ];
-  let v=null; for(const [ks,vv] of kw){if(ks.some(k=>t.includes(k))){v=vv;break;}}
-  // Only rows this sim can actually drive: a pgSTAC collection with tiles. A mirrored
-  // GIBS row would otherwise win the "prefer newest end date" sort below on nothing but
-  // a t1 of today — its `v` matches no keyword, so it can only be reached by the
-  // no-keyword fallback, which is exactly the path that sorts by date.
-  const usable=CAT.filter(d=>!d.pend&&!missionNonStac(d.id));
-  let pool=v?usable.filter(d=>d.v===v):usable.slice();
-  if(!pool.length) pool=usable.slice();
-  // category preference
-  let cat=t.includes('what-if')||t.includes('on-demand')||t.includes('scenario')?'what-if':
-          t.includes('forecast')||t.includes('what-next')||t.includes('predict')?'what-next':
-          t.includes('nowcast')||t.includes('what-now')||t.includes('observ')?'what-now':null;
-  if(cat&&pool.some(d=>d.cat===cat))pool=pool.filter(d=>d.cat===cat);
-  // prefer newest end date
-  pool=pool.slice().sort((a,b)=>(b.t1||'').localeCompare(a.t1||''));
-  return pool[0]||usable[0]||DATA[0];
-}
-
-// LIVE "Discover source": query the real CZDT STAC catalog for the collection
-// and its latest granule. Returns null (with a reason) if off-network / blocked.
+// Look a collection up in the STAC catalog, with its latest item. Returns {live:false, reason}
+// when there is no catalog or it cannot be reached.
 async function discoverLive(id){
   try{
+    if(!HAS_STAC) throw new Error('no STAC configured');
     const col=await withTimeout(fetch(`${STAC}/collections/${id}`,{mode:'cors'}),8000);
     if(!col.ok) throw new Error(`HTTP ${col.status}`);
     const cj=await col.json();
@@ -7172,288 +6462,6 @@ async function discoverLive(id){
   }
 }
 
-// LIVE verification of the registered TiTiler mosaic (real pgSTAC search hash + tile URL).
-async function verifyTitiler(id,resc,cmap){
-  const out={live:false};
-  try{
-    const info=await withTimeout(fetch(`${TITILER}/collections/${id}/info`,{mode:'cors'}),8000);
-    if(info.ok){ const j=await info.json(); out.live=true; out.hash=j.search?.hash||null; out.useCount=j.search?.usecount??null; out.mosaicName=j.search?.search?.metadata?.name||null; }
-  }catch(_){}
-  try{
-    const tj=await withTimeout(fetch(`${TITILER}/collections/${id}/WebMercatorQuad/tilejson.json?assets=asset&rescale=${resc}&colormap_name=${cmap}`,{mode:'cors'}),8000);
-    if(tj.ok){ const j=await tj.json(); out.live=true; out.tileUrl=(j.tiles||[])[0]||null; out.minzoom=j.minzoom; out.maxzoom=j.maxzoom; }
-  }catch(_){}
-  return out;
-}
-const short=(s,n=64)=>!s?'':(s.length>n?s.slice(0,n)+'…':s);
-
-// Each stage carries how it runs in production. Measured runtimes live on the How it works
-// page rather than here — they depend on where the job runs, so a single number on the card
-// would imply more precision than there is.
-const STAGES=[
-  {name:'Discover source', sub:'CMR / STAC search',
-   method:'STAC API query',
-   done:d=>`resolved concept \u2192 <b>${d.src}</b>`},
-  {name:'Fetch to S3', sub:'stage granules',
-   method:'DAAC \u2192 MAAP workspace',
-   done:d=>`granules staged to <code>s3://\u2026/dps_output/raw/${d.v}/</code>`},
-  {name:'Convert to Zarr', sub:'NetCDF \u2192 Zarr',
-   method:'MAAP DPS \u00b7 netcdf_2_zarr',
-   done:d=>`chunked Zarr written \u00b7 CF-1 conventions`},
-  {name:'Zarr Concat', sub:'time-series keep-up',
-   method:'MAAP DPS \u00b7 append',
-   done:d=>`concat enabled \u2192 appended to rolling store`},
-  {name:'Convert to COG', sub:'is-a-COG? \u2192 convert',
-   method:'MAAP DPS \u00b7 zarr_2_cog',
-   done:d=>`per-timestep Cloud-Optimized GeoTIFFs`},
-  {name:'Ingest to STAC', sub:'create items',
-   method:'pgSTAC insert',
-   done:d=>`STAC items posted \u2192 <code>/stac/collections/${d.id}</code>`},
-  {name:'Register TiTiler', sub:'pgSTAC mosaic',
-   method:'mosaic search register',
-   done:d=>`raster tiles live \u2192 <code>/titilerpgstac</code>`},
-  {name:'Publish MMGIS layer', sub:'grouped layer',
-   method:'MMGIS /configure (Keycloak)',
-   done:d=>`added under <b>${d.cat}</b> group in MMGIS`},
-];
-const pipe=document.getElementById('pipe');
-function drawPipe(state){
-  pipe.innerHTML=STAGES.map((s,i)=>{
-    const st=state[i]||'idle';
-    const badge= st==='run'?'<span class="spin"></span>': st==='done'?'✓':'';
-    return `<div class="stage ${st==='run'?'active':st==='done'?'done':''}">
-      <div class="ico">${i+1}</div>
-      <div style="min-width:0;flex:1">
-        <div class="st-name">${s.name}</div>
-        <div class="st-sub">${s.sub}</div>
-        <div class="st-meth"><span>${s.method}</span></div>
-      </div>
-      <div class="st-badge">${badge}</div></div>`;
-  }).join('');
-}
-drawPipe([]);
-
-// ---------- Water-quality questions ----------
-// The three Florence questions are not ingest requests, so they do not go down the DAG
-// below: the answer already exists, computed by florence-wq.py, in summary.json. This reads
-// it back and switches on the layers that show it. Same numbers the MCP wq_* tools return
-// at default parameters — one file, two readers.
-const WQ_KEYS=[
-  ['wetlands',/wetland|marsh|swamp|buffer|carbon/],
-  ['infrastructure',/infrastructure|lagoon|hog|swine|cafo|wastewater|sewage|coal.?ash|livestock|poultry|cattle|farm/],
-  ['plume',/plume|turbid|outflow|riverine|public.?health|threshold|tsm\b|how far|how long/]];
-function wqIntent(text){
-  const t=text.toLowerCase();
-  if(!Object.keys(WQ_QUESTIONS).length) return null;
-  for(const [k,re] of WQ_KEYS) if(re.test(t)) return k;
-  return null;
-}
-const km2=v=>v==null?'—':`${Math.round(v).toLocaleString()} km²`;
-const WQ_SAY={
-  plume(s){ const p=s.plume, h=p.headline, x=p.thresholds_exceeded, ph=p.public_health;
-    return [
-     ['t-ok',`  ✓ turbidity plume peaked at <b>${km2(h.turbidity_plume_peak_km2)}</b> on <b>${h.peak_day}</b> — ${h.times_the_worst_pre_storm_day}× the worst pre-storm day; footprint ${km2(h.footprint_km2)}, reaching ~${h.reach_offshore_km} km offshore`],
-     ['t-ok',`  ✓ duration: sediment (TSM) pulse <b>${h.sediment_plume_days} days</b>; colour plume (Kd490) <b>${h.colour_plume_days}+ days</b>${h.colour_plume_still_there_when_michael_arrived?', still there when Hurricane Michael arrived':''}`],
-     ['t-ok',`  ✓ over NC limits: chlorophyll-a > ${x.chlorophyll_a.limit} µg/L over <b>${km2(x.chlorophyll_a.area_km2)}</b>; turbidity > 25 NTU (TSM ≥ ${x.turbidity.limit} g/m³) over <b>${km2(x.turbidity.area_km2)}</b> (range ${x.turbidity.area_km2_range.join('–')})`],
-     ['t-ok',`  ✓ public health: plume in the waters of <b>${ph.counties_with_plume_in_their_waters} counties</b> (${ph.residents_of_those_counties_2020.toLocaleString()} residents); a limit crossed in ${ph.counties_with_a_limit_exceeded}`],
-     ...ph.reported_closures.map(c=>['t-msg',`  ✉ ${c.what} <span class="muted">(${c.source})</span>`])];},
-  wetlands(s){ const w=s.wetlands, q=w.water_quality, c=w.carbon, d=w.storm_damage_avoided;
-    return [
-     ['t-do',`  wetlands in the box: ${km2(w.wetland_area.woody_wetland_km2)} swamp forest + ${km2(w.wetland_area.marsh_km2)} marsh (${Math.round(w.wetland_area.share_of_land*100)}% of land, NLCD 2016)`],
-     ['t-ok',`  ✓ without them the storm load is <b>${q.load_without_wetlands_vs_observed.sediment}×</b> observed → sediment plume ${km2(q.sediment_plume.observed_km2)} → <b>${km2(q.sediment_plume.no_wetland_km2)}</b> (+${q.sediment_plume.added_km2_range.map(v=>Math.round(v).toLocaleString()).join(' to +')})`],
-     ['t-ok',`  ✓ chlorophyll over 40 µg/L: ${km2(q.over_chlorophyll_limit.observed_km2)} → <b>${km2(q.over_chlorophyll_limit.no_wetland_km2)}</b>`],
-     ['t-ok',`  ✓ carbon: marsh soils hold <b>${c.central.soil_carbon_Mt_C} Mt C</b> (${c.low.soil_carbon_Mt_C}–${c.high.soil_carbon_Mt_C}); burying ${c.central.burial_kt_C_per_year} kt C/yr ≈ $${c.central.burial_value_usd_M_per_year} M/yr`],
-     ['t-ok',`  ✓ storm damage: with 10% less wetland, NC's $${d.florence_damage_in_nc_usd_B} B Florence loss rises by ~<b>$${d.if_wetland_cover_had_been_lower[1].added_damage_usd_B} B</b>`],
-     ['t-msg',`  ⚠ ${d.total_removal}`]];},
-  infrastructure(s){ const i=s.infrastructure, q=i.water_quality, f=i.floodplain_exposure, n=i.inventory, t=n.county_populations_2017.totals;
-    return [
-     ['t-do',`  permitted (NC DEQ): <b>${n.swine.permitted_head.toLocaleString()}</b> swine at ${n.swine.operations.toLocaleString()} operations · ${n.cattle.permitted_head.toLocaleString()} cattle · ${n.poultry_wet_litter.permitted_birds.toLocaleString()} wet-litter poultry`],
-     ['t-do',`  county populations 2017 (EPA NEI): ${t.swine.toLocaleString()} swine · ${(t.beef+t.dairy).toLocaleString()} cattle · ${(t.broilers+t.layers).toLocaleString()} poultry`],
-     ['t-ok',`  ✓ in the FEMA floodplain: <b>${f.swine_operations}</b> swine operations (${f.swine_head.toLocaleString()} head) and <b>${f.sewage_plants}</b> sewage plants (${Math.round(f.share_of_sewage_capacity*100)}% of capacity)`],
-     ['t-ok',`  ✓ lagoons + sewage were <b>${(q.point_source_share_of_storm_nitrogen*100).toFixed(1)}%</b> of the rivers' storm nitrogen (range ${(q.point_source_share_range[0]*100).toFixed(2)}–${(q.point_source_share_range[1]*100).toFixed(1)}%)`],
-     ['t-ok',`  ✓ hardened: chlorophyll plume ${km2(q.chlorophyll_plume.observed_km2)} → <b>${km2(q.chlorophyll_plume.hardened_km2)}</b>; largest drop at any pixel ${q.largest_chlorophyll_drop_at_any_pixel_mg_m3} mg/m³`],
-     ['t-msg',`  ⚠ ${q.reading}`]];}
-};
-async function runWq(key){
-  const Q=WQ_QUESTIONS[key];
-  line('t-plan','● PLAN  this is a question about a scenario, not an ingest request');
-  line('t-do',`  question: <b>${esc(Q.ask)}</b>`);
-  line('t-do',`  → GET <code>${FLORENCE_WQ_ROOT}/summary.json</code> <span class="muted">(same answer as the MCP tool <b>${Q.tool}</b>)</span>`);
-  let s;
-  try{ const r=await fetch(`${FLORENCE_WQ_ROOT}/summary.json`,{cache:'no-cache'}); if(!r.ok) throw 0; s=await r.json(); }
-  catch(_){ line('t-msg','  ⚠ summary.json unreachable — run <code>python florence-wq.py</code>'); return; }
-  line('t-dec',`  ⟐ ${esc(s[key].kind)}`);
-  for(const [cls,txt] of WQ_SAY[key](s)){ line(cls,txt); await sleep(120); }
-  const ids=Q.layers.map(v=>`2018_hurricane_florence-${v}`);
-  const rows=ids.map(id=>CAT.find(d=>d.id===id)).filter(Boolean);
-  // One question at a time: the previous question's scenario layers come off first, or the
-  // map ends up as three answers stacked and the legend names none of them.
-  for(const id of [...active.keys()]) if(/^2018_hurricane_florence-wq_/.test(id)&&!ids.includes(id)) dropLayer(id);
-  for(const d of rows) addLayer(d);
-  const b=s.aoi; map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:30,duration:600});
-  line('t-ok',`● DONE  ${rows.length} layers on the map under Scenarios › Hurricane Florence 2018. Full numbers, ranges and caveats: summary.json › ${key}.`);
-}
-
-let running=false;
-async function runAgent(){
-  if(running)return; running=true;
-  document.getElementById('runBtn').disabled=true;
-  trace.innerHTML='';
-  const text=document.getElementById('req').value;
-  const wq=wqIntent(text);
-  if(wq){
-    try{ await runWq(wq); } finally{ running=false; document.getElementById('runBtn').disabled=false; }
-    return;
-  }
-  const d=resolve(text);
-  line('t-plan','● PLAN  parse request → identify variable, category, AOI');
-  await sleep(420);
-  line('t-do',`  intent: variable=<b>${d.v}</b>  category=<b>${d.cat}</b>  aoi=Chesapeake Bay`);
-  await sleep(360);
-  line('t-plan',`● PLAN  compose ingest DAG (8 tools) for <b>${d.id}</b>`);
-  await sleep(420);
-  const state=STAGES.map(()=>'idle');
-  let disco=null, tv=null;   // live STAC discovery + TiTiler verification
-  const [cmap0,resc0]=vizFor(d);
-  for(let i=0;i<STAGES.length;i++){
-    // decision annotations
-    if(i===3){ // concat
-      const concat=d.cat!=='what-if';
-      line('t-dec',`  ⟐ decision: concat enabled? → <b>${concat?'yes':'no'}</b> (${d.cat} ${concat?'keep-up series':'single run'})`);
-      if(!concat){state[i]='done';drawPipe(state);await sleep(200);}
-    }
-    if(i===4){ line('t-dec',`  ⟐ decision: is-a-COG? → <b>${(disco&&disco.cogType&&/cloud-optimized|geotiff/i.test(disco.cogType))?'already a COG → keep':'no → convert'}</b>`); }
-    state[i]='run'; drawPipe(state);
-    line('t-do',`  → ${STAGES[i].name} …`);
-
-    // ---- every stage makes a REAL live call against the CZDT services ----
-    if(i===0){ // Discover source — live STAC collection + latest item
-      line('t-do',`  → GET <code>${STAC}/collections/${d.id}</code>`);
-      disco=await discoverLive(d.id);
-      if(disco.live){
-        line('t-ok',`  ✓ live STAC hit → <b>${disco.title}</b>`);
-        if(disco.latest) line('t-ok',`  ✓ latest granule: <b>${disco.latest}</b> <span class="muted">(${disco.itemId})</span>`);
-        if(disco.t0&&disco.t1) line('t-do',`  temporal extent: ${disco.t0} → ${disco.t1}`);
-        if(disco.t1)d.t1=disco.t1; if(disco.t0)d.t0=disco.t0;
-      }else line('t-msg',`  ⚠ live catalog unreachable (${disco.reason}) → cached snapshot`);
-    }
-    else if(i===1){ // Fetch to S3 — real source granule location from the STAC asset
-      const root=(disco&&(disco.cogHref||disco.zarrHref)||'').replace(/[^/]+$/,'');
-      if(root) line('t-ok',`  ✓ real source granule in S3 → <code>${short(root,72)}</code>`);
-      else line('t-msg',`  (offline) staged → <code>s3://czdt-iss/raw/${d.v}/</code>`);
-      await sleep(300);
-    }
-    else if(i===2){ // NetCDF → Zarr — real .zarr asset href
-      if(disco&&disco.zarrHref) line('t-ok',`  ✓ Zarr store exists → <code>${short(disco.zarrHref.split('/').pop(),56)}</code>`);
-      else line('t-msg',`  (offline) chunked Zarr · CF-1`);
-      await sleep(300);
-    }
-    else if(i===3){ // Zarr Concat — real rolling keep-up window from the catalog extent
-      if(disco&&disco.live&&disco.t0&&disco.t1) line('t-ok',`  ✓ rolling keep-up window (live extent): <b>${disco.t0} → ${disco.t1}</b>`);
-      else await sleep(300);
-    }
-    else if(i===4){ // Convert to COG — real COG asset href + media type
-      if(disco&&disco.cogHref) line('t-ok',`  ✓ COG verified → <code>${short(disco.cogHref.split('/').pop(),56)}</code>`);
-      else line('t-msg',`  (offline) per-timestep COG`);
-      await sleep(300);
-    }
-    else if(i===5){ // Ingest to STAC — confirm the item is really in the live catalog
-      if(disco&&disco.live&&disco.itemId) line('t-ok',`  ✓ item present in pgSTAC → <code>/collections/${d.id}</code>`);
-      else line('t-msg',`  (offline) would POST STAC item`);
-      if(disco&&disco.live) line('t-msg',`  ✉ PROD: {type:"stac_item", item:"${disco.itemId}"}`);
-      await sleep(200);
-    }
-    else if(i===6){ // Register TiTiler — real mosaic /info hash + tilejson URL
-      line('t-do',`  → GET <code>${TITILER}/collections/${d.id}/info</code>`);
-      tv=await verifyTitiler(d.id,resc0,cmap0);
-      if(tv.live){
-        if(tv.hash) line('t-ok',`  ✓ live pgSTAC mosaic → hash <code>${tv.hash.slice(0,12)}…</code>${tv.useCount!=null?` <span class="muted">(${tv.useCount} uses)</span>`:''}`);
-        if(tv.tileUrl) line('t-ok',`  ✓ tilejson served · zoom ${tv.minzoom}–${tv.maxzoom}`);
-        line('t-msg',`  ✉ PROD: {type:"titiler_mosaic", hash:"${(tv.hash||'').slice(0,8)}"}`);
-      }else line('t-msg',`  ⚠ TiTiler unreachable → tile URL still generated`);
-      await sleep(120);
-    }
-    else if(i===7){ // Publish MMGIS layer
-      await sleep(300);
-    }
-
-    state[i]='done'; drawPipe(state);
-    line('t-ok',`  ✓ ${STAGES[i].done(d)}`);
-    await sleep(140);
-  }
-  // publish to the map only after the pipeline has finished — additive, so anything the
-  // user already switched on stays on
-  addLayer(d);
-  const row=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(d.id)}"]`);
-  if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
-  line('t-ok','● DONE  layer published & selectable in MMGIS. Loop closed with zero manual steps.');
-  // artifacts
-  const [cmap,resc]=vizFor(d);
-  document.getElementById('stacOut').textContent=JSON.stringify({
-    type:"Feature",stac_version:"1.1.0",
-    id:(disco&&disco.itemId)||`${d.id}-latest`,collection:d.id,
-    "czdt:discovered":(disco&&disco.live)?"live":"cached",
-    properties:{datetime:(disco&&disco.latest)||d.t1+"T00:00:00Z",variable_name:d.v,"czdt:category":d.cat,"czdt:source":d.src},
-    assets:{
-      asset:{href:(disco&&disco.cogHref)||`s3://czdt-iss/cog/${d.id}/latest.tif`,type:(disco&&disco.cogType)||"image/tiff; application=geotiff; profile=cloud-optimized",roles:["data"]},
-      ...(disco&&disco.zarrHref?{zarr:{href:disco.zarrHref,type:"application/vnd+zarr",roles:["data"]}}:{})
-    },
-    links:[{rel:"collection",href:`${STAC}/collections/${d.id}`}]
-  },null,1);
-  // mirrors the real MMGIS tile-layer shape (sourceType stac-collection + cogMin/Max/Colormap)
-  const [gA,gB]=groupOf(d.id);
-  const rec=active.get(d.id);
-  const [lo,hi]=resc.split(',');
-  document.getElementById('mmgisOut').textContent=JSON.stringify({
-    name:d.id, group:`${gA}/${gB}`, type:"tile", tileformat:"tms",
-    sourceType:"stac-collection", url:`stac-collection:${d.id}`,
-    throughTileServer:true, tileMatrixSet:"WebMercatorQuad",
-    cogTransform:true, cogMin:+lo, cogMax:+hi, cogColormap:cmap, cogResampling:"bilinear",
-    minZoom:0, maxNativeZoom:(rec&&rec.maxzoom)||zoomForGsd(gsdHint(d.id)), maxZoom:30,
-    controlled:true, initialVisibility:false, initialOpacity:0.85,
-    variable:d.v, source:d.src,
-    // reflect whatever window the time slider is currently holding
-    time:{enabled:true, type:"requery",
-          start:tWin?fmtDay(tWin.a):d.t0, end:tWin?fmtDay(tWin.b):d.t1}
-  },null,1);
-  running=false; document.getElementById('runBtn').disabled=false;
-}
-document.getElementById('runBtn').onclick=runAgent;
-document.getElementById('resetBtn').onclick=()=>{trace.innerHTML='<span class="muted">Idle.</span>';drawPipe([]);document.getElementById('stacOut').textContent='—';document.getElementById('mmgisOut').textContent='—';};
-
-// ---------- Enlarge the trace ----------
-// A full run writes about forty lines into a panel that shows ten, so the
-// interesting part scrolls past while you are reading the top of it. Lifting the
-// card over the page is cheaper than making the column permanently taller.
-const traceCard=document.getElementById('traceCard');
-const traceZoomBtn=document.getElementById('traceZoom');
-const traceBackdrop=document.getElementById('traceBackdrop');
-function setTraceZoom(on){
-  traceCard.classList.toggle('zoomed',on);
-  traceBackdrop.hidden=!on;
-  traceZoomBtn.textContent=on?'⤡ Close':'⤢ Enlarge';
-  traceZoomBtn.title=on?'Close (Esc)':'Enlarge the trace (Esc to close)';
-  // Reading resumes where the run left it, not at the top of the scrollback.
-  if(on) trace.scrollTop=trace.scrollHeight;
-}
-traceZoomBtn.onclick=()=>setTraceZoom(!traceCard.classList.contains('zoomed'));
-traceBackdrop.onclick=()=>setTraceZoom(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&traceCard.classList.contains('zoomed'))setTraceZoom(false);});
-
-// examples
-const EX=[
- "Ingest the latest MUR sea-surface temperature for Chesapeake Bay as a what-now layer.",
- "Publish the ChesROMS bottom-oxygen forecast as a what-next layer.",
- "Run an on-demand what-if flood impact scenario and add impacted-population.",
- "Add SWOT sea-surface-height observations over the bay.",
- "Ingest ocean-color chlorophyll for harmful algal bloom monitoring.",
- "Florence: what was the maximum extent and duration of the turbidity plume, and the public-health exposure?",
- "Florence: how much damage did coastal marshes and wetlands avoid by buffering pollutants and storing carbon?",
- "Florence: what would infrastructure improvements at hog lagoons, wastewater plants and coal-ash pits prevent?"
-];
-document.getElementById('examples').innerHTML=EX.map(e=>`<button class="chip">${e}</button>`).join('');
-document.getElementById('examples').onclick=e=>{if(e.target.classList.contains('chip'))document.getElementById('req').value=e.target.textContent;};
-
 // live STAC health check (best-effort; CORS/network may block off-VPN)
 // Mirrored onto the map's own top strip, which is the only chrome ?embed=1 shows — a cached
 // catalog is exactly the kind of thing an embedded viewer needs to be told, and the header
@@ -7466,15 +6474,17 @@ function mmStatus(txt,warn){
   dot.style.boxShadow=`0 0 0 3px color-mix(in srgb,${warn?'var(--warn)':'var(--good)'} 25%,transparent)`;
   box.hidden=!warn;                 // only surface the strip chip when something is off-nominal
 }
-fetch(`${STAC}/collections?limit=1`,{mode:'cors'}).then(r=>{
+if(HAS_STAC) fetch(`${STAC}/collections?limit=1`,{mode:'cors'}).then(r=>{
   if(!r.ok)throw 0;
+  document.getElementById('stacPill').hidden=false;
   document.getElementById('stacStat').textContent='STAC catalog: live';
   mmStatus('STAC live',false);
 }).catch(()=>{
-  document.getElementById('stacStat').textContent='STAC: cached (off-network)';
+  document.getElementById('stacPill').hidden=false;
+  document.getElementById('stacStat').textContent='STAC: unreachable';
   document.getElementById('stacDot').style.background='var(--warn)';
   document.getElementById('stacDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
-  mmStatus('STAC cached — off-network',true);
+  mmStatus('STAC unreachable',true);
 });
 
 // theme toggle
@@ -7484,23 +6494,14 @@ document.getElementById('themeBtn').onclick=()=>{
 };
 
 // ---------- Deep-link bridge ----------
-// The reverse of the ⬈ Open in LibreChat button: it lets an agent hand a URL back
-// to this console so an ingested layer shows up on the map. A LibreChat agent
-// running the czdt-ingest MCP tools returns a link like
-//   index.html?layer=C2036880657-POCLOUD-analysed_sst
-// and clicking it opens the console with that collection already switched on.
-// Params (all optional, combinable):
-//   layer=<id>[,<id2>…]  turn these collections on (the agent→map bridge)
-//   q=<text>             seed the request box only
-//   run=<text>           seed the request box AND run the client-side agent sim
+// Lets an agent (or a shared link) hand a URL to this viewer so a layer shows up on the map:
+//   index.html?layer=<id>[,<id2>…]   turn these collections on
 // A layer id resolves against the known catalog (DATA/CAT) first, then the live
 // STAC catalog via discoverLive — so ids that exist only in pgSTAC still render.
 // A well-formed id the catalog can't confirm falls back to a best-effort layer
 // (varOf/catOf); the map still shows the footprint + metadata even off-network.
 async function openFromLink(){
   const p=new URLSearchParams(location.search);
-  const seed=p.get('run')||p.get('q');
-  if(seed){ const el=document.getElementById('req'); if(el) el.value=seed; }
 
   const ids=(p.get('layer')||p.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const {resolved,missingEph}=await resolveLinkIds(ids);
@@ -7532,8 +6533,6 @@ async function openFromLink(){
     if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
   }
   if(missingEph.length) ephGoneToast(missingEph);
-
-  if(p.get('run')) runAgent();
 }
 // Layer ids (from a deep link or an agent's set_map_layers) to catalog rows, the same way for
 // both: known catalog first, then an ephemeral layer still baking, then the live STAC catalog.
@@ -7559,7 +6558,7 @@ async function resolveLinkIds(ids){
     if(!d){
       const disco=await discoverLive(id);
       if(disco&&disco.live){
-        d={id, v:varOf(id), cat:catOf(id), src:disco.title||'Live CZDT catalog',
+        d={id, v:varOf(id), cat:catOf(id), src:disco.title||'STAC catalog',
            t0:disco.t0, t1:disco.t1, bbox:disco.itemBbox||disco.bbox};
       }else{
         // unreachable/unknown — still show it, using whatever the id implies
@@ -7626,7 +6625,7 @@ let ephMsgTimer=0;
 // Wait for the catalog. Firing this immediately races the baked manifests: a deep-linked
 // event layer whose manifest had not landed yet fell through to the "unknown id" branch
 // above, which builds a `d` with no `baked` — so a Florence filmstrip was rendered down
-// the TiTiler path, asked iss.czdt for a collection that does not exist, and drew nothing.
+// the TiTiler path, asked TiTiler for a collection that does not exist, and drew nothing.
 // Which layers lost the race depended on how many awaits ran before them.
 const linkReady=catalogReady.then(openFromLink);
 
@@ -8329,7 +7328,7 @@ function syncTourPlay(){
 function tourPreload(ids){
   return Promise.all((ids||[]).map(id=>{
     const d=CAT.find(x=>x.id===id)||DATA.find(x=>x.id===id);
-    return d&&d.baked?loadBakedPng(d.baked.root||FLORENCE_ROOT,d.baked.file).catch(()=>{}):null;
+    return d&&d.baked?loadBakedPng(d.baked.root||'data',d.baked.file).catch(()=>{}):null;
   }));
 }
 function startTour(spec){
