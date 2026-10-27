@@ -504,7 +504,9 @@ def build_palettes(rows, notes):
                 code = e.get("sourceValue")
                 if code is None or rgb is None:
                     continue
-                code = int(float(code))
+                # One entry can list several codes for one class: MODIS IGBP's water is
+                # sourceValue="0,17". The colour names the class, so the first code stands.
+                code = int(float(code.split(",")[0]))
                 if rgb in lut and lut[rgb] != code:
                     collide.append(rgb)
                 lut[rgb] = code

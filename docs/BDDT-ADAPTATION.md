@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | DRAFT, 2026-10-26 |
+| Status | DRAFT, 2026-10-27 |
 | Starting point | MMGIS-Lite `e7868eb` (history kept), the agent-driven map built for the Coastal Zone Digital Twin |
 | Purpose | The Visualization (VIZ) and Front-End (FE) subsystems of the Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors: one portal (FE-01) with the map, discovery, workflows, workspace and the Assistant |
 | Drives it | [architecture review](architecture/01-architecture-review.md), [interfaces IF-VF-01..09](architecture/02-vis-fe-interfaces.md), [requirements](architecture/03-vis-fe-requirements.md), the [project website](https://github.jpl.nasa.gov/pages/seungwon/biodiversity-dt-webpages/index.html) |
@@ -55,10 +55,10 @@ Consequences:
 | VIZ-02 3D globe, same layers | P | ● CesiumJS globe, layers draped ("CZDT layers in 3D"), Google photoreal tiles | photoreal tiles add little over rainforest canopy; check terrain and iPad memory (NFR-02) |
 | VIZ-03 toggle, opacity, legend with units | P | ◐ toggle, opacity slider, legend stack; draw order follows activation | user reordering |
 | VIZ-04 style from STAC `render`, colormaps | P | ◐ colorbar min/max, lin/log, mission colormaps | read the `render` extension; add CVD-safe colormaps |
-| VIZ-05 values at a click | P | ● click-to-value (TiTiler point, decoded filmstrips) | values for every visible layer at once, with units |
+| VIZ-05 values at a click | P | ● click-to-value (TiTiler point, decoded filmstrips, GIBS class or colour bin) | values for every visible layer at once, with units |
 | VIZ-06 draw/upload AOI | P | ◐ bbox tool (Area panel) | polygons, GeoJSON/Shapefile/KML upload |
 | VIZ-07 provenance panel | P | ○ | `esdt:` fields, `model_run_id`, STAC link |
-| VIZ-08 reference layers | P | ○ (CZDT ones only) | boundaries, protected areas (WDPA), hydrology, roads, PANGEA sites, plots |
+| VIZ-08 reference layers | P | ◐ WDPA, OSM roads/rivers/borders and labels, elevation, drivers (`data/reference.json`) | vector boundaries we can style and query, PANGEA sites, plots |
 | VIZ-10 sensitivity label | P | ○ | read `X-ESDT-Sensitivity` / `esdt:sensitivity` |
 | VIZ-12 / IF-VF-05 Viz Control API | P | ◐ agent bridge (`fly`, `layers`, `date`, `annotate`, `clear`, `tour`) over polling; deep links | `window.vizController` façade with the IF-VF-05 types; the bridge becomes one client of it |
 | VIZ-20 time slider from `cube:dimensions` | P | ● MMGIS-style Time UI, per-layer availability, irregular steps | read the datacube extension |
@@ -94,7 +94,19 @@ These stay: the map/globe core, layer registry and tree, layer series, legend, c
 
 1. **Rebrand and re-center.** ✓ Done 2026-10-26. ESDT title and mark, map-first layout (the ingest console column is gone), study-area home view, What Then / Now / Next / If tabs, ESDT layer groups and search terms. CZDT data and event loaders are removed, and STAC, TiTiler and the MMGIS mission are opt-in per load (`?stac=`, `?titiler=`, `?mmgis=`, `?mission=`). The page loads with an empty catalog and no errors, in standalone and embed mode.
    *Still in the page, dormant:* lookup tables keyed by CZDT ids or variables (`VIZ`, `VMETA`, `TITLE`, `ID_TITLE`, `SCEN_*`, `NODATA`, `ZERO_ANCHORED`, the MUR and keep-up special cases), and the renderers for NOAA stations, county exposure and the emergency feeds. Nothing reaches them without CZDT ids; remove them as the ESDT products replace them.
-2. **Reference layers and stand-ins.** Public data that exists today, so the viewer shows something real before the ESDT Record is up: GEDI L4B biomass, Hansen GFC loss, JRC TMF, WDPA protected areas and national boundaries.
+2. **Reference layers and stand-ins.** ✓ Done 2026-10-27. Fifteen public layers in `data/reference.json`, written by `sync/reference_sync.py`:
+   - **Forest:** GEDI L4B biomass and its standard error, GEDI L3 canopy height.
+   - **Land cover:** MODIS IGBP land cover (annual), JRC TMF annual change (follows the time slider by year), Hansen GFC loss.
+   - **Drivers:** GPW population, night lights, HBASE built-up, urban expansion to 2030.
+   - **Reference:** WDPA, ASTER elevation, OSM reference features and labels.
+
+   GIBS layers reuse the mission's GIBS path. The other sources are a new `xyz` row kind, an XYZ or WMS-bbox template with an optional `{year}`. Each row records the deliverable it stands in for.
+
+   A click reads a GIBS layer's class, or for a continuous ramp its colour bin (`198–199 Mg/ha`); the other sources are pictures only. The script also fixes `mission_sync.build_palettes` for a multi-code class (IGBP water is `0,17`).
+
+   *Not done:*
+   - National boundaries come only as the OSM raster. GIBS has the DoS boundaries as vector tiles only, and the viewer does not style vector tiles yet.
+   - GIBS's OSM reference tiles intermittently return HTTP 500 (an upstream problem).
 3. **Viz Control API (IF-VF-05).** `window.vizController` with `addLayer`, `setView`, `setTime`, `getState`/`setState` and events. Then route the agent bridge and deep links through it, and add `#s=` permalinks.
 4. **STAC-driven layers.** Build layers from a STAC API: the `render`, `datacube` and `esdt:` extensions, plus the provenance panel and the sensitivity badge.
 5. **Full-release items.** Compare modes, UQ, and the scenario picker on top of layer series.

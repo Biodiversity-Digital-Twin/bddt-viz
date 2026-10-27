@@ -1374,7 +1374,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <div class="k"><span class="sw" style="background:var(--next)"></span>what-next (forecast)</div>
         <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
       </div>
-      <div class="note" id="mapNote">No ESDT catalog is connected yet. Point the viewer at a STAC API with <code>?stac=…&amp;titiler=…</code>, or at an MMGIS mission with <code>?mmgis=…&amp;mission=…</code>.</div>
+      <div class="note" id="mapNote">Until the ESDT Record publishes, the tree holds public reference layers that stand in for the project's products (hover a row to see which). Add the ESDT catalog with <code>?stac=…&amp;titiler=…</code> or an MMGIS mission with <code>?mmgis=…&amp;mission=…</code>; <code>?ref=0</code> hides the stand-ins.</div>
       <div class="credit">
         <!-- One basemap, so one credit: the Terrain and Dark lines came out with their buttons
              (see BASEMAPS). Attribution for tiles the page no longer requests is noise. -->
@@ -1385,6 +1385,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a>, rendered with CesiumJS
         (Google and Cesium credits appear inside the 3D view).
         <b>ESDT layers</b> — Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors (JPL); source data and models from the project's partner institutions.
+        <b>Reference layers</b> — NASA <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">GIBS</a>
+        (GEDI L3/L4B from the ORNL DAAC, MODIS MCD12Q1, SEDAC GPW v4, HBASE and urban expansion, VIIRS Black Marble, ASTER GDEM, OSM reference);
+        Hansen/UMD/Google/USGS/NASA Global Forest Change v1.12; EC JRC Tropical Moist Forest (Vancutsem et al. 2021);
+        UNEP-WCMC and IUCN, <a href="https://www.protectedplanet.net/" target="_blank" rel="noopener">Protected Planet</a> (WDPA).
         <b>Tool icons</b> — <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a>
         (Pictogrammers, Apache 2.0), the set <a href="https://github.com/NASA-AMMOS/MMGIS" target="_blank" rel="noopener">MMGIS</a> uses.
       </div>
@@ -1519,7 +1523,8 @@ function rgbCss(pal,code){
 // verbatim; where it has no second level the top level is reused as the subgroup.
 const MGROUP_TOP={Nowcast:'Nowcast', Forecast:'Forecast', 'Impact Assessment':'Assess',
                   'Workflow Outputs':'Assess', Events:'Scenarios', Atmospheric:'Collections',
-                  Boundaries:'Other', Basemaps:'Other', Other:'Other'};
+                  Boundaries:'Other', Basemaps:'Other', Other:'Other',
+                  Forest:'Forest', 'Land cover':'Land cover', Biodiversity:'Biodiversity', Reference:'Reference'};
 const MGROUP_CAT={'What Then':'what-then', Historical:'what-then', Nowcast:'what-now', 'What Now':'what-now',
                   Forecast:'what-next', 'What Next':'what-next', 'Impact Assessment':'what-if',
                   'Workflow Outputs':'what-if', Events:'what-if'};
@@ -1624,6 +1629,43 @@ async function loadMission(){
     document.getElementById('missionDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
   }
   pill.hidden=false;
+}
+// Reference layers (data/reference.json, written by sync/reference_sync.py): public data that
+// stands in for the ESDT products until the Record publishes. GIBS rows ride the mission's GIBS
+// path (legend, palette, click read); `xyz` rows are any other pre-coloured tile template.
+// They join MISSION after loadMission, so a mission row with the same id would win.
+// ?ref=0 leaves them out.
+async function loadReference(){
+  if(new URLSearchParams(location.search).get('ref')==='0') return;
+  // data/ sits next to the page when deployed; ../data/ when the repo root is served.
+  let j=null;
+  for(const u of ['data/reference.json','../data/reference.json']){
+    try{
+      const r=await withTimeout(fetch(u),8000);
+      if(r.ok){ j=await r.json(); break; }
+    }catch(_){ /* a bare file:// open: no reference layers, nothing else changes */ }
+  }
+  if(!j) return;
+  for(const [k,v] of Object.entries(j.palettes||{})) if(!MPALETTES[k]) MPALETTES[k]=v;
+  for(const m0 of (j.rows||[])){
+    if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz')) continue;
+    const m={...m0, ref:1};
+    // A yearly xyz template ({year}) gets GIBS-style ranges, so the time bar, the tree's
+    // coverage line and the "no data on this date" tag all treat it like a GIBS layer.
+    if(m.kind==='xyz'&&m.years&&m.years.length){
+      m.ranges=m.years.map(y=>[`${y}-01-01`,`${y}-12-31`,'P1Y']);
+      m.t0=m.ranges[0][0]; m.t1=m.ranges[m.ranges.length-1][1];
+    }
+    MISSION.set(m.id,m);
+    // v is the id itself: runOf() would otherwise print the 'gibs' prefix as a run name.
+    upsertRow(DATA,{id:m.id, v:m.id, cat:m.cat||catOf(m.id),
+                    src:m.src+(m.period?' · '+m.period:''), t0:m.t0||null, t1:m.t1||null,
+                    // Unlike the mission's rows, a time-enabled reference row shapes the timeline
+                    // while off: these are the What Then series, and without them the bar has no
+                    // domain at all on a fresh load (every other stand-in is one picture).
+                    bbox:[-180,-85.05,180,85.05], mission:1, ...(m.ranges?{}:{nodomain:1}),
+                    note:m.stands_in?`Stand-in for ${m.stands_in}`:'Reference layer'});
+  }
 }
 // The side-map lookups the rest of the console uses. Deliberately a SIDE map and not
 // fields on the row: loadCatalog's merge rebuilds every pgSTAC row from scratch keeping
@@ -2265,6 +2307,7 @@ function gibsDayIn(g,lo,hi){
 // the same convention titilerPoint uses when the time filter is off.
 function gibsDay(r){
   const g=r.gibs;
+  if(g.static) return 'static';      // one picture (a composite, or no time dimension): no {time}
   if(!tWin) return g.default_day||null;
   // The newest day inside the window that GIBS has — one WMTS {time} per request, so a
   // Range draws its latest covered day. A period longer than a day (the monthly SMAP layers)
@@ -2372,6 +2415,32 @@ function buildWmsSource(r){
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
+// ---------- Reference tile rows (xyz) ----------
+// Any pre-coloured template: XYZ ({z}/{x}/{y}) or a WMS GetMap ({bbox-epsg-3857}). A yearly
+// one fills {year} with the newest year the time window has, the way gibsDay picks a day.
+function xyzYear(r){
+  const m=r.xyz;
+  if(!m.years||!m.years.length) return 'static';
+  const day=tWin?gibsDayIn(m,fmtDay(tWin.a),fmtDay(tWin.b)):m.t1;
+  return day?day.slice(0,4):null;
+}
+const xyzTileUrl=(r,year)=>r.xyz.tiles.replace('{year}',year);
+function buildXyzSource(r){
+  r.day=xyzYear(r);
+  if(!r.day) return;                  // outside its years; the tree row says so
+  map.addSource(r.srcId,{type:'raster',tiles:[xyzTileUrl(r,r.day)],tileSize:256,
+                         maxzoom:r.maxzoom,attribution:r.xyz.attribution||r.xyz.src||''});
+  map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
+    layout:{visibility:r.visible?'visible':'none'},
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+}
+function refreshXyz(r){
+  const day=xyzYear(r);
+  if(day===r.day && (!day||map.getLayer(r.lyrId))) return;
+  if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+  if(map.getSource(r.srcId)) map.removeSource(r.srcId);
+  buildXyzSource(r); restack(); renderTree(); renderLegends();
 }
 // ---------- Baked event rasters ----------
 // The Florence layers have no pgSTAC collection behind them, so there are no TiTiler
@@ -2852,6 +2921,7 @@ function buildSource(r){
   if(r.baked) return buildBakedSource(r);
   if(r.gibs) return buildGibsSource(r);
   if(r.wms) return buildWmsSource(r);
+  if(r.xyz) return buildXyzSource(r);
   // tileSize 256 is the true WebMercatorQuad footprint; the tilesize=512 request returns a 512 px image
   // for it, so MapLibre draws two image pixels per CSS pixel — that is the actual retina win.
   // (Declaring 512 here instead silently asks TiTiler for one zoom level coarser.)
@@ -2869,6 +2939,7 @@ function rebuildSource(r){
   if(r.baked) return refreshBaked(r);   // repaint in place; nothing to rebuild
   if(r.gibs) return refreshGibs(r);     // swap {time}, or withdraw the source entirely
   if(r.wms) return;                     // no time dimension — the tiles never change
+  if(r.xyz) return refreshXyz(r);       // swap {year}, or withdraw it outside its years
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   buildSource(r); restack();
@@ -2994,12 +3065,13 @@ function addLayer(d,opts={}){
   // STAC probes at the bottom of this function would 404 on every add.
   const mi=MISSION.get(d.id)||null;
   const gibs=(mi&&mi.kind==='gibs')?mi:null, wms=(mi&&mi.kind==='wms')?mi:null;
+  const xyz=(mi&&mi.kind==='xyz')?mi:null;
   const meta=b||wnd||pmt;
-  const own=meta||gibs||wms;      // everything needed already travelled with the row
+  const own=meta||gibs||wms||xyz;      // everything needed already travelled with the row
   const [cmap,resc]=b?[b.cmap,`${b.enc.vmin},${b.enc.vmax}`]
     :(wnd?['wind',`0,${WIND_RAMP_MAX}`]
     :(pmt?[pmt.cmap,`${pmt.enc.vmin},${pmt.enc.vmax}`]
-    :(gibs||wms?[null,null]:vizFor(d))));
+    :(gibs||wms||xyz?[null,null]:vizFor(d))));
   const deg=b?b.grid.deg:gsdHint(d.id);
   // The DISPLAY scale, which the layer panel can change. A baked layer starts on the scale
   // its bytes were encoded on; a tiled one on LOG_VAR. `resc0`/`scale0` are what ↺ restores.
@@ -3008,14 +3080,14 @@ function addLayer(d,opts={}){
            opacity:0.85, visible:true, deg, unit:meta?meta.unit:(mi?mi.unit:null),
            label:meta?meta.label:(mi?mi.label:null),
            // GIBS' own matrix set, not zoomForGsd — one level past it is HTTP 400.
-           maxzoom:gibs?gibs.maxzoom:zoomForGsd(deg),
+           maxzoom:gibs?gibs.maxzoom:(xyz?xyz.maxzoom:zoomForGsd(deg)),
            baked:b?{...b,png:null}:null, enc:b?b.enc:(pmt?pmt.enc:(LOG_VAR.has(d.v)?{scale:'log'}:null)), frame:null,
            wind:wnd?{...wnd}:null, windOverlay:null,
            pmt:pmt?{...pmt}:null,
-           gibs:gibs?{...gibs}:null, wms:wms?{...wms}:null, day:null,
+           gibs:gibs?{...gibs}:null, wms:wms?{...wms}:null, xyz:xyz?{...xyz}:null, day:null,
            canvas:b?document.createElement('canvas'):null,
            span:meta?[Date.parse(meta.times[0]),Date.parse(meta.times[meta.times.length-1])]
-                :(gibs&&gibs.t0&&gibs.t1?[Date.parse(gibs.t0),Date.parse(gibs.t1)]:null)};
+                :((gibs||xyz)&&(gibs||xyz).t0&&(gibs||xyz).t1?[Date.parse((gibs||xyz).t0),Date.parse((gibs||xyz).t1)]:null)};
   if(opts.ser) serApply(r,opts.ser);   // a series part: the series' colours, before the first build
   active.set(d.id,r); stack.push(d.id);
   // A row kept out of the domain scan while it was off has to be let in now, or the
@@ -3090,7 +3162,7 @@ function setOpacity(id,v){
 // Colorbar range + scale, from the layer panel. Only layers whose colours are ours to choose:
 // a tiled layer asks TiTiler again, a baked one repaints its frame. PMTiles, GIBS and WMS
 // arrive pre-coloured and wind has its own fixed ramp, so those rows show no controls.
-const scalable=r=>!!(r&&r.resc&&!r.pmt&&!r.gibs&&!r.wms&&!r.wind&&!(r.baked&&r.baked.classes));
+const scalable=r=>!!(r&&r.resc&&!r.pmt&&!r.gibs&&!r.wms&&!r.xyz&&!r.wind&&!(r.baked&&r.baked.classes));
 function setScale(id,lo,hi,scale){
   const r=active.get(id); if(!scalable(r)) return;
   r.resc=`${lo},${hi}`; r.scale=scale;
@@ -3195,7 +3267,7 @@ function legendHtml(r){
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}${r.unit?` <span style="font-weight:500;color:var(--muted)">(${esc(r.unit)})</span>`:''}</div>
       ${swatch}
-      <div class="lg-f"><span>${esc(r.day||'no day in coverage')}</span><span>NASA GIBS</span></div>
+      <div class="lg-f"><span>${esc(g.static?(g.period||'one composite'):(r.day||'no day in coverage'))}</span><span>NASA GIBS</span></div>
     </div>`;
   }
   // A categorical baked layer (the DSWx pull) has class codes, not a range: label the
@@ -3210,6 +3282,14 @@ function legendHtml(r){
         return classSwatch(name,stops[Math.round(t*(stops.length-1))]);
       }).join('')}</div>
       <div class="lg-f"><span>${esc(b.src||'GIBS palette')}</span></div>
+    </div>`;
+  }
+  if(r.xyz){
+    const x=r.xyz, cls=(x.legend&&x.legend.classes)||[];
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))}</div>
+      ${cls.length?`<div class="lg-cls">${cls.map(([c,n])=>`<span class="lg-cl"><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`:''}
+      <div class="lg-f"><span>${esc(x.years?(r.day||'no year in coverage'):(x.period||''))}</span><span>${esc(x.src||'')}</span></div>
     </div>`;
   }
   if(r.wms){
@@ -3379,11 +3459,12 @@ async function bakedPoint(r,lon,lat){
 // past the layer's own matrix set MapLibre magnifies the deepest tile, and an interpolated
 // colour sits between two classes, in no bin at all. So clamp z to maxzoom and read the
 // native pixel.
+const binText=([lo,hi],unit)=>(hi==null?`≥ ${fmtVal(lo)}`:`${fmtVal(lo)}–${fmtVal(hi)}`)+(unit?' '+unit:'');
 async function gibsPoint(r,lon,lat){
   const g=r.gibs;
   if(!r.day) return {note:'no data on this date'};
   const pal=MPALETTES[g.palette];
-  if(!g.categorical||!pal||!pal.lut) return {note:'pre-coloured tiles'};
+  if(!pal||!(g.categorical?pal.lut:pal.bins)) return {note:'pre-coloured tiles'};
   const z=Math.max(0,Math.min(Math.floor(map.getZoom()),r.maxzoom));
   const n=2**z, fx=(lon+180)/360*n;
   const rad=lat*Math.PI/180;
@@ -3407,7 +3488,14 @@ async function gibsPoint(r,lon,lat){
     const py=Math.min(img.h-1,Math.floor((fy-ty)*img.h));
     const k=(py*img.w+px)*4;
     if(!img.px[k+3]) return {note:'no retrieval'};
-    const code=pal.lut[`${img.px[k]},${img.px[k+1]},${img.px[k+2]}`];
+    const rgb=`${img.px[k]},${img.px[k+1]},${img.px[k+2]}`;
+    if(!g.categorical){
+      // A continuous ramp's colour is a bin: say the bin, not a made-up midpoint.
+      const bin=pal.bins[rgb];
+      if(bin) return {text:binText(bin,r.unit||pal.units||'')};
+      bakedPng.delete(url); continue;
+    }
+    const code=pal.lut[rgb];
     if(code!=null) return {text:(pal.classes||{})[String(code)]||`class ${code}`};
     bakedPng.delete(url);                        // do not remember a bad render
   }
@@ -3455,6 +3543,7 @@ async function samplePoint(r,lon,lat,signal){
   if(r.pmt) return {note:'pre-coloured tiles'};
   if(r.gibs) return gibsPoint(r,lon,lat);
   if(r.wms) return wfsPoint(r,lon,lat,signal);
+  if(r.xyz) return {note:r.day?'pre-coloured tiles':'no data on this date'};
   try{
     const v=await titilerPoint(r,lon,lat,signal);
     if(isFill(v)||(v===0&&ZERO_FILL.test(r.d.id))) return {note:'no data'};
@@ -3569,7 +3658,7 @@ async function titilerSeries(r,lon,lat,signal){
 }
 function seriesAt(r,lon,lat,signal){
   if(r.baked) return bakedSeries(r,lon,lat);
-  if(r.gibs||r.wms||r.wind||r.pmt) return Promise.resolve(null);
+  if(r.gibs||r.wms||r.xyz||r.wind||r.pmt) return Promise.resolve(null);
   return titilerSeries(r,lon,lat,signal);
 }
 // A compact SVG chart of one series over the selected range. Log y for the log-encoded
@@ -3630,7 +3719,7 @@ function showPixelValues(lngLat){
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
       <span class="px-v dim" data-px="${esc(id)}">…</span>
-    </div>${tsWanted()&&!(r.gibs||r.wms||r.wind||r.pmt||(r.baked&&r.baked.classes))
+    </div>${tsWanted()&&!(r.gibs||r.wms||r.xyz||r.wind||r.pmt||(r.baked&&r.baked.classes))
       ?`<div class="px-ts" data-ts="${esc(id)}"><button class="ts-btn" data-tsgo="${esc(id)}">Time series</button></div>`:''}</div>`;
   }).join('');
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
@@ -3735,6 +3824,7 @@ function catOf(id){
   // The mission's own top-level split beats our id regex where it exists. Without one, the
   // `esdt:domain` names (02 §4) in the id decide; anything else is current state.
   const m=MISSION.get(id);
+  if(m&&m.cat) return m.cat;
   if(m&&MGROUP_CAT[(m.group||[])[0]]) return MGROUP_CAT[m.group[0]];
   if(/what[-_]?then|histor/i.test(id)) return 'what-then';
   if(/what[-_]?next|forecast|projection|scenario|ssp\d/i.test(id)) return 'what-next';
@@ -4224,7 +4314,7 @@ function rowHtml(d){
   const clk=timed?`<span class="lclk${miss?' miss':''}" title="Time-enabled${
       miss?' · no data on the selected date':' · has data on the selected date'}"><svg class="ic"><use href="#i-calendar-clock"/></svg></span>`:'';
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${d.note?'&#10;'+esc(d.note):''}">
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
         <div class="ln">${esc(nameOf(d))}</div>
@@ -4801,6 +4891,13 @@ function spec3d(r){
   // GeoServer's {bbox-epsg-3857} is a MapLibre substitution Cesium does not make. Rather
   // than translate it, say the layer was skipped — see apply3dLayers' toast.
   if(r.wms) return null;
+  if(r.xyz){
+    if(!r.day||/\{bbox/.test(r.xyz.tiles)) return null;   // a WMS bbox template is 2D-only
+    const url=xyzTileUrl(r,r.day);
+    return {key:`xyz:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
+      new Cesium.UrlTemplateImageryProvider({url, tileWidth:256, tileHeight:256,
+        maximumLevel:r.maxzoom, hasAlphaChannel:true})))};
+  }
   if(r.pmt){
     if(!(r.frame>=0)) return null;
     const url=`${r.pmt.root}/${r.pmt.frames[r.frame]}`;
@@ -4841,7 +4938,7 @@ function apply3dLayers(){
     if(r.vec){ skipped.push(nameOf(r.d)); continue; }   // county polygons: 2D only for now
     if(r.emg){ skipped.push(nameOf(r.d)); continue; }   // live feeds: 2D only for now
     if(r.wind){ skipped.push(nameOf(r.d)); continue; }
-    if(r.wms){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
+    if(r.wms||(r.xyz&&/\{bbox/.test(r.xyz.tiles))){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
     const s=spec3d(r); if(s) want.set(id,s);
   }
   for(const [id,cur] of layers3d){
@@ -5865,6 +5962,7 @@ const HUD_KINDS=[
   [r=>catOf(r.d.id)==='what-next', 'FORECAST','--next','A model forecast for this day, not an observation.'],
   [r=>/lis_|nwm|chesroms|SoilMoist|FloodedFrac|TotalPrecip|Streamflow|_tavg/i.test(r.d.id), 'MODEL','--s7','Computed by a model run, not measured.'],
   [r=>r.wms, 'VECTOR','--color-a4','Outlines from GeoServer.'],
+  [r=>(MISSION.get(r.d.id)||{}).ref, 'STAND-IN','--s1','Public reference data shown until the ESDT product exists. Values come from the colour bin of the published tiles.'],
   [r=>(r.baked&&(r.baked.cadence==='8-day'||r.baked.cadence==='static')), 'COMPOSITE','--s1','Combined over several days: fewer cloud gaps, less exact timing.'],
   [()=>true, 'SATELLITE','--s1','A satellite retrieval for this day. Blank where cloud, land or no overpass hid the surface.'],
 ];
@@ -5874,7 +5972,7 @@ const hudEl=document.getElementById('mmHud'), hudTagEl=document.getElementById('
 let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
 // A pre-coloured picture (a GIBS palette that is not categorical, a PMTiles archive) has no value
 // in its pixels, so the HUD passes over it to the layer underneath, or says nothing at all.
-const hudPicture=r=>!!(r.pmt||(r.gibs&&!r.gibs.categorical)||(r.emg&&r.emg.type==='raster'));
+const hudPicture=r=>!!(r.pmt||r.xyz||(r.gibs&&!r.gibs.categorical&&!(MPALETTES[r.gibs.palette]||{}).bins)||(r.emg&&r.emg.type==='raster'));
 const hudVis=()=>stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!hudPicture(r);}).reverse();   // topmost first
 const shortName=r=>labelUnitFor(r).label.replace(/\s*\([^)]*\)\s*$/,'');
 const hudFuture=r=>!!(tWin&&leadDays(tWin.b)>0&&futureRow(r.d));
@@ -5894,6 +5992,7 @@ function hudWhen(r){
     if(b.cadence==='8-day') return scope+`8-day ${t} → ${fmtDay(Date.parse(t+'T00:00:00Z')+7*DAY)}`;
     return scope+`daily · ${t}`;
   }
+  if(r.gibs&&r.gibs.static) return r.gibs.period||'one composite';
   if(r.gibs){
     if(!r.day) return 'no picture on this day';
     const lag=day?Math.round((Date.parse(day)-Date.parse(r.day))/DAY):0;
@@ -6419,7 +6518,7 @@ buildSeries(); renderTabs(); initTime(); renderTree();
 catCountEl.textContent=`${CAT.filter(inTree).length} · ${catSrc}`;
 // The on-demand store and the mission mirror put rows into DATA/MISSION, which loadCatalog
 // then merges with the live catalog; the other order would build the tree without them.
-const catalogReady=Promise.all([loadEphemeral(),loadMission()])
+const catalogReady=Promise.all([loadEphemeral(),loadMission().then(loadReference)])
   .then(loadCatalog).catch(()=>{});
 // debug handle — lets you poke at the map/registry from the console
 // This script is a module, so nothing else here is reachable from the devtools console or

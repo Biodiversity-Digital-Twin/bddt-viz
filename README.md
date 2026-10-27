@@ -9,8 +9,9 @@ Cameroon, Gabon and Equatorial Guinea, in support of the PANGEA field campaign.
 
 It starts from [MMGIS-Lite](https://github.jpl.nasa.gov/kyun/MMGIS-Lite), the agent-driven map
 built for the Coastal Zone Digital Twin (CZDT), whose history this repo keeps. The page now opens on the
-study area with What Then / Now / Next / If tabs; it has no layers of its own until the ESDT
-Record publishes. [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
+study area with What Then / Now / Next / If tabs. Until the ESDT Record publishes, its tree holds
+public reference layers that stand in for the project's products (GEDI biomass and canopy height,
+MODIS land cover, JRC TMF, Hansen forest loss, the driver layers, WDPA protected areas). [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
 goes, and the order of work.
 
 ## Documents
@@ -30,8 +31,9 @@ goes, and the order of work.
 | `web/` | the map (`index.html`) and a range-capable dev server (`serve-local.py`) |
 | `adk/` | Google ADK agent that drives ingest and the map through MCP tools (CZDT; pattern for the Assistant Service) ([adk/ADK.md](adk/ADK.md)) |
 | `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools |
-| `sync/` | learning from MMGIS: `mission_sync.py` mirrors a mission's config, `upstream_watch.py` reports each upstream release |
+| `sync/` | `reference_sync.py` writes the reference layers; `mission_sync.py` mirrors an MMGIS mission's config; `upstream_watch.py` reports each MMGIS release |
 | `contribute/` | features to give back to MMGIS core or MMGIS plugins: [backlog](contribute/BACKLOG.md) and specs |
+| `data/reference.json` | the reference layers (written by `sync/reference_sync.py`) |
 | `data/mission/` | sample mission mirror (CZDT CoastalZone, until an ESDT mission exists) |
 | `docs/` | the documents above |
 
@@ -59,9 +61,31 @@ Where the layers come from, per load (all optional):
 | `mmgis=<instance>` + `mission=<Name>` | an MMGIS mission's layer tree, over the mirror in `data/mission/<name>.json` |
 | `eph=<store>` / `bridge=<agent>` | layers an agent made on demand, and the agent bridge |
 | `layer=<id>[,…]` | layers to switch on at load |
+| `ref=0` | leave out the reference layers |
 
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.
+
+## Reference layers
+
+`data/reference.json` lists public layers that stand in for the ESDT deliverables until the
+Record publishes. Each row names the deliverable it stands in for (hover the row in the tree).
+
+| group | layers | source |
+|---|---|---|
+| Forest | aboveground biomass density and its standard error (GEDI L4B), canopy height (GEDI L3), 2019–2023 | NASA GIBS |
+| Land cover | MODIS IGBP land cover 2001–2024, JRC TMF annual change 1990–2025, Hansen tree cover loss 2001–2024 | GIBS, JRC WMS, Hansen GFC tiles |
+| Drivers | population 2000 and 2020 (GPW v4), night lights 2016, built-up extent 2010, urban expansion to 2030 | GIBS (SEDAC, VIIRS) |
+| Reference | protected areas (WDPA), elevation (ASTER GDEM), OSM roads/rivers/borders and place names | Protected Planet, GIBS |
+
+A click on a GIBS layer reads its pixel back through the published colormap: a class for land
+cover, a bin for the continuous ramps (e.g. `198–199 Mg/ha`). The other sources are pictures
+only. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
+every GIBS layer against the capabilities document and writes the file:
+
+```bash
+python3 sync/reference_sync.py
+```
 
 ## Learn from MMGIS
 
