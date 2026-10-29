@@ -110,8 +110,11 @@ Record publishes. Each row names the deliverable it stands in for (hover the row
 | Reference | protected areas (WDPA), elevation (ASTER GDEM), OSM roads/rivers/borders and place names | Protected Planet, GIBS |
 
 A click on a GIBS layer reads its pixel back through the published colormap: a class for land
-cover, a bin for the continuous ramps (e.g. `198–199 Mg/ha`). The other sources are pictures
-only. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
+cover, a bin for the continuous ramps (e.g. `198–199 Mg/ha`). JRC TMF is read the same way
+from a small WMS image. For the yearly class layers (JRC TMF, MODIS IGBP) the popup's
+**Time series** button shows the class at that pixel for each year in the time bar's range
+(every year when it shows all time), e.g. `1990–2012 Undisturbed`, `2013–2025 Degraded forest`.
+WDPA and Hansen loss are pictures only. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
 every GIBS layer against the capabilities document and writes the file:
 
 ```bash

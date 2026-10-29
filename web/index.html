@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>ESDT Central Africa · Viewer (Prototype)</title>
+<title>Biodiversity Digital Twin · Viewer (Prototype)</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"/>
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
@@ -271,18 +271,18 @@ button{font-family:inherit;cursor:pointer}
 #tSnap .x{margin-left:8px;cursor:pointer;opacity:.7;display:inline-flex;vertical-align:-3px}
 #tSnap .x .ic{width:13px;height:13px}
 #tSnap .x:hover{opacity:1}
-/* map */
-#map{position:relative;height:max(520px,calc(100dvh - 92px));border-radius:11px;border:1px solid var(--border);background:#0a0a0a;overflow:hidden}
+/* map: the page is the map, edge to edge, in standalone as in the embed */
+html,body{height:100%}
+body{overflow:hidden}
+.wrap{padding:0;height:100dvh}
+#map{position:relative;height:100dvh;background:#0a0a0a;overflow:hidden}
 .maplibregl-map{background:#0a0a0a;font-family:inherit}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-2)}
-.legend .k{display:flex;gap:6px;align-items:center}
 .sw{width:11px;height:11px;border-radius:3px}
 .note{font-size:11.5px;color:var(--muted);margin-top:8px}
-/* attribution for the third-party basemaps and the terrain DEM. MapLibre's own attribution
-   control is hidden, so the credit has to live here — it must be visible somewhere. */
-.credit{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.65;
-  border-top:1px solid var(--border);padding-top:7px}
+/* attribution for the third-party basemaps, the terrain DEM and the data. MapLibre's own
+   attribution control is hidden, so the credit has to live here; it opens from the ⓘ puck. */
+.credit{font-size:10.5px;color:var(--muted);line-height:1.65}
 .credit b{color:var(--ink-2);font-weight:650}
 .credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .credit a:hover{color:var(--ink-2)}
@@ -292,15 +292,6 @@ button{font-family:inherit;cursor:pointer}
    of #map, so hiding the surrounding chrome keeps every interactive control. The
    basemap attribution (.credit) must stay visible, so it floats over the map bottom
    rather than being hidden. Toggled by data-embed on <html> (set in <head>). */
-html[data-embed],html[data-embed] body{height:100%}
-html[data-embed] body{overflow:hidden}
-html[data-embed] .wrap{max-width:none;padding:0;height:100dvh}
-html[data-embed] header.top{display:none}
-html[data-embed] .cols{grid-template-columns:1fr;gap:0;height:100dvh}
-html[data-embed] .cols>div{height:100dvh}
-html[data-embed] .card{margin:0;padding:0;border:0;border-radius:0;background:none;height:100dvh}
-html[data-embed] .card>h2,html[data-embed] .legend,html[data-embed] #mapNote{display:none}
-html[data-embed] #map{height:100dvh;border:0;border-radius:0}
 /* The chrome, degraded for width rather than dropped. header.top is hidden above, so the band and
    the rail are the only identity and the only tool affordances an embedded viewer gets — both stay,
    at their standalone metrics. The 40 px the rail costs comes out of the PANEL instead of the map:
@@ -352,27 +343,27 @@ html[data-embed] #layerPanel{height:auto;max-height:min(calc(100% - 130px - var(
    Keeps the page's --surface-1/--border ground rather than the chrome's --color-a: the text
    colours inside are .credit's own --muted/--ink-2, and they are picked to read against that
    surface in both themes. */
-html[data-embed] .credit{position:fixed;left:auto;right:10px;
+.credit{position:fixed;left:auto;right:10px;
   bottom:calc(var(--mm-bottom) + 46px);z-index:531;display:none;
   width:min(430px,calc(100% - var(--mm-bar) - 30px));max-height:min(56vh,340px);overflow:auto;
   margin:0;padding:9px 11px;border:1px solid var(--border);border-radius:8px;
   background:color-mix(in srgb,var(--surface-1) 95%,transparent);backdrop-filter:blur(20px);
   box-shadow:0 6px 20px rgba(0,0,0,.5);transition:bottom .2s ease-in}
-html[data-embed] .credit.open{display:block}
+.credit.open{display:block}
 /* The puck itself: MMGIS chrome in the corner the embed leaves empty (#mmCoord, which owns
    bottom-right in standalone, is display:none here). Same ground and hover as #mmCompass — the
    two are the only round buttons that sit straight on the imagery, and they should match.
    Standalone has no need of it: the credit is ordinary page text under the map there. */
-#mmAttr{display:none}
-html[data-embed] #mmAttr{position:absolute;right:10px;bottom:calc(var(--mm-bottom) + 10px);
+#mmAttr{position:absolute;right:10px;bottom:calc(var(--mm-bottom) + 10px);
   z-index:530;display:flex;align-items:center;justify-content:center;
   width:26px;height:26px;padding:0;border-radius:50%;cursor:pointer;
   border:1px solid var(--color-a1);color:var(--color-f);
   background:color-mix(in srgb,var(--color-a) 88%,transparent);backdrop-filter:blur(20px);
   box-shadow:0 2px 8px rgba(0,0,0,.45);transition:border-color .15s,bottom .2s ease-in}
-html[data-embed] #mmAttr:hover,html[data-embed] #mmAttr.on{border-color:var(--color-c)}
-html[data-embed] #mmAttr:focus-visible{outline:1px solid var(--color-c);outline-offset:2px}
+#mmAttr:hover,#mmAttr.on{border-color:var(--color-c)}
+#mmAttr:focus-visible{outline:1px solid var(--color-c);outline-offset:2px}
 #mmAttr .ic{width:16px;height:16px}
+html:not([data-embed]) #mmAttr{right:282px}
 /* Photoreal draws its own Google and Cesium credits inside the 3D view, and the 2D basemap is
    not on screen to be credited — the same reason #mmNav goes. */
 #map.photoreal #mmAttr{display:none}
@@ -423,6 +414,7 @@ html[data-embed] #mmAttr:focus-visible{outline:1px solid var(--color-c);outline-
    — the mark is not a .mm-chip, so the status chip is not :first-child and keeps the divider that
    separates it from the badge. .mm-chip itself stays: the status chip is one. */
 .mm-chip.mm-st[hidden]{display:none}
+.mm-chip.mm-title{margin:0;font-size:13px;font-weight:600;color:var(--color-a7);letter-spacing:.2px}
 .mm-chip.mm-st .dot{width:6px;height:6px}
 /* Science HUD. Mono and tabular so a reading that changes under a moving cursor does not make
    the chips beside it jitter. The tag's colour says what KIND of number this is (a satellite
@@ -452,6 +444,7 @@ html:not([data-embed]) #map:not(.photoreal) #hudLL{display:none}
 @container (max-width:700px){ .hud-when{display:none} }
 @container (max-width:520px){ #hudLL{display:none!important} }
 @container (max-width:380px){ #hudVal .n{display:none} }
+@container (max-width:420px){ .mm-title{display:none} }
 /* The band runs to the very bottom of the map, and the Time UI starts at its right edge instead
    of crossing it — MMGIS's arrangement, and the reason its rail reads as one continuous column of
    chrome rather than a strip that the timeline cuts off. Only the BUTTONS stop above the Time UI,
@@ -842,6 +835,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .lg-cls{display:flex;flex-direction:column;gap:1px}
 .lg-cl{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted)}
 .lg-cl i{width:9px;height:9px;border-radius:2px;border:1px solid var(--border);flex:none}
+.lg-cl i.lg-clear{background:none;border-style:dashed}
 /* click-to-value popup — one row per visible layer at the clicked pixel */
 /* above the floating panels (500-520) — the legend otherwise sits over the values */
 .maplibregl-popup.pxpop{max-width:470px!important;z-index:700}
@@ -865,6 +859,10 @@ html[data-embed] .lsc .lsc-h{display:none}
 .px-ts .ts-pt{stroke:var(--surface-1);stroke-width:.8}
 .px-ts .ts-pt:hover{r:4}
 .px-ts text{fill:var(--muted);font-size:10px}
+.px-ts .cs-box{fill:none;stroke:var(--border)}
+.px-ts .cs-none{fill:var(--surface-2)}
+.px-ts .cs-runs{margin-top:3px;font-size:10.5px;color:var(--ink-2);line-height:1.6}
+.px-ts .cs-runs .px-sw{display:inline-block;vertical-align:-1px;margin-right:4px}
 .px-ts .ts-sum{display:flex;justify-content:space-between;margin-top:2px;font-size:10px}
 .px-ts .ts-btn{font-size:9.5px;padding:2px 8px;border-radius:5px;border:1px solid var(--border);
   background:var(--surface-2);color:var(--ink-2);cursor:pointer}
@@ -1091,7 +1089,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .two>div{min-width:0}
 @media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
-  #map{height:clamp(420px,64vh,700px)}#legendStack{width:150px}
+  #legendStack{width:150px}
   /* 350px docked is more than half a phone-width map. :not(.closed) so the width-0 closed
      state above is not overridden back open. */
   #layerPanel:not(.closed){width:min(280px,70%)}}
@@ -1125,24 +1123,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <!-- A dashed selection box with a solid drag handle: "draw an area". -->
   <symbol id="i-bbox" viewBox="0 0 24 24"><path d="M2,2H5V4H4V5H2V2M7,2H10V4H7V2M12,2H15V4H12V2M17,2H20V5H18V4H17V2M2,7H4V10H2V7M18,7H20V10H18V7M2,12H4V15H2V12M2,17H4V18H5V20H2V17M7,18H10V20H7V18M12,13H22V22H12V13M14,15V20H20V15H14Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
+  <symbol id="i-brightness-6" viewBox="0 0 24 24"><path d="M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"/></symbol>
   <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
 <div class="wrap">
-<header class="top">
-  <div class="logo">ESDT</div>
-  <div>
-    <h1>Central Africa Carbon &amp; Biodiversity Corridors</h1>
-    <div class="sub">Earth System Digital Twin · What Then · What Now · What Next &nbsp;•&nbsp; viewer prototype</div>
-  </div>
-  <div class="spacer"></div>
-  <!-- Shown only when a STAC API is configured (?stac=); there is no ESDT Record yet. -->
-  <span class="pill" id="stacPill" hidden><span class="dot" id="stacDot"></span><span id="stacStat"></span></span>
-  <!-- Live-vs-mirror for an MMGIS mission config (?mission=), a separate fact from STAC.
-       Hidden until loadMission() has decided. -->
-  <span class="pill" id="missionPill" hidden><span class="dot" id="missionDot"></span><span id="missionStat"></span></span>
-  <button class="btn ghost" id="themeBtn">☾ Theme</button>
-</header>
-
 <div class="cols">
   <!-- The map, with the layer tree, legend stack and Time UI overlaid -->
   <div>
@@ -1167,9 +1151,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <!-- The brand cell MMGIS gives its mission logo. It used to be aria-hidden, on the
                grounds that the title chip beside it said the same thing in text; with that chip
                gone the badge IS the band's identity, so it is labelled rather than hidden — in
-               ?embed=1 the page's own <h1> is display:none and this is all a screen reader has. -->
-          <div class="mm-mark" title="ESDT · Central Africa Carbon and Biodiversity Corridors"><span class="mk" role="img"
-               aria-label="ESDT, Central Africa Carbon and Biodiversity Corridors">ESDT</span></div>
+               the page has no header, so this and the title beside it are all a screen reader has. -->
+          <div class="mm-mark" title="BDDT · Biodiversity Digital Twin"><span class="mk" role="img"
+               aria-label="BDDT">BDDT</span></div>
+          <h1 class="mm-chip mm-title">Biodiversity Digital Twin</h1>
           <!-- Two chips used to sit here and both are gone, for the same reason.
                TITLE ('CZDT · COASTAL ZONE'): it stood next to a badge that says CZDT, on a page
                whose own <h1> says it again — three statements of one fact, the widest of them
@@ -1203,6 +1188,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           </div>
           <div class="mm-grp mm-bot">
             <button class="mm-tool" id="mmLink" title="Copy a deep link to this exact view"><svg class="ic"><use href="#i-link-variant"/></svg></button>
+            <button class="mm-tool" id="themeBtn" title="Light / dark theme"><svg class="ic"><use href="#i-brightness-6"/></svg></button>
             <button class="mm-tool" id="mmFull" title="Fullscreen"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
             <a class="mm-tool" id="mmHelp" href="https://github.jpl.nasa.gov/Biodiversity-Digital-Twin/biodiversity-digital-twin-mmgis-lite#readme" target="_blank" rel="noopener" title="About this viewer"><svg class="ic"><use href="#i-help-rhombus-outline"/></svg></a>
           </div>
@@ -1364,17 +1350,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <button id="tbTab" title="Hide the timeline"><svg class="ic"><use href="#i-chevron-down"/></svg></button>
         </div>
 
-        <!-- Embed only (CSS hides it otherwise): opens the .credit block, which is ordinary
-             page text under the map in standalone but has nowhere to sit in an iframe. -->
+        <!-- Opens the .credit block: the page is all map, so the credit has nowhere else to sit. -->
         <button id="mmAttr" title="Attribution and data sources" aria-expanded="false"><svg class="ic"><use href="#i-information-outline"/></svg></button>
       </div>
-      <div class="legend">
-        <div class="k"><span class="sw" style="background:var(--then)"></span>what-then (past state)</div>
-        <div class="k"><span class="sw" style="background:var(--now)"></span>what-now (current state)</div>
-        <div class="k"><span class="sw" style="background:var(--next)"></span>what-next (forecast)</div>
-        <div class="k"><span class="sw" style="background:var(--if)"></span>what-if (on-demand)</div>
-      </div>
-      <div class="note" id="mapNote">Until the ESDT Record publishes, the tree holds public reference layers that stand in for the project's products (hover a row to see which). Add the ESDT catalog with <code>?stac=…&amp;titiler=…</code> or an MMGIS mission with <code>?mmgis=…&amp;mission=…</code>; <code>?ref=0</code> hides the stand-ins.</div>
       <div class="credit">
         <!-- One basemap, so one credit: the Terrain and Dark lines came out with their buttons
              (see BASEMAPS). Attribution for tiles the page no longer requests is noise. -->
@@ -1623,16 +1601,10 @@ async function loadMission(){
                     ...(drawable?{}:{pend:1, why:m.why||'the site lists this layer; we cannot draw it',
                                      tag:m.kind==='unreachable'?'MIXED CONTENT':'NOT IN pgSTAC'})});
   }
-  const el=document.getElementById('missionStat'), pill=document.getElementById('missionPill');
   const n=MISSION.size;
-  el.textContent=missionSrc==='live+mirror'?`CoastalZone mission: live (${n})`
-                :missionSrc==='live'?`CoastalZone mission: live, no mirror (${n})`
-                :`CoastalZone mission: mirror (${n})`;
-  if(missionSrc!=='live+mirror'){
-    document.getElementById('missionDot').style.background='var(--warn)';
-    document.getElementById('missionDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
-  }
-  pill.hidden=false;
+  mmStatus(missionSrc==='live+mirror'?`Mission: live (${n})`
+          :missionSrc==='live'?`Mission: live, no mirror (${n})`:`Mission: mirror (${n})`,
+           missionSrc!=='live+mirror');
 }
 // Reference layers (data/reference.json, written by sync/reference_sync.py): public data that
 // stands in for the ESDT products until the Record publishes. GIBS rows ride the mission's GIBS
@@ -2430,10 +2402,29 @@ function xyzYear(r){
   return day?day.slice(0,4):null;
 }
 const xyzTileUrl=(r,year)=>r.xyz.tiles.replace('{year}',year);
+// A row's `clear` colours (TMF's white "other land cover") are keyed out on the way in, so
+// the basemap shows through them. Exact match: these WMS tiles are paletted, not resampled.
+const xyzSrcUrl=(r,year)=>{
+  const u=xyzTileUrl(r,year), cl=r.xyz.clear||[];
+  return cl.length?`keyout://${cl.map(c=>c.replace('#','')).join('.')}/${u.replace(/^https?:\/\//,'')}`:u;
+};
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('keyout',async(params,ctl)=>{
+  const m=/^keyout:\/\/([^/]+)\/(.+)$/.exec(params.url);
+  const clear=new Set(m[1].split('.').map(h=>[0,2,4].map(o=>parseInt(h.substr(o,2),16)).join(',')));
+  const res=await fetch('https://'+m[2],{signal:ctl.signal});
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const bmp=await createImageBitmap(await res.blob());
+  const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d');
+  cx.drawImage(bmp,0,0);
+  const img=cx.getImageData(0,0,bmp.width,bmp.height), px=img.data;
+  for(let i=0;i<px.length;i+=4) if(px[i+3]&&clear.has(px[i]+','+px[i+1]+','+px[i+2])) px[i+3]=0;
+  cx.putImageData(img,0,0);
+  return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
+});
 function buildXyzSource(r){
   r.day=xyzYear(r);
   if(!r.day) return;                  // outside its years; the tree row says so
-  map.addSource(r.srcId,{type:'raster',tiles:[xyzTileUrl(r,r.day)],tileSize:256,
+  map.addSource(r.srcId,{type:'raster',tiles:[xyzSrcUrl(r,r.day)],tileSize:256,
                          maxzoom:r.maxzoom,attribution:r.xyz.attribution||r.xyz.src||''});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
@@ -2445,6 +2436,73 @@ function refreshXyz(r){
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   buildXyzSource(r); restack(); renderTree(); renderLegends();
+}
+// A WMS row ({bbox-epsg-3857}) with a class legend (JRC TMF) reads like a GIBS class: ask the
+// WMS for a 16 px image of a 480 m box centred on the click (30 m pixels, the data's own) and
+// name the colour in the middle. A single-pixel GetMap comes back transparent from this server.
+const xyzReadable=r=>!!(r.xyz&&/\{bbox-epsg-3857\}/.test(r.xyz.tiles)&&r.xyz.legend&&(r.xyz.legend.classes||[]).length);
+async function xyzPoint(r,lon,lat,year=r.day){
+  if(!year||year==='static') return {note:'no data on this date'};
+  const R=6378137, x=R*lon*Math.PI/180, y=R*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)), h=240;
+  const url=xyzTileUrl(r,year).replace('{bbox-epsg-3857}',[x-h,y-h,x+h,y+h].map(v=>v.toFixed(1)).join(','))
+    .replace(/width=\d+/i,'width=16').replace(/height=\d+/i,'height=16');
+  let img;
+  try{ img=await loadPng(url); }catch(_){ return {note:'no image here'}; }
+  const k=(8*img.w+8)*4;
+  if(!img.px[k+3]) return {note:'no data'};
+  let best=null, bd=Infinity;
+  for(const [hex,label] of r.xyz.legend.classes){
+    const d=[1,3,5].reduce((a,o,i)=>a+Math.abs(parseInt(hex.substr(o,2),16)-img.px[k+i]),0);
+    if(d<bd){ bd=d; best=[hex,label]; }
+  }
+  if(bd>40){ bakedPng.delete(url); return {note:"colour is not in this layer's legend"}; }
+  return {text:best[1], color:best[0]};
+}
+// The years a yearly class layer has: TMF's list, or a categorical GIBS layer's P1Y ranges
+// (MODIS IGBP). null for anything else.
+function classYears(r){
+  if(xyzReadable(r)&&(r.xyz.years||[]).length) return r.xyz.years.map(String);
+  const g=r.gibs;
+  if(!(g&&g.categorical&&g.ranges)) return null;
+  const ys=[];
+  for(const [a,b,per] of g.ranges) if(per==='P1Y') for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++) ys.push(String(y));
+  return ys.length?ys:null;
+}
+// The class at one pixel, year by year, over the time bar's range (every year when the bar
+// shows all time or one day). Six reads at a time, so 36 years take a few seconds.
+async function classHistory(r,lon,lat){
+  let ys=classYears(r)||[];
+  if(tMode==='range'&&tWin&&tWin.b-tWin.a>DAY){
+    const a=new Date(tWin.a).getUTCFullYear(), b=new Date(tWin.b-1).getUTCFullYear();
+    ys=ys.filter(y=>+y>=a&&+y<=b);
+  }
+  if(!ys.length) return {note:'no years in this range'};
+  const read=y=>r.xyz?xyzPoint(r,lon,lat,y):gibsPoint(r,lon,lat,`${y}-01-01`);
+  const out=new Array(ys.length);
+  let i=0;
+  await Promise.all(Array.from({length:Math.min(6,ys.length)},async()=>{
+    while(i<ys.length){ const j=i++; out[j]={y:ys[j],...await read(ys[j])}; }
+  }));
+  return {rows:out};
+}
+// One cell per year in the class's colour, then the runs in words ("1990–2004 Undisturbed …").
+function classStrip(rows){
+  const W=420, H=14, cw=W/rows.length;
+  const cells=rows.map((c,i)=>`<rect x="${(i*cw).toFixed(1)}" y="0" width="${(cw+0.3).toFixed(1)}" height="${H}"
+    fill="${c.color||'none'}" class="${c.color?'':'cs-none'}"><title>${esc(c.y)}: ${esc(c.text||c.note||'no data')}</title></rect>`).join('');
+  const runs=[];
+  for(const c of rows){
+    const k=c.text||'no data', last=runs[runs.length-1];
+    if(last&&last.k===k) last.b=c.y; else runs.push({k,a:c.y,b:c.y,color:c.color});
+  }
+  const MAX=6, shown=runs.slice(0,MAX);
+  return `<svg viewBox="0 0 ${W} ${H+14}" role="img" aria-label="class by year">${cells}
+      <rect x="0" y="0" width="${W}" height="${H}" class="cs-box"/>
+      <text x="0" y="${H+12}">${esc(rows[0].y)}</text>
+      <text x="${W}" y="${H+12}" text-anchor="end">${esc(rows[rows.length-1].y)}</text></svg>
+    <div class="cs-runs">${shown.map(u=>`<div><span class="px-sw" style="background:${u.color||'transparent'}"></span>
+      <b>${esc(u.a)}${u.b!==u.a?'–'+esc(u.b):''}</b> ${esc(u.k)}</div>`).join('')}
+      ${runs.length>MAX?`<div class="dim">+${runs.length-MAX} more changes</div>`:''}</div>`;
 }
 // ---------- Baked event rasters ----------
 // The Florence layers have no pgSTAC collection behind them, so there are no TiTiler
@@ -3293,7 +3351,9 @@ function legendHtml(r){
     const x=r.xyz, cls=(x.legend&&x.legend.classes)||[];
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}</div>
-      ${cls.length?`<div class="lg-cls">${cls.map(([c,n])=>`<span class="lg-cl"><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`:''}
+      ${cls.length?`<div class="lg-cls">${cls.map(([c,n])=>(x.clear||[]).includes(c)
+        ?`<span class="lg-cl"><i class="lg-clear"></i>${esc(n)} (not drawn)</span>`
+        :`<span class="lg-cl"><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`:''}
       <div class="lg-f"><span>${esc(x.years?(r.day||'no year in coverage'):(x.period||''))}</span><span>${esc(x.src||'')}</span></div>
     </div>`;
   }
@@ -3465,9 +3525,9 @@ async function bakedPoint(r,lon,lat){
 // colour sits between two classes, in no bin at all. So clamp z to maxzoom and read the
 // native pixel.
 const binText=([lo,hi],unit)=>(hi==null?`≥ ${fmtVal(lo)}`:`${fmtVal(lo)}–${fmtVal(hi)}`)+(unit?' '+unit:'');
-async function gibsPoint(r,lon,lat){
+async function gibsPoint(r,lon,lat,day=r.day){
   const g=r.gibs;
-  if(!r.day) return {note:'no data on this date'};
+  if(!day) return {note:'no data on this date'};
   const pal=MPALETTES[g.palette];
   if(!pal||!(g.categorical?pal.lut:pal.bins)) return {note:'pre-coloured tiles'};
   const z=Math.max(0,Math.min(Math.floor(map.getZoom()),r.maxzoom));
@@ -3476,7 +3536,7 @@ async function gibsPoint(r,lon,lat){
   const fy=(1-Math.log(Math.tan(rad)+1/Math.cos(rad))/Math.PI)/2*n;
   if(!isFinite(fy)||fy<0||fy>=n) return {note:'outside the tile grid'};
   const tx=Math.floor(fx), ty=Math.floor(fy);
-  const base=gibsTileUrl(r,r.day).replace('{z}',z).replace('{y}',ty).replace('{x}',tx);
+  const base=gibsTileUrl(r,day).replace('{z}',z).replace('{y}',ty).replace('{x}',tx);
   // Measured 2026-09-20: the SAME tile URL is not byte-stable. Most renders come back
   // exactly palette-matched (a ~2 KB PNG, 5 distinct colours, 100% of opaque pixels in the
   // colormap); a minority come back as a ~100 KB continuous-tone image with essentially no
@@ -3501,7 +3561,7 @@ async function gibsPoint(r,lon,lat){
       bakedPng.delete(url); continue;
     }
     const code=pal.lut[rgb];
-    if(code!=null) return {text:(pal.classes||{})[String(code)]||`class ${code}`};
+    if(code!=null) return {text:(pal.classes||{})[String(code)]||`class ${code}`, color:`rgb(${rgb})`};
     bakedPng.delete(url);                        // do not remember a bad render
   }
   return {note:"colour is not in this layer's palette"};
@@ -3548,7 +3608,7 @@ async function samplePoint(r,lon,lat,signal){
   if(r.pmt) return {note:'pre-coloured tiles'};
   if(r.gibs) return gibsPoint(r,lon,lat);
   if(r.wms) return wfsPoint(r,lon,lat,signal);
-  if(r.xyz) return {note:r.day?'pre-coloured tiles':'no data on this date'};
+  if(r.xyz) return xyzReadable(r)?xyzPoint(r,lon,lat):{note:r.day?'pre-coloured tiles':'no data on this date'};
   try{
     const v=await titilerPoint(r,lon,lat,signal);
     if(isFill(v)||(v===0&&ZERO_FILL.test(r.d.id))) return {note:'no data'};
@@ -3724,7 +3784,7 @@ function showPixelValues(lngLat){
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
       <span class="px-v dim" data-px="${esc(id)}">…</span>
-    </div>${tsWanted()&&!(r.gibs||r.wms||r.xyz||r.wind||r.pmt||(r.baked&&r.baked.classes))
+    </div>${(tsWanted()&&!(r.gibs||r.wms||r.xyz||r.wind||r.pmt||(r.baked&&r.baked.classes)))||classYears(r)
       ?`<div class="px-ts" data-ts="${esc(id)}"><button class="ts-btn" data-tsgo="${esc(id)}">Time series</button></div>`:''}</div>`;
   }).join('');
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
@@ -3761,6 +3821,16 @@ function showPixelValues(lngLat){
   el.querySelectorAll('[data-tsgo]').forEach(btn=>btn.onclick=()=>{
     const id=btn.dataset.tsgo, r=active.get(id); if(!r) return;
     const {unit,kShift}=labelUnitFor(r), box=btn.parentElement;
+    if(classYears(r)){
+      box.textContent='reading the class for each year…';
+      classHistory(r,lon,lat).then(res=>{
+        if(seq!==pxSeq||!el.isConnected||!box.isConnected) return;
+        if(res.note!=null){ box.textContent=res.note; return; }
+        box.innerHTML=classStrip(res.rows);
+        if(pxPopup) pxPopup._update&&pxPopup._update();
+      });
+      return;
+    }
     box.textContent=`loading ${fmtDay(tWin.a)} → ${fmtDay(tWin.b)}…`;
     seriesAt(r,lon,lat,signal).then(res=>{
       if(seq!==pxSeq||!el.isConnected||!box.isConnected) return;
@@ -6378,10 +6448,7 @@ document.getElementById('mmFull').onclick=()=>{
   else if(el.requestFullscreen) el.requestFullscreen().catch(()=>toast('Fullscreen refused by the browser',3000));
 };
 
-// ---------- The embed's attribution puck ----------
-// Wired unconditionally even though CSS keeps #mmAttr display:none outside the embed: ?embed=1
-// is read in <head> and never changes after, so a second test here would only be a second place
-// for the two to disagree. In standalone this toggles a class on a block that ignores it.
+// ---------- The attribution puck ----------
 const mmAttrBtn=document.getElementById('mmAttr'), mmCredit=document.querySelector('.credit');
 function setAttr(open){
   mmCredit.classList.toggle('open',open);
@@ -6598,14 +6665,8 @@ function mmStatus(txt,warn){
 }
 if(HAS_STAC) fetch(`${STAC}/collections?limit=1`,{mode:'cors'}).then(r=>{
   if(!r.ok)throw 0;
-  document.getElementById('stacPill').hidden=false;
-  document.getElementById('stacStat').textContent='STAC catalog: live';
   mmStatus('STAC live',false);
 }).catch(()=>{
-  document.getElementById('stacPill').hidden=false;
-  document.getElementById('stacStat').textContent='STAC: unreachable';
-  document.getElementById('stacDot').style.background='var(--warn)';
-  document.getElementById('stacDot').style.boxShadow='0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)';
   mmStatus('STAC unreachable',true);
 });
 

@@ -120,7 +120,10 @@ XYZ_ROWS = [
                             ["#ff870f", "Deforested land"],
                             ["#d2fa3c", "Forest regrowth"],
                             ["#008cbe", "Permanent and seasonal water"],
-                            ["#ffffff", "Other land cover"]]}},
+                            ["#ffffff", "Other land cover"]]},
+     # Drawn transparent: "other" is everything that is not moist forest, and white over it
+     # hides the basemap the forest classes are read against. A click still names it.
+     "clear": ["#ffffff"]},
 ]
 
 
