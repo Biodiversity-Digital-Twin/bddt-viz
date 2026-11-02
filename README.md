@@ -118,6 +118,7 @@ WDPA and Hansen loss are pictures only. To change the list, edit the tables in `
 every GIBS layer against the capabilities document and writes the file:
 
 ```bash
+pip install -r sync/requirements.txt   # once: defusedxml, for parsing the fetched GIBS XML safely
 python3 sync/reference_sync.py
 ```
 

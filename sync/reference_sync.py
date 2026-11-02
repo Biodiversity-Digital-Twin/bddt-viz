@@ -23,7 +23,7 @@ Two kinds of row, the same shape as the mission mirror (sync/mission_sync.py):
   from the time slider.
 
 Each row names the deliverable it stands in for, so the tree can say what the
-real ESDT product will replace. Standard library only, like mission_sync.
+real ESDT product will replace. Standard library plus defusedxml, like mission_sync.
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, sys
@@ -184,7 +184,7 @@ def add_bins(palettes, notes):
     collection behind these layers yet, the bin is the best reading a click can give,
     so it is written down (mission_sync deliberately does not: CZDT has the floats)."""
     import re
-    import xml.etree.ElementTree as ET
+    ET = ms.ET  # defusedxml.ElementTree, never the raw stdlib parser
     for key, p in palettes.items():
         if p["categorical"]:
             continue

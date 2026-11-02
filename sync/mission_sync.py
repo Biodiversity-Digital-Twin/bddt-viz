@@ -37,13 +37,22 @@ from *pgSTAC lost a collection we used to serve* — different owners, different
 fixes. `.github/workflows/keepup.yml` is where this runs on a schedule; there is
 deliberately no `--watch` here.
 
-No third-party imports: this runs in CI and in the container, and everything it
-needs is in the standard library.
+One third-party import, `defusedxml` (sync/requirements.txt): the GIBS capabilities
+and colormap XML come off the network, and the stdlib parsers will expand entity
+declarations in it. defusedxml refuses DTDs, entities and external references.
+Everything else is the standard library.
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, re, sys, urllib.error, urllib.parse, urllib.request
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+try:
+    # Not the stdlib parser: these documents are fetched, so parse them with entity
+    # expansion and external references refused (XXE / billion laughs).
+    import defusedxml.ElementTree as ET
+    from defusedxml import DefusedXmlException
+except ImportError:  # pragma: no cover
+    sys.exit("mission_sync needs defusedxml: pip install -r sync/requirements.txt")
 
 
 ISS = "https://iss.czdt.smce.nasa.gov"
@@ -476,7 +485,7 @@ def build_palettes(rows, notes):
             continue
         try:
             root = ET.fromstring(get(url))
-        except (urllib.error.URLError, ET.ParseError, OSError) as e:
+        except (urllib.error.URLError, ET.ParseError, DefusedXmlException, OSError) as e:
             notes.append(f"WARN  {r['id']} — colormap {url} unreadable ({e}); no pixel reads")
             r["palette"] = None
             continue
