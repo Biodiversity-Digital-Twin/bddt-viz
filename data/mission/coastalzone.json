@@ -1,0 +1,2523 @@
+{
+ "mission": "CoastalZone",
+ "source": "https://iss.czdt.smce.nasa.gov/api/configure/get?mission=CoastalZone",
+ "generated": "2026-10-19T15:36:56Z",
+ "counts": {
+  "stac": 40,
+  "dead": 4,
+  "basemap": 4,
+  "wms": 4,
+  "gibs": 12,
+  "unreachable": 1
+ },
+ "palettes": {
+  "OPERA_Dynamic_Surface_Water_Extent": {
+   "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml",
+   "categorical": true,
+   "title": "Dynamic Surface Water Extent",
+   "lut": {
+    "255,255,255": 0,
+    "0,0,255": 1,
+    "180,213,244": 2,
+    "0,255,255": 3,
+    "175,175,175": 4
+   },
+   "classes": {
+    "0": "Not Water",
+    "1": "Open Water",
+    "2": "Partial Surface Water",
+    "3": "Snow/Ice",
+    "4": "Cloud"
+   },
+   "codes": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "OPERA_Dynamic_Surface_Water_Extent_S1": {
+   "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent_S1.xml",
+   "categorical": true,
+   "title": "Dynamic Surface Water Extent (Sentinel-1)",
+   "lut": {
+    "255,255,255": 0,
+    "0,0,255": 1,
+    "0,255,0": 3,
+    "200,200,200": 250,
+    "128,128,128": 251
+   },
+   "classes": {
+    "0": "Not Water",
+    "1": "Open Water",
+    "3": "Inundated Vegetation",
+    "250": "Height Above Nearest Drainage (HAND) masked",
+    "251": "Layover/shadow masked"
+   },
+   "codes": [
+    0,
+    1,
+    3,
+    250,
+    251
+   ]
+  },
+  "MODIS_Chlorophyll": {
+   "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
+   "categorical": false,
+   "title": "Chlorophyll",
+   "value_range": [
+    0.01,
+    20.0
+   ],
+   "bins": 255
+  },
+  "MODIS_Sea_Surface_Temperature": {
+   "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
+   "categorical": false,
+   "title": "Sea Surface Temperature",
+   "value_range": [
+    0.0,
+    32.0
+   ],
+   "bins": 215
+  },
+  "SMAP_Sea_Surface_Salinity": {
+   "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
+   "categorical": false,
+   "title": "Sea Surface Salinity",
+   "value_range": [
+    0.0,
+    40.0
+   ],
+   "bins": 255
+  }
+ },
+ "hidden": [
+  "C3233942278-POCLOUD-ssh_karin",
+  "C3233942278-POCLOUD-ssha_karin"
+ ],
+ "rows": [
+  {
+   "label": "Buildings",
+   "group": [],
+   "visible_upstream": true,
+   "opacity": 1,
+   "kind": "basemap",
+   "id": "bm_Buildings",
+   "url": "https://tiles.openfreemap.org/planet/20260408_001001_pt/{z}/{x}/{y}.pbf"
+  },
+  {
+   "label": "Esri World Imagery",
+   "group": [
+    "Basemaps"
+   ],
+   "visible_upstream": true,
+   "opacity": 1,
+   "kind": "basemap",
+   "id": "bm_Esri_World_Imagery",
+   "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+  },
+  {
+   "label": "Google Hybrid Basemap",
+   "group": [
+    "Basemaps"
+   ],
+   "visible_upstream": false,
+   "opacity": 0.5,
+   "kind": "basemap",
+   "id": "bm_Google_Hybrid_Basemap",
+   "url": "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+  },
+  {
+   "label": "Google Terrain Basemap (Gray)",
+   "group": [
+    "Basemaps"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "basemap",
+   "id": "bm_Google_Terrain_Basemap_Gray",
+   "url": "https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&apistyle=p.s%3A-100"
+  },
+  {
+   "label": "impacted population",
+   "group": [
+    "Workflow Outputs"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "18be8ecd-343c-4648-b51a-ef5af2bf0265_population",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    1
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-oxygen",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "chesroms_ECB_HR_avg-oxygen",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    200,
+    320
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-salt",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "chesroms_ECB_HR_avg-salt",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    50
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-temp",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "dead",
+   "id": "chesroms_ECB_HR_avg-temp",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0.0,
+    30.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+     "measured": "2026-09-19"
+    }
+   ],
+   "why": "the site's config lists this collection; pgSTAC does not have it"
+  },
+  {
+   "label": "Chlorophyll A (L2, MODIS, Aqua)",
+   "group": [
+    "Nowcast",
+    "Chlorophyll"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_MODIS_Aqua_L2_Chlorophyll_A",
+   "wmts_layer": "MODIS_Aqua_L2_Chlorophyll_A",
+   "matrix_set": "GoogleMapsCompatible_Level7",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Aqua_L2_Chlorophyll_A/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Chlorophyll_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2002-07-04",
+     "2002-07-29",
+     "P1D"
+    ],
+    [
+     "2002-08-06",
+     "2007-12-01",
+     "P1D"
+    ],
+    [
+     "2007-12-03",
+     "2022-03-31",
+     "P1D"
+    ],
+    [
+     "2022-04-14",
+     "2022-04-14",
+     "P1D"
+    ],
+    [
+     "2022-04-16",
+     "2025-12-27",
+     "P1D"
+    ],
+    [
+     "2025-12-29",
+     "2026-10-19",
+     "P1D"
+    ]
+   ],
+   "t0": "2002-07-04",
+   "t1": "2026-10-19",
+   "default_day": "2026-10-19",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
+   "maxzoom": 7,
+   "equivalent": {
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "modis"
+    }
+   },
+   "age_days": 0,
+   "palette": "MODIS_Chlorophyll",
+   "categorical": false
+  },
+  {
+   "label": "Sea Surface Temperature (L3, Night, Daily, Mid Infrared, 4 km, MODIS, Aqua)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily",
+   "wmts_layer": "MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Sea_Surface_Temperature_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2002-07-04",
+     "2017-12-31",
+     "P1D"
+    ],
+    [
+     "2018-01-01",
+     "2019-11-30",
+     "P1D"
+    ],
+    [
+     "2019-12-02",
+     "2019-12-02",
+     "P1D"
+    ],
+    [
+     "2019-12-12",
+     "2022-03-31",
+     "P1D"
+    ],
+    [
+     "2022-04-17",
+     "2023-01-24",
+     "P1D"
+    ],
+    [
+     "2023-01-26",
+     "2023-02-01",
+     "P1D"
+    ],
+    [
+     "2023-02-04",
+     "2024-03-01",
+     "P1D"
+    ],
+    [
+     "2024-04-02",
+     "2024-06-01",
+     "P1D"
+    ],
+    [
+     "2024-07-02",
+     "2024-08-02",
+     "P1D"
+    ],
+    [
+     "2024-08-06",
+     "2024-08-08",
+     "P1D"
+    ],
+    [
+     "2024-08-10",
+     "2024-08-15",
+     "P1D"
+    ],
+    [
+     "2024-08-17",
+     "2024-08-22",
+     "P1D"
+    ],
+    [
+     "2024-08-24",
+     "2024-08-24",
+     "P1D"
+    ],
+    [
+     "2024-08-26",
+     "2024-08-26",
+     "P1D"
+    ],
+    [
+     "2024-08-28",
+     "2024-08-29",
+     "P1D"
+    ],
+    [
+     "2024-08-31",
+     "2025-03-31",
+     "P1D"
+    ],
+    [
+     "2025-04-02",
+     "2025-04-03",
+     "P1D"
+    ],
+    [
+     "2025-04-05",
+     "2025-04-06",
+     "P1D"
+    ],
+    [
+     "2025-04-08",
+     "2025-04-10",
+     "P1D"
+    ],
+    [
+     "2025-04-12",
+     "2025-09-16",
+     "P1D"
+    ],
+    [
+     "2025-09-18",
+     "2025-10-21",
+     "P1D"
+    ],
+    [
+     "2025-10-23",
+     "2025-11-08",
+     "P1D"
+    ],
+    [
+     "2025-11-10",
+     "2026-05-01",
+     "P1D"
+    ]
+   ],
+   "t0": "2002-07-04",
+   "t1": "2026-05-01",
+   "default_day": "2026-05-01",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
+   },
+   "age_days": 171,
+   "palette": "MODIS_Sea_Surface_Temperature",
+   "categorical": false
+  },
+  {
+   "label": "Sea Surface Temperature (L3, Night, Daily, Mid Infrared, 9 km, MODIS, Aqua)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily",
+   "wmts_layer": "MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Sea_Surface_Temperature_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2002-07-04",
+     "2017-12-31",
+     "P1D"
+    ],
+    [
+     "2018-01-01",
+     "2019-11-30",
+     "P1D"
+    ],
+    [
+     "2019-12-02",
+     "2019-12-02",
+     "P1D"
+    ],
+    [
+     "2019-12-12",
+     "2022-03-31",
+     "P1D"
+    ],
+    [
+     "2022-04-17",
+     "2023-02-01",
+     "P1D"
+    ],
+    [
+     "2023-02-04",
+     "2024-03-01",
+     "P1D"
+    ],
+    [
+     "2024-04-02",
+     "2024-06-01",
+     "P1D"
+    ],
+    [
+     "2024-07-02",
+     "2024-08-02",
+     "P1D"
+    ],
+    [
+     "2024-08-06",
+     "2024-08-08",
+     "P1D"
+    ],
+    [
+     "2024-08-10",
+     "2024-08-15",
+     "P1D"
+    ],
+    [
+     "2024-08-17",
+     "2024-08-22",
+     "P1D"
+    ],
+    [
+     "2024-08-24",
+     "2024-08-24",
+     "P1D"
+    ],
+    [
+     "2024-08-26",
+     "2024-08-26",
+     "P1D"
+    ],
+    [
+     "2024-08-28",
+     "2024-08-29",
+     "P1D"
+    ],
+    [
+     "2024-08-31",
+     "2025-03-31",
+     "P1D"
+    ],
+    [
+     "2025-04-02",
+     "2025-04-03",
+     "P1D"
+    ],
+    [
+     "2025-04-05",
+     "2025-04-06",
+     "P1D"
+    ],
+    [
+     "2025-04-08",
+     "2025-04-10",
+     "P1D"
+    ],
+    [
+     "2025-04-12",
+     "2025-10-06",
+     "P1D"
+    ],
+    [
+     "2025-10-08",
+     "2025-11-09",
+     "P1D"
+    ],
+    [
+     "2025-11-11",
+     "2025-12-05",
+     "P1D"
+    ],
+    [
+     "2025-12-07",
+     "2025-12-24",
+     "P1D"
+    ],
+    [
+     "2025-12-26",
+     "2026-05-01",
+     "P1D"
+    ]
+   ],
+   "t0": "2002-07-04",
+   "t1": "2026-05-01",
+   "default_day": "2026-05-01",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
+   },
+   "age_days": 171,
+   "palette": "MODIS_Sea_Surface_Temperature",
+   "categorical": false
+  },
+  {
+   "label": "Sea Surface Temperature (L3, Night, Daily, Thermal, 4 km, MODIS, Aqua)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily",
+   "wmts_layer": "MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Sea_Surface_Temperature_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2002-07-04",
+     "2017-12-31",
+     "P1D"
+    ],
+    [
+     "2018-01-01",
+     "2019-11-30",
+     "P1D"
+    ],
+    [
+     "2019-12-02",
+     "2019-12-02",
+     "P1D"
+    ],
+    [
+     "2019-12-12",
+     "2022-03-31",
+     "P1D"
+    ],
+    [
+     "2022-04-17",
+     "2023-02-01",
+     "P1D"
+    ],
+    [
+     "2023-02-04",
+     "2024-03-01",
+     "P1D"
+    ],
+    [
+     "2024-04-02",
+     "2024-06-01",
+     "P1D"
+    ],
+    [
+     "2024-07-02",
+     "2024-08-02",
+     "P1D"
+    ],
+    [
+     "2024-08-06",
+     "2024-08-08",
+     "P1D"
+    ],
+    [
+     "2024-08-10",
+     "2024-08-15",
+     "P1D"
+    ],
+    [
+     "2024-08-17",
+     "2024-08-22",
+     "P1D"
+    ],
+    [
+     "2024-08-24",
+     "2024-08-24",
+     "P1D"
+    ],
+    [
+     "2024-08-26",
+     "2024-08-26",
+     "P1D"
+    ],
+    [
+     "2024-08-28",
+     "2024-08-29",
+     "P1D"
+    ],
+    [
+     "2024-08-31",
+     "2025-10-26",
+     "P1D"
+    ],
+    [
+     "2025-10-28",
+     "2025-11-07",
+     "P1D"
+    ],
+    [
+     "2025-11-09",
+     "2025-11-19",
+     "P1D"
+    ],
+    [
+     "2025-11-21",
+     "2025-12-01",
+     "P1D"
+    ],
+    [
+     "2025-12-03",
+     "2025-12-18",
+     "P1D"
+    ],
+    [
+     "2025-12-20",
+     "2026-05-01",
+     "P1D"
+    ]
+   ],
+   "t0": "2002-07-04",
+   "t1": "2026-05-01",
+   "default_day": "2026-05-01",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Sea_Surface_Temperature.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "tool": "ingest_ephemeral",
+    "args": {
+     "source": "mur_sst"
+    },
+    "collection": "C2036880657-POCLOUD-analysed_sst",
+    "note": "the collection is corrupted on scattered days (every day since 2026-07-02 among them) \u2014 8-bit-wrapped integers, which the read tools refuse"
+   },
+   "age_days": 171,
+   "palette": "MODIS_Sea_Surface_Temperature",
+   "categorical": false
+  },
+  {
+   "label": "Chlorophyll A (L2, MODIS, Terra)",
+   "group": [
+    "Nowcast",
+    "Chlorophyll"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_MODIS_Terra_L2_Chlorophyll_A",
+   "wmts_layer": "MODIS_Terra_L2_Chlorophyll_A",
+   "matrix_set": "GoogleMapsCompatible_Level7",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_L2_Chlorophyll_A/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Chlorophyll_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2000-02-24",
+     "2000-04-25",
+     "P1D"
+    ],
+    [
+     "2000-04-29",
+     "2000-08-06",
+     "P1D"
+    ],
+    [
+     "2000-08-18",
+     "2000-10-26",
+     "P1D"
+    ],
+    [
+     "2000-10-28",
+     "2001-06-15",
+     "P1D"
+    ],
+    [
+     "2001-07-03",
+     "2002-03-19",
+     "P1D"
+    ],
+    [
+     "2002-03-29",
+     "2002-04-14",
+     "P1D"
+    ],
+    [
+     "2002-04-16",
+     "2003-12-16",
+     "P1D"
+    ],
+    [
+     "2003-12-25",
+     "2004-02-18",
+     "P1D"
+    ],
+    [
+     "2004-02-20",
+     "2004-09-11",
+     "P1D"
+    ],
+    [
+     "2004-09-13",
+     "2008-12-20",
+     "P1D"
+    ],
+    [
+     "2008-12-24",
+     "2016-02-18",
+     "P1D"
+    ],
+    [
+     "2016-02-24",
+     "2022-10-10",
+     "P1D"
+    ],
+    [
+     "2022-10-28",
+     "2023-10-02",
+     "P1D"
+    ],
+    [
+     "2025-02-11",
+     "2025-06-17",
+     "P1D"
+    ],
+    [
+     "2025-06-19",
+     "2025-07-27",
+     "P1D"
+    ],
+    [
+     "2025-07-29",
+     "2025-08-08",
+     "P1D"
+    ],
+    [
+     "2025-08-10",
+     "2025-09-19",
+     "P1D"
+    ],
+    [
+     "2025-09-21",
+     "2026-10-19",
+     "P1D"
+    ]
+   ],
+   "t0": "2000-02-24",
+   "t1": "2026-10-19",
+   "default_day": "2026-10-19",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
+   "maxzoom": 7,
+   "equivalent": {
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "modis"
+    },
+    "note": "Aqua's product \u2014 same instrument, the afternoon orbit; Terra's own L3m is not wired"
+   },
+   "age_days": 0,
+   "palette": "MODIS_Chlorophyll",
+   "categorical": false
+  },
+  {
+   "label": "Chlorophyll a (OCI, PACE)",
+   "group": [
+    "Nowcast",
+    "Chlorophyll"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_OCI_PACE_Chlorophyll_a",
+   "wmts_layer": "OCI_PACE_Chlorophyll_a",
+   "matrix_set": "GoogleMapsCompatible_Level7",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OCI_PACE_Chlorophyll_a/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_Chlorophyll_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2024-02-25",
+     "2024-03-12",
+     "P1D"
+    ],
+    [
+     "2024-03-15",
+     "2024-03-25",
+     "P1D"
+    ],
+    [
+     "2024-03-28",
+     "2024-05-24",
+     "P1D"
+    ],
+    [
+     "2024-05-30",
+     "2024-09-08",
+     "P1D"
+    ],
+    [
+     "2024-09-11",
+     "2024-10-16",
+     "P1D"
+    ],
+    [
+     "2024-10-18",
+     "2024-12-03",
+     "P1D"
+    ],
+    [
+     "2024-12-05",
+     "2025-01-01",
+     "P1D"
+    ],
+    [
+     "2025-01-03",
+     "2025-05-07",
+     "P1D"
+    ],
+    [
+     "2025-05-09",
+     "2025-12-15",
+     "P1D"
+    ],
+    [
+     "2025-12-17",
+     "2026-02-09",
+     "P1D"
+    ],
+    [
+     "2026-02-11",
+     "2026-03-19",
+     "P1D"
+    ],
+    [
+     "2026-03-21",
+     "2026-10-19",
+     "P1D"
+    ]
+   ],
+   "t0": "2024-02-25",
+   "t1": "2026-10-19",
+   "default_day": "2026-10-19",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_Chlorophyll.xml",
+   "maxzoom": 7,
+   "equivalent": {
+    "tool": "ingest_chlorophyll",
+    "args": {
+     "sensor": "pace"
+    },
+    "collection": "C3620139643-OB_CLOUD-chlor_a",
+    "note": "PACE is daily-only when recent; the pgSTAC collection ends 2026-03-25"
+   },
+   "age_days": 0,
+   "palette": "MODIS_Chlorophyll",
+   "categorical": false
+  },
+  {
+   "label": "Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-HLS)",
+   "group": [
+    "Nowcast",
+    "Flooding"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS",
+   "wmts_layer": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+   "matrix_set": "GoogleMapsCompatible_Level12",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/{time}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/OPERA_Dynamic_Surface_Water_Extent_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2016-01-07",
+     "2019-12-31",
+     "P1D"
+    ],
+    [
+     "2023-01-01",
+     "2023-01-04",
+     "P1D"
+    ],
+    [
+     "2023-01-06",
+     "2024-06-02",
+     "P1D"
+    ],
+    [
+     "2024-06-04",
+     "2025-08-06",
+     "P1D"
+    ],
+    [
+     "2025-08-08",
+     "2026-10-11",
+     "P1D"
+    ]
+   ],
+   "t0": "2016-01-07",
+   "t1": "2026-10-11",
+   "default_day": "2026-10-11",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml",
+   "maxzoom": 12,
+   "equivalent": null,
+   "age_days": 8,
+   "palette": "OPERA_Dynamic_Surface_Water_Extent",
+   "categorical": true
+  },
+  {
+   "label": "Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-S1)",
+   "group": [
+    "Nowcast",
+    "Flooding"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1",
+   "wmts_layer": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+   "matrix_set": "GoogleMapsCompatible_Level12",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1/default/{time}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/OPERA_Dynamic_Surface_Water_Extent_S1_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2023-12-15",
+     "2023-12-15",
+     "P1D"
+    ],
+    [
+     "2023-12-18",
+     "2023-12-20",
+     "P1D"
+    ],
+    [
+     "2023-12-24",
+     "2023-12-24",
+     "P1D"
+    ],
+    [
+     "2024-08-21",
+     "2024-10-04",
+     "P1D"
+    ],
+    [
+     "2024-10-06",
+     "2024-11-10",
+     "P1D"
+    ],
+    [
+     "2024-11-12",
+     "2024-11-22",
+     "P1D"
+    ],
+    [
+     "2024-11-24",
+     "2025-02-17",
+     "P1D"
+    ],
+    [
+     "2025-02-19",
+     "2025-08-25",
+     "P1D"
+    ],
+    [
+     "2025-08-27",
+     "2025-09-04",
+     "P1D"
+    ],
+    [
+     "2025-09-06",
+     "2025-09-15",
+     "P1D"
+    ],
+    [
+     "2025-09-17",
+     "2025-10-22",
+     "P1D"
+    ],
+    [
+     "2025-10-24",
+     "2026-10-19",
+     "P1D"
+    ]
+   ],
+   "t0": "2023-12-15",
+   "t1": "2026-10-19",
+   "default_day": "2026-10-19",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent_S1.xml",
+   "maxzoom": 12,
+   "equivalent": null,
+   "age_days": 0,
+   "palette": "OPERA_Dynamic_Surface_Water_Extent_S1",
+   "categorical": true
+  },
+  {
+   "label": "Sea Surface Salinity (L3, CAP, 8-Day Running Mean, Radiometer, SMAP)",
+   "group": [
+    "Nowcast",
+    "Salinity"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean",
+   "wmts_layer": "SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/SMAP_Sea_Surface_Salinity_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2015-05-08",
+     "2020-12-19",
+     "P1D"
+    ],
+    [
+     "2020-12-21",
+     "2022-10-08",
+     "P1D"
+    ],
+    [
+     "2022-10-10",
+     "2023-01-28",
+     "P1D"
+    ],
+    [
+     "2023-02-11",
+     "2023-08-14",
+     "P1D"
+    ],
+    [
+     "2023-08-16",
+     "2023-11-10",
+     "P1D"
+    ],
+    [
+     "2023-11-12",
+     "2024-06-03",
+     "P1D"
+    ],
+    [
+     "2024-07-10",
+     "2024-09-30",
+     "P1D"
+    ],
+    [
+     "2024-10-05",
+     "2025-01-07",
+     "P1D"
+    ],
+    [
+     "2025-01-24",
+     "2025-05-07",
+     "P1D"
+    ],
+    [
+     "2025-05-09",
+     "2025-06-07",
+     "P1D"
+    ],
+    [
+     "2025-06-09",
+     "2025-08-14",
+     "P1D"
+    ],
+    [
+     "2025-08-16",
+     "2025-09-15",
+     "P1D"
+    ],
+    [
+     "2025-09-17",
+     "2025-10-23",
+     "P1D"
+    ],
+    [
+     "2025-10-25",
+     "2025-10-30",
+     "P1D"
+    ],
+    [
+     "2025-11-01",
+     "2025-11-03",
+     "P1D"
+    ],
+    [
+     "2025-11-05",
+     "2025-11-27",
+     "P1D"
+    ],
+    [
+     "2025-11-30",
+     "2025-12-27",
+     "P1D"
+    ],
+    [
+     "2025-12-29",
+     "2025-12-31",
+     "P1D"
+    ],
+    [
+     "2026-01-05",
+     "2026-02-03",
+     "P1D"
+    ],
+    [
+     "2026-02-05",
+     "2026-03-03",
+     "P1D"
+    ],
+    [
+     "2026-03-05",
+     "2026-03-27",
+     "P1D"
+    ],
+    [
+     "2026-03-29",
+     "2026-10-10",
+     "P1D"
+    ]
+   ],
+   "t0": "2015-05-08",
+   "t1": "2026-10-10",
+   "default_day": "2026-10-10",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
+    "variable": "sss_smap"
+   },
+   "age_days": 9,
+   "palette": "SMAP_Sea_Surface_Salinity",
+   "categorical": false
+  },
+  {
+   "label": "Sea Surface Salinity (L3, CAP, Monthly, Radiometer, SMAP)",
+   "group": [
+    "Nowcast",
+    "Salinity"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_SMAP_L3_Sea_Surface_Salinity_CAP_Monthly",
+   "wmts_layer": "SMAP_L3_Sea_Surface_Salinity_CAP_Monthly",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Sea_Surface_Salinity_CAP_Monthly/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/SMAP_Sea_Surface_Salinity_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2015-04-01",
+     "2022-08-01",
+     "P1M"
+    ],
+    [
+     "2022-10-01",
+     "2023-12-01",
+     "P1M"
+    ],
+    [
+     "2025-01-01",
+     "2026-09-01",
+     "P1M"
+    ]
+   ],
+   "t0": "2015-04-01",
+   "t1": "2026-09-01",
+   "default_day": "2026-09-01",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
+    "variable": "sss_smap"
+   },
+   "age_days": 48,
+   "palette": "SMAP_Sea_Surface_Salinity",
+   "categorical": false
+  },
+  {
+   "label": "SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean",
+   "group": [
+    "Nowcast",
+    "Salinity"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean",
+   "wmts_layer": "SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/SMAP_Sea_Surface_Salinity_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2015-03-31",
+     "2019-06-20",
+     "P1D"
+    ],
+    [
+     "2019-07-30",
+     "2019-11-28",
+     "P1D"
+    ],
+    [
+     "2019-12-01",
+     "2022-07-11",
+     "P1D"
+    ]
+   ],
+   "t0": "2015-03-31",
+   "t1": "2022-07-11",
+   "default_day": "2022-07-11",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "cmr_collection": "SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V6",
+    "variable": "sss_smap"
+   },
+   "age_days": 1561,
+   "stale": true,
+   "palette": "SMAP_Sea_Surface_Salinity",
+   "categorical": false
+  },
+  {
+   "label": "Sea Surface Salinity (L3, REMSS, Monthly, Radiometer, SMAP)",
+   "group": [
+    "Nowcast",
+    "Salinity"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "gibs",
+   "id": "gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly",
+   "wmts_layer": "SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly",
+   "matrix_set": "GoogleMapsCompatible_Level6",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+   "minzoom": 0,
+   "maxzoom_config": 13,
+   "legend": "https://gibs.earthdata.nasa.gov/legends/SMAP_Sea_Surface_Salinity_H.svg",
+   "time_format": "%Y-%m-%d",
+   "format": "image/png",
+   "ranges": [
+    [
+     "2015-04-01",
+     "2022-06-01",
+     "P1M"
+    ]
+   ],
+   "t0": "2015-04-01",
+   "t1": "2022-06-01",
+   "default_day": "2022-06-01",
+   "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Sea_Surface_Salinity.xml",
+   "maxzoom": 6,
+   "equivalent": {
+    "cmr_collection": "SMAP_RSS_L3_SSS_SMI_MONTHLY_V6",
+    "variable": "sss_smap"
+   },
+   "age_days": 1601,
+   "stale": true,
+   "palette": "SMAP_Sea_Surface_Salinity",
+   "categorical": false
+  },
+  {
+   "label": "2016_hurricane_matthew-PRECCON",
+   "group": [
+    "Events"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "2016_hurricane_matthew-PRECCON",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0.0,
+    0.0005
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config floor 1e-4 kg m-2 s-1 (0.36 mm/h) hides the field: MERRA-2's convective share of Matthew's rain is small, and at landfall (2016-10-08 12:30) only 3.6% of the East Coast box exceeds it, max 9e-4. 0-5e-4 on the zero-anchored ramp shows the rain bands",
+     "measured": "2026-09-25"
+    }
+   ]
+  },
+  {
+   "label": "2016_hurricane_matthew-PRECTOT",
+   "group": [
+    "Events"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "2016_hurricane_matthew-PRECTOT",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "2016_hurricane_matthew-PRECTOTCORR",
+   "group": [
+    "Events"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "2016_hurricane_matthew-PRECTOTCORR",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "convective precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Precipitation"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C1276812838-GES_DISC-PRECCON",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": " mm/h",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "total precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Precipitation"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C1276812838-GES_DISC-PRECTOT",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": " mm/h",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "bias-corrected total precipitation (MERRA-2 C1276812838)",
+   "group": [
+    "Nowcast",
+    "Precipitation"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C1276812838-GES_DISC-PRECTOTCORR",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": " mm/h",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "[old] SST (MUR 1 km NRT, May to Aug 2025)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C1996881146-POCLOUD-analysed_sst",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    270,
+    310
+   ],
+   "unit": " Kelvin",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "[old] SST anomaly (MUR 1 km NRT, May to Aug 2025)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C1996881146-POCLOUD-sst_anomaly",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    10
+   ],
+   "unit": " Kelvin",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "SST (MUR 0.25\u00b0 Final, 2018 and Jun 2025 onward)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C2036880657-POCLOUD-analysed_sst",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    270,
+    310
+   ],
+   "unit": " Kelvin",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "SST anomaly (MUR 0.25\u00b0 Final, 2018 and Jun 2025 onward)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Temperature"
+   ],
+   "visible_upstream": true,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C2036880657-POCLOUD-sst_anomaly",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    10
+   ],
+   "unit": " Kelvin",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Sea Surface Height (SWOT Level 2 KaRIn Low Rate)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssh_karin_2",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    -35.0,
+    -20.0
+   ],
+   "unit": "m",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": null,
+     "measured": "2026-09-29"
+    }
+   ]
+  },
+  {
+   "label": "Sea Surface Height Anomaly (SWOT Level 2 KaRIn Low Rate)",
+   "group": [
+    "Nowcast",
+    "Sea Surface Height"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C3233942278-POCLOUD-ssha_karin_2",
+   "cmap": "bwr",
+   "cmap_upstream": "bwr",
+   "rescale": [
+    -10,
+    10
+   ],
+   "unit": "m",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Phytoplankton Carbon (PACE OCI L2 NRT C4124887054)",
+   "group": [
+    "Nowcast",
+    "Phytoplankton"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C4124887054-OB_CLOUD-carbon_phyto",
+   "cmap": "turbo",
+   "cmap_upstream": "turbo",
+   "rescale": [
+    0,
+    1000
+   ],
+   "unit": "mg m^-3",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Chlorophyll a (PACE OCI L2 NRT C4124887054)",
+   "group": [
+    "Nowcast",
+    "Chlorophyll"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C4124887054-OB_CLOUD-chlor_a",
+   "cmap": "turbo",
+   "cmap_upstream": "turbo",
+   "rescale": [
+    0,
+    104
+   ],
+   "unit": "mg m^-3",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Particulate Organic Carbon (PACE OCI L2 NRT C4124887054)",
+   "group": [
+    "Nowcast",
+    "Phytoplankton"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C4124887054-OB_CLOUD-poc",
+   "cmap": "turbo",
+   "cmap_upstream": "turbo",
+   "rescale": [
+    0,
+    2000
+   ],
+   "unit": "mg m^-3",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Kd@490 nm (PACE IOP NRT)",
+   "group": [
+    "Nowcast",
+    "Water Clarity"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "C4124887231-OB_CLOUD-Kd_wavelength_490",
+   "cmap": "turbo",
+   "cmap_upstream": "turbo",
+   "rescale": [
+    0,
+    10
+   ],
+   "unit": "m^-1",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "NOAA Maryland DEM",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "MD_GCS_3m_NAVDm",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    300
+   ],
+   "unit": "m",
+   "minzoom": 0,
+   "maxzoom": 30,
+   "time_enabled": false
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-forecast-oxygen",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-forecast-oxygen",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    200,
+    320
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-forecast-phytoplankton",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    100
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-forecast-salt",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-forecast-salt",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    50
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-forecast-temp",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-forecast-temp",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0.0,
+    30.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-nowcast-oxygen",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    220,
+    320
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-nowcast-phytoplankton",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    100
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-nowcast-salt",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-nowcast-salt",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    50
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-bottom-nowcast-temp",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-bottom-nowcast-temp",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0.0,
+    30.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-forecast-oxygen",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-forecast-oxygen",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    200,
+    320
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-forecast-phytoplankton",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    100
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-forecast-salt",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-forecast-salt",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    50
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-forecast-temp",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-forecast-temp",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0.0,
+    30.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-nowcast-oxygen",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-nowcast-oxygen",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    200,
+    320
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-nowcast-phytoplankton",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    100
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-nowcast-salt",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-nowcast-salt",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    50
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "chesroms_ECB_HR_avg-surface-nowcast-temp",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "chesroms_ECB_HR_avg-surface-nowcast-temp",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0.0,
+    30.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "Daily Flood Prediction - SoilMoist_tavg_0",
+   "group": [
+    "Nowcast",
+    "Flooding"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "daily_flood_prediction-SoilMoist_tavg_0",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0.1,
+    0.4
+   ],
+   "unit": " m\u00b3/m\u00b3",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Daily Flood Prediction - TotalPrecip_tavg",
+   "group": [
+    "Nowcast",
+    "Precipitation"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "daily_flood_prediction-TotalPrecip_tavg",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    0.001
+   ],
+   "unit": " mm/h",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Daily Flood Prediction - FloodedFrac_tavg",
+   "group": [
+    "Forecast",
+    "Flooding"
+   ],
+   "visible_upstream": true,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "daily_flood_prediction_forecast-FloodedFrac_tavg",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0,
+    1
+   ],
+   "unit": "% flooded",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Gridded Population of the World v4",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "gpw_v4",
+   "cmap": "jet",
+   "cmap_upstream": "jet",
+   "rescale": [
+    0,
+    6000
+   ],
+   "unit": " persons/km\u00b2",
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true
+  },
+  {
+   "label": "Josh Flood",
+   "group": [
+    "Workflow Outputs"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "joshua_d_rodriguez_jpl_nasa_gov-FloodedFrac_tavg",
+   "cmap": "greys",
+   "cmap_upstream": "Greys",
+   "rescale": null,
+   "unit": null,
+   "minzoom": 0,
+   "maxzoom": 20,
+   "time_enabled": false,
+   "override": [
+    {
+     "reason": "site config bug: the 'Josh Flood' node's url is missing the 'stac-collection:' prefix, so MMGIS treats a real pgSTAC id as a raw URL. The collection does exist, so we read it as the STAC id it is",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "impacted_population sarah_emergency-coastal_gov",
+   "group": [
+    "Workflow Outputs"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "sarah_emergency-coastal_gov-impacted_population",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0.0,
+    4500.0
+   ],
+   "unit": null,
+   "minzoom": 3,
+   "maxzoom": 30,
+   "time_enabled": true,
+   "override": [
+    {
+     "reason": "MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "Working Flood",
+   "group": [
+    "Workflow Outputs"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "stac",
+   "id": "sujen_shah_jpl_nasa_gov-impacted_population",
+   "cmap": "viridis",
+   "cmap_upstream": "viridis",
+   "rescale": [
+    0.0,
+    4500.0
+   ],
+   "unit": null,
+   "minzoom": 0,
+   "maxzoom": 20,
+   "time_enabled": false,
+   "override": [
+    {
+     "reason": "MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
+     "measured": "2026-09-19"
+    }
+   ]
+  },
+  {
+   "label": "tl_2024_us_county raster",
+   "group": [
+    "Boundaries"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "unreachable",
+   "id": "dead_tl_2024_us_county_raster",
+   "url": "http://100.21.202.199:8880/geoserver/czdt/gwc/service/wmts?layer=czdt%3Atl_2024_us_county&style=&tilematrixset=GoogleCRS84Quad&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image%2Fpng&TileMatrix=GoogleCRS84Quad%3A{z}&TileCol={x}&TileRow={y}",
+   "why": "plain HTTP on a bare IP \u2014 blocked as mixed content on an HTTPS console. The same layer is served over HTTPS as czdt:tl_2024_us_county"
+  },
+  {
+   "label": "Impacted Aquaculture",
+   "group": [
+    "Impact Assessment"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "wms",
+   "id": "wms_impacted_aquaculture",
+   "type_name": "czdt:impacted_aquaculture",
+   "geoserver": "https://iss.czdt.smce.nasa.gov/geoserver/czdt",
+   "style": {
+    "color": "#01a5cf",
+    "fillColor": "#FFFFFF",
+    "fillOpacity": 0.8,
+    "weight": 2
+   },
+   "wfs_max_features": 100000,
+   "geometry_field": "geom",
+   "attrs": [
+    {
+     "name": "classification",
+     "type": "string"
+    },
+    {
+     "name": "time",
+     "type": "dateTime"
+    },
+    {
+     "name": "num_samples",
+     "type": "double"
+    },
+    {
+     "name": "impacted_fraction",
+     "type": "double"
+    },
+    {
+     "name": "min_value",
+     "type": "double"
+    },
+    {
+     "name": "max_value",
+     "type": "double"
+    },
+    {
+     "name": "mean_value",
+     "type": "double"
+    },
+    {
+     "name": "median_value",
+     "type": "double"
+    }
+   ],
+   "label_field": "classification",
+   "value_fields": [
+    "impacted_fraction",
+    "mean_value"
+   ],
+   "wms": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/wms",
+   "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
+  },
+  {
+   "label": "Impacted Population",
+   "group": [
+    "Impact Assessment"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "wms",
+   "id": "wms_impacted_population",
+   "type_name": "czdt:impacted_population",
+   "geoserver": "https://iss.czdt.smce.nasa.gov/geoserver/czdt",
+   "style": {
+    "color": "#e208f6",
+    "fillColor": "rgba(255, 255, 255, 0)",
+    "fillOpacity": 0.8,
+    "weight": 2
+   },
+   "wfs_max_features": 100000,
+   "geometry_field": "geom",
+   "attrs": [
+    {
+     "name": "GEOIDFQ",
+     "type": "string"
+    },
+    {
+     "name": "NAMELSAD",
+     "type": "string"
+    },
+    {
+     "name": "population",
+     "type": "long"
+    }
+   ],
+   "label_field": "NAMELSAD",
+   "value_fields": [
+    "population"
+   ],
+   "wms": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/wms",
+   "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
+  },
+  {
+   "label": "Shellfish",
+   "group": [
+    "Other"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "wms",
+   "id": "wms_shellfish",
+   "type_name": "czdt:shellfish",
+   "geoserver": "https://iss.czdt.smce.nasa.gov/geoserver/czdt",
+   "style": {
+    "color": "#02c8fa",
+    "fillColor": "#FFFFFF",
+    "fillOpacity": 0.8,
+    "weight": 2
+   },
+   "wfs_max_features": 10000,
+   "geometry_field": "geom",
+   "attrs": [
+    {
+     "name": "classification",
+     "type": "string"
+    }
+   ],
+   "label_field": "classification",
+   "value_fields": [],
+   "wms": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/wms",
+   "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
+  },
+  {
+   "label": "tl_2024_us_county",
+   "group": [
+    "Boundaries"
+   ],
+   "visible_upstream": false,
+   "opacity": 1,
+   "kind": "wms",
+   "id": "wms_tl_2024_us_county",
+   "type_name": "czdt:tl_2024_us_county",
+   "geoserver": "https://iss.czdt.smce.nasa.gov/geoserver/czdt",
+   "style": {
+    "color": "#f0040e",
+    "fillColor": "rgba(255, 255, 255, 0)",
+    "fillOpacity": 0.8,
+    "weight": 2
+   },
+   "wfs_max_features": 10000,
+   "geometry_field": "the_geom",
+   "attrs": [
+    {
+     "name": "STATEFP",
+     "type": "string"
+    },
+    {
+     "name": "COUNTYFP",
+     "type": "string"
+    },
+    {
+     "name": "COUNTYNS",
+     "type": "string"
+    },
+    {
+     "name": "GEOID",
+     "type": "string"
+    },
+    {
+     "name": "GEOIDFQ",
+     "type": "string"
+    },
+    {
+     "name": "NAME",
+     "type": "string"
+    },
+    {
+     "name": "NAMELSAD",
+     "type": "string"
+    },
+    {
+     "name": "LSAD",
+     "type": "string"
+    },
+    {
+     "name": "CLASSFP",
+     "type": "string"
+    },
+    {
+     "name": "MTFCC",
+     "type": "string"
+    },
+    {
+     "name": "CSAFP",
+     "type": "string"
+    },
+    {
+     "name": "CBSAFP",
+     "type": "string"
+    },
+    {
+     "name": "METDIVFP",
+     "type": "string"
+    },
+    {
+     "name": "FUNCSTAT",
+     "type": "string"
+    },
+    {
+     "name": "ALAND",
+     "type": "long"
+    },
+    {
+     "name": "AWATER",
+     "type": "long"
+    },
+    {
+     "name": "INTPTLAT",
+     "type": "string"
+    },
+    {
+     "name": "INTPTLON",
+     "type": "string"
+    }
+   ],
+   "label_field": "NAMELSAD",
+   "value_fields": [
+    "ALAND"
+   ],
+   "wms": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/wms",
+   "wfs": "https://iss.czdt.smce.nasa.gov/geoserver/czdt/ows"
+  }
+ ],
+ "notes": [
+  "HIDDEN    C3233942278-POCLOUD-ssh_karin \u2014 on the site's tree, left off ours (HIDE)",
+  "HIDDEN    C3233942278-POCLOUD-ssha_karin \u2014 on the site's tree, left off ours (HIDE)",
+  "OVERRIDE  sujen_shah_jpl_nasa_gov-impacted_population: rescale [0, 4499.10791015625] -> [0.0, 4500.0] \u2014 MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
+  "OVERRIDE  joshua_d_rodriguez_jpl_nasa_gov-FloodedFrac_tavg: site config bug: the 'Josh Flood' node's url is missing the 'stac-collection:' prefix, so MMGIS treats a real pgSTAC id as a raw URL. The collection does exist, so we read it as the STAC id it is",
+  "OVERRIDE  sarah_emergency-coastal_gov-impacted_population: rescale [0, 1] -> [0.0, 4500.0] \u2014 MMGIS carries two impacted_population nodes, one a 0-1 fraction and one a head count whose cogMax is the run's own 4499.108 max. These collections are counts; 0-4500 renders both the same way and keeps the legend readable",
+  "OVERRIDE  C3233942278-POCLOUD-ssh_karin_2: rescale [-50, 150] -> [-35.0, -20.0]",
+  "OVERRIDE  2016_hurricane_matthew-PRECCON: rescale [0.0001, 0.001] -> [0.0, 0.0005] \u2014 config floor 1e-4 kg m-2 s-1 (0.36 mm/h) hides the field: MERRA-2's convective share of Matthew's rain is small, and at landfall (2016-10-08 12:30) only 3.6% of the East Coast box exceeds it, max 9e-4. 0-5e-4 on the zero-anchored ramp shows the rain bands",
+  "OVERRIDE  chesroms_ECB_HR_avg-bottom-forecast-temp: rescale [0, 102] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "OVERRIDE  chesroms_ECB_HR_avg-surface-forecast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "OVERRIDE  chesroms_ECB_HR_avg-surface-nowcast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "OVERRIDE  chesroms_ECB_HR_avg-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "OVERRIDE  chesroms_ECB_HR_avg-bottom-nowcast-temp: rescale [0, 100] -> [0.0, 30.0] \u2014 config says 0-100 degC; ChesROMS water temperature in the bay never leaves 0-30, so the config range puts every real value in the bottom third of the ramp",
+  "SKIPPED   dead_tl_2024_us_county_raster \u2014 plain HTTP on a bare IP \u2014 blocked as mixed content on an HTTPS console. The same layer is served over HTTPS as czdt:tl_2024_us_county",
+  "DEAD  18be8ecd-343c-4648-b51a-ef5af2bf0265_population \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  chesroms_ECB_HR_avg-oxygen \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  chesroms_ECB_HR_avg-salt \u2014 in the mission config, absent from pgSTAC",
+  "DEAD  chesroms_ECB_HR_avg-temp \u2014 in the mission config, absent from pgSTAC",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean \u2014 newest day 2022-07-11 (1561 days old); still on the site's tree",
+  "STALE     gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly \u2014 newest day 2022-06-01 (1601 days old); still on the site's tree",
+  "UPSTREAM  all 12 GIBS nodes carry the site's blanket maxNativeZoom=13; the matrix set is the real cap and one level past it returns HTTP 400. Using capabilities: gibs_OPERA_L3_Dynamic_Surface_Water_Extent_HLS (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OPERA_L3_Dynamic_Surface_Water_Extent_Sentinel_1 (GoogleMapsCompatible_Level12: config z13 -> z12), gibs_OCI_PACE_Chlorophyll_a (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Terra_L2_Chlorophyll_A (GoogleMapsCompatible_Level7: config z13 -> z7), gibs_MODIS_Aqua_L3_SST_Thermal_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_4km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_MODIS_Aqua_L3_SST_MidIR_9km_Night_Daily (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_CAP_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_8Day_RunningMean (GoogleMapsCompatible_Level6: config z13 -> z6), gibs_SMAP_L3_Sea_Surface_Salinity_REMSS_Monthly (GoogleMapsCompatible_Level6: config z13 -> z6)",
+  "NOTE      palette MODIS_Chlorophyll is a continuous ramp (255 bins over [0.01, 20.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
+  "NOTE      palette MODIS_Sea_Surface_Temperature is a continuous ramp (215 bins over [0.0, 32.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection",
+  "NOTE      palette SMAP_Sea_Surface_Salinity is a continuous ramp (255 bins over [0.0, 40.0]) \u2014 no pixel inversion; numbers come from each row's `equivalent` float collection"
+ ]
+}
