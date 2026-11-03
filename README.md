@@ -28,7 +28,7 @@ goes, and the order of work.
 
 | path | what |
 |---|---|
-| `web/` | the map (`index.html`) and a range-capable dev server (`serve-local.py`) |
+| `web/` | the map (`index.html`), a range-capable dev server (`serve-local.py`) and a mock ESDT Record (`mock-record.py`) |
 | `adk/` | Google ADK agent that drives ingest and the map through MCP tools (CZDT; pattern for the Assistant Service) ([adk/ADK.md](adk/ADK.md)) |
 | `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools |
 | `sync/` | `reference_sync.py` writes the reference layers; `mission_sync.py` mirrors an MMGIS mission's config; `upstream_watch.py` reports each MMGIS release |
@@ -57,7 +57,7 @@ Where the layers come from, per load (all optional):
 
 | param | source |
 |---|---|
-| `stac=<STAC API>` + `titiler=<TiTiler>` | a STAC catalog and its tiler (IF-VF-02). Any pgSTAC + titiler-pgstac pair works as a stand-in until the ESDT Record exists |
+| `stac=<STAC API>` + `titiler=<TiTiler>` | a STAC catalog and its tiler (IF-VF-02). Any pgSTAC + titiler-pgstac pair works as a stand-in until the ESDT Record exists (see [STAC layers](#stac-layers)) |
 | `mmgis=<instance>` + `mission=<Name>` | an MMGIS mission's layer tree, over the mirror in `data/mission/<name>.json` |
 | `eph=<store>` / `bridge=<agent>` | layers an agent made on demand, and the agent bridge |
 | `layer=<id>[,…]` (+ `t=<day>`) | layers to switch on at load, and the day to show |
@@ -66,6 +66,29 @@ Where the layers come from, per load (all optional):
 
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.
+
+## STAC layers
+
+With `?stac=` and `?titiler=` the tree lists the catalog's collections, and each one is drawn
+the way its metadata says (02 §3.d, §4):
+
+| metadata | what the map does with it |
+|---|---|
+| `renders` (render extension) | assets, bands, expression, rescale, colormap or classes, RGB. The layer panel can change the range, lin/log and the colormap |
+| `cube:dimensions` time | the layer's dates without listing its items; prev/next and play step through them |
+| `esdt:domain`, `esdt:product` | the What Then / Now / Next / If tab and the group |
+| `esdt:model`, `model_run_id`, `scenario`, `source_datasets`, ... | the provenance card (ⓘ on the row or in the legend) and `getState().provenance` |
+| `esdt:sensitivity`, `X-ESDT-Sensitivity` | the public / restricted badge; `esdt:generalization` adds a notice |
+
+A catalog without the `esdt:` profile is listed only where its collections reach the study area.
+Until the Record exists, `web/mock-record.py` serves four NASA VEDA collections with made-up
+ESDT fields:
+
+```bash
+python3 web/mock-record.py 8766 &
+python3 web/serve-local.py 8765
+# http://localhost:8765/web/index.html?stac=http://localhost:8766/stac&titiler=https://openveda.cloud/api/raster
+```
 
 ## Viz Control API
 
@@ -107,20 +130,64 @@ Record publishes. Each row names the deliverable it stands in for (hover the row
 | Forest | aboveground biomass density and its standard error (GEDI L4B), canopy height (GEDI L3), 2019–2023 | NASA GIBS |
 | Land cover | MODIS IGBP land cover 2001–2024, JRC TMF annual change 1990–2025, Hansen tree cover loss 2001–2024 | GIBS, JRC WMS, Hansen GFC tiles |
 | Drivers | population 2000 and 2020 (GPW v4), night lights 2016, built-up extent 2010, urban expansion to 2030 | GIBS (SEDAC, VIIRS) |
-| Reference | protected areas (WDPA), elevation (ASTER GDEM), OSM roads/rivers/borders and place names | Protected Planet, GIBS |
+| Reference | protected areas (WDPA), elevation (ASTER GDEM; Copernicus DEM GLO-30, hillshaded), OSM roads/rivers/borders and place names | Protected Planet, GIBS, Mapterhorn |
 
 A click on a GIBS layer reads its pixel back through the published colormap: a class for land
 cover, a bin for the continuous ramps (e.g. `198–199 Mg/ha`). JRC TMF is read the same way
 from a small WMS image. For the yearly class layers (JRC TMF, MODIS IGBP) the popup's
 **Time series** button shows the class at that pixel for each year in the time bar's range
 (every year when it shows all time), e.g. `1990–2012 Undisturbed`, `2013–2025 Degraded forest`.
-WDPA and Hansen loss are pictures only. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
+WDPA and Hansen loss are pictures only. The Copernicus DEM click reads the elevation in metres.
+
+**Forest change (JRC TMF)** has five sublayers next to the annual change map, all following
+the time bar:
+
+| sublayer | shows |
+|---|---|
+| Deforestation by year | pixels first deforested inside the time window, darker = more recent (a click names the year) |
+| Degradation by year | the same for first degradation |
+| Forest regrowth | the AnnualChange regrowth class in the bar's year |
+| Recent disturbance hotspots | share of each ~5 km cell deforested or degraded in the 3 years to the bar's year |
+| Forest at the disturbance frontier | forest still standing in that year within 1 km of that recent disturbance |
+
+The last two answer "where to focus". The browser derives them from JRC's `DeforestationYear`,
+`DegradationYear` and `AnnualChange_{year}` WMS tiles (the `tmfx://` protocol in
+`web/index.html`). The year-per-colour table is in `sync/reference_sync.py`. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
 every GIBS layer against the capabilities document and writes the file:
 
 ```bash
 pip install -r sync/requirements.txt   # once: defusedxml, for parsing the fetched GIBS XML safely
 python3 sync/reference_sync.py
 ```
+
+### Where the data comes from
+
+Nothing in this repo holds imagery. `data/reference.json` is a catalogue only: for each layer,
+its tile URL, name, group, legend, unit and years. `sync/reference_sync.py` writes it, checking
+GIBS's capabilities document when it runs, not when the page loads. At runtime the browser
+fetches each layer's tiles **directly from its provider** as the map pans and zooms:
+
+| server | layers | how it is drawn |
+|---|---|---|
+| NASA GIBS (WMTS) | the 12 GEDI, MODIS, GPW, VIIRS, HBASE, urban expansion, ASTER GDEM and OSM rows | pre-coloured tiles, drawn as delivered |
+| UNEP-WCMC ArcGIS | protected areas (WDPA) | pre-coloured tiles |
+| Google Cloud Storage (Hansen/UMD) | tree cover loss | pre-coloured tiles |
+| EC JRC WMS | the 6 TMF layers | annual change and regrowth drawn as delivered with classes keyed out (`keyout://`); the other four recoloured in the browser for the time bar's year (`tmfx://`) |
+| Mapterhorn | Copernicus DEM GLO-30 (z12 max, ~20 m/px at the equator) | tiles hold metres, not colours: tinted and hillshaded in the browser (`demx://`); sea (0 m) left clear |
+
+The basemap (Esri imagery) and the Globe view's terrain (AWS Terrain Tiles) are external too.
+GIBS does not publish Copernicus DEM (its elevation layers are ASTER GDEM, SRTM and GEDI L3),
+which is why that row comes from Mapterhorn.
+
+A click on the map is one more small request to the same server for the value at that point.
+So every layer depends on its server being up: when one is slow or down, that layer is slow
+or empty and the rest are unaffected.
+
+The viewer can also draw layers that are not third-party tiles: PNG filmstrips and PMTiles
+archives served next to the page, and a STAC catalogue rendered by TiTiler (`?stac=…&titiler=…`,
+see [STAC layers](#stac-layers)). None is configured in this copy. That STAC + TiTiler route is
+the planned one for the ESDT products, and for our own copies of public data such as the full
+30 m CopDEM.
 
 ## Learn from MMGIS
 

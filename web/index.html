@@ -675,6 +675,36 @@ html[data-embed] #mpGrip{display:none}
    instead has to raise that rule's specificity first. */
 #legendStack.closed{display:none}
 #legendStack[hidden]{display:none}
+/* Provenance: to the legend's left, the same height off the bottom. */
+#provCard{right:220px;bottom:calc(var(--mm-bottom) + 42px);width:300px;
+  max-height:calc(100% - var(--mm-bottom) - 122px);transition:bottom .2s ease-in}
+#provCard[hidden]{display:none}
+#provCard .mp-head{cursor:default}
+#provCard .pv-x{margin-left:auto;background:none;border:none;color:var(--color-a4);font-size:15px;line-height:1;padding:0 2px}
+#provCard .pv-x:hover{color:var(--color-c-ink)}
+#provCard .mp-body{padding:8px 10px 10px;overflow:auto;font-size:10.5px;line-height:1.45;color:var(--color-f)}
+.pv-t{font-weight:650;font-size:11.5px;margin-bottom:2px}
+.pv-d{color:var(--color-a4);margin-bottom:6px}
+.pv-dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0}
+.pv-dl dt{color:var(--color-a4);white-space:nowrap}
+.pv-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.pv-dl a{color:var(--color-c-ink)}
+.pv-dl .nil{color:var(--color-a3)}
+.pv-h{margin:8px 0 3px;font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--color-h)}
+.pv-it{display:flex;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+.pv-it a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-c-ink)}
+.pv-gen{margin:6px 0 0;padding:5px 7px;border-radius:5px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--ink-2)}
+/* VIZ-10: the sensitivity tier, on a layer's tree row, legend entry and provenance card. */
+.sens{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;font-size:8px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;vertical-align:1px;line-height:13px;border:1px solid currentColor}
+.sens-public{color:var(--good)}
+.sens-restricted{color:#fff;background:var(--crit);border-color:var(--crit)}
+.sens-unlabelled{color:var(--color-a3)}
+.lg-pv{background:none;border:none;padding:0 0 0 3px;color:var(--color-a4);vertical-align:-2px;cursor:pointer}
+.lg-pv .ic{width:12px;height:12px}
+.lg-pv:hover{color:var(--color-c-ink)}
+.lg-gen{font-size:9.5px;color:var(--ink-2);margin-top:3px;padding:2px 5px;border-radius:3px;
+  background:color-mix(in srgb,var(--warn) 14%,transparent)}
 /* The basemap / Map-Globe-3D switcher lives IN the top band, at its right end, which is where
    MMGIS keeps its own Map | Globe toggle. It is absolutely positioned rather than a child of
    #mmTop because the band scrolls horizontally when the chip row overflows and this must not
@@ -786,6 +816,8 @@ html[data-embed] .lsc .lsc-h{display:none}
 .lsc .lsc-r{flex:none;background:none;border:none;color:var(--s1);font-size:12px;line-height:1;padding:0 2px;cursor:pointer}
 .lsc .lsc-r:hover:not(:disabled){color:var(--color-c)}
 .lsc .lsc-r:disabled{opacity:.35;cursor:default}
+.lcm select{flex:1;min-width:0}
+.lcm .lcm-bar{flex:none;width:44px;height:8px;border-radius:2px}
 /* MMGIS's .timeDisplay drawer: its TIME heading colour (--color-h) on the label, the extent
    beside it, and the "set the window to this extent" crosshair at the end. */
 .ltime{display:flex;align-items:center;gap:6px;margin:0 5px 5px 27px}
@@ -1244,6 +1276,11 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <div class="mp-head" data-toggle="legendStack"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>Legend</div>
           <div class="mp-body" id="legendBody"></div>
         </div>
+        <!-- VIZ-07: one layer's provenance, opened from its ⓘ in the tree or the legend. -->
+        <div class="mpanel" id="provCard" hidden role="dialog" aria-label="Layer provenance">
+          <div class="mp-head"><span>Provenance</span><button class="pv-x" id="provX" title="Close" aria-label="Close">×</button></div>
+          <div class="mp-body" id="provBody"></div>
+        </div>
 
         <!-- MMGIS's bottom-left pair: north arrow over the map scale. Geometry and why it is here
              rather than as MapLibre controls: see #mmNav in the stylesheet. The two needle halves
@@ -1365,6 +1402,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
         <b>ESDT layers</b> — Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors (JPL); source data and models from the project's partner institutions.
         <b>Reference layers</b> — NASA <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">GIBS</a>
         (GEDI L3/L4B from the ORNL DAAC, MODIS MCD12Q1, SEDAC GPW v4, HBASE and urban expansion, VIIRS Black Marble, ASTER GDEM, OSM reference);
+        <b>Topography</b> — Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; tiles by <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a>;
         Hansen/UMD/Google/USGS/NASA Global Forest Change v1.12; EC JRC Tropical Moist Forest (Vancutsem et al. 2021);
         UNEP-WCMC and IUCN, <a href="https://www.protectedplanet.net/" target="_blank" rel="noopener">Protected Planet</a> (WDPA).
         <b>Tool icons</b> — <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a>
@@ -1680,6 +1718,110 @@ const TITILER=(_ROOTQ.get('titiler')||'').replace(/\/+$/,'');
 const HAS_STAC=/^https?:\/\//i.test(STAC);
 const ISS=(_ROOTQ.get('mmgis')||STAC.replace(/\/stac\/?$/,'')).replace(/\/+$/,'');
 
+// ---------- STAC-driven layers ----------
+// What a collection says about itself, read once from the catalog (IF-VF-02; 02 §3.d, §4): the
+// `render` extension styles it, `cube:dimensions` gives its time steps, and the `esdt:` profile
+// its tab, group, provenance and sensitivity. A side map like MISSION, because loadCatalog
+// rebuilds the rows themselves on every load.
+const STACMETA=new Map();
+const ESDT_KEYS=['domain','product','scenario','model','model_run_id','horizon','ensemble_member',
+  'sensitivity','version','source_datasets','generalization','processed'];
+const DOMAINS=['what-then','what-now','what-next','what-if'];
+// A field on the collection, or a summary holding one value: a profile field that is the same on
+// every item is often published only as a summary.
+function colField(c,k){
+  if(c[k]!=null) return c[k];
+  const s=c.summaries&&c.summaries[k];
+  return Array.isArray(s)&&s.length===1?s[0]:undefined;
+}
+function stacMeta(c){
+  const R=c.renders||{}, rk=R.default?'default':Object.keys(R)[0];
+  const render=rk?{key:rk,...R[rk]}:null;
+  const ia=c.item_assets||{};
+  const isData=k=>(ia[k].roles||[]).includes('data')&&/tiff|zarr|netcdf/i.test(ia[k].type||'');
+  const asset=(render&&render.assets&&render.assets[0])||Object.keys(ia).find(isData)||'asset';
+  const band=((ia[asset]||{})['raster:bands']||[])[0]||{};
+  const esdt={};
+  for(const k of ESDT_KEYS){ const v=colField(c,'esdt:'+k); if(v!=null&&v!=='') esdt[k]=v; }
+  let time=null; const dims=[];
+  for(const [name,x] of Object.entries(c['cube:dimensions']||{})){
+    if(x.type==='temporal') time={name,step:x.step||null,values:x.values||null,extent:x.extent||null};
+    else if(x.type!=='spatial') dims.push({name,values:x.values||null,extent:x.extent||null,unit:x.unit||null});
+  }
+  // RGB: a render with no colormap and no expression, over three bands or three assets.
+  const rgb=!!render&&!render.colormap_name&&!render.colormap&&!render.expression
+    &&((render.bidx||[]).length>=3||(render.assets||[]).length>=3||(render.rescale||[]).length>=3);
+  return {id:c.id, title:c.title||null, description:c.description||null, render, asset, rgb,
+          unit:band.unit||null, classes:band['classification:classes']||(ia[asset]||{})['classification:classes']||null,
+          esdt, sens:esdt.sensitivity||null, time, dims,
+          providers:c.providers||[], license:c.license||null, keywords:c.keywords||[],
+          href:((c.links||[]).find(l=>l.rel==='self')||{}).href||`${STAC}/collections/${encodeURIComponent(c.id)}`};
+}
+// The query a render spec adds to a TiTiler tile or point URL. rescale and colormap_name are
+// left out: they travel as the layer's own cmap/resc, which the layer panel can change.
+function renderQuery(m,forPoint){
+  const R=(m&&m.render)||{}, q=[];
+  for(const a of (R.assets&&R.assets.length?R.assets:[m?m.asset:'asset'])) q.push('assets='+encodeURIComponent(a));
+  for(const b of (R.bidx||[])) q.push('bidx='+encodeURIComponent(b));
+  if(R.expression) q.push('expression='+encodeURIComponent(R.expression));
+  if(R.nodata!=null) q.push('nodata='+encodeURIComponent(R.nodata));
+  if(R.unscale) q.push('unscale=true');
+  if(forPoint) return q.join('&');
+  if(R.resampling) q.push('resampling='+encodeURIComponent(R.resampling));
+  if(R.color_formula) q.push('color_formula='+encodeURIComponent(R.color_formula));
+  if(m&&m.rgb) for(const s of (R.rescale||[])) q.push('rescale='+encodeURIComponent(s.join(',')));
+  return q.join('&');
+}
+const assetQuery=id=>STACMETA.has(id)?renderQuery(STACMETA.get(id),true):'assets=asset';
+// The steps a datacube time dimension names: its own `values`, or its extent walked by `step`
+// (ISO 8601 P<n>D, P<n>M or P<n>Y). A stepped dimension's entries are 'start/end' ranges, so
+// an annual layer covers its whole year on the time bar, not 1 January. An open extent or a
+// step this cannot walk gives null, and the dates come from the items as before.
+function cubeDates(t){
+  if(!t) return null;
+  const m=/^P(\d+)([DMY])$/.exec(t.step||''), n=m?+m[1]:0, u=m?m[2]:'';
+  const add=ms=>{const d=new Date(ms);
+    if(u==='D') d.setUTCDate(d.getUTCDate()+n); else if(u==='M') d.setUTCMonth(d.getUTCMonth()+n); else d.setUTCFullYear(d.getUTCFullYear()+n);
+    return +d;};
+  const day=ms=>new Date(ms).toISOString().slice(0,10);
+  const rng=a=>m?`${day(a)}/${day(add(a)-86400000)}`:day(a);
+  if(Array.isArray(t.values)&&t.values.length)
+    return t.values.map(v=>Date.parse(v)).filter(isFinite).sort((a,b)=>a-b).map(rng);
+  const e=t.extent||[];
+  if(!m||!e[0]||!e[1]) return null;
+  const out=[], end=Date.parse(e[1]);
+  for(let a=Date.parse(e[0]);a<=end&&out.length<20000;a=add(a)) out.push(rng(a));
+  return out;
+}
+// SEC-02 / VIZ-10: the tier comes from the collection, or from the gateway's response header
+// when the collection is fetched on its own. Unlabelled says the Record has not tagged it.
+const sensOf=id=>{const m=STACMETA.get(id); return m?(m.sens||'unlabelled'):null;};
+function sensBadge(id){
+  const s=sensOf(id); if(!s) return '';
+  const tip=s==='restricted'?'Restricted: not shown to public users'
+    :s==='public'?'Public data':'No sensitivity tier in the record';
+  return `<span class="sens sens-${esc(s)}" title="${esc(tip)}">${esc(s)}</span>`;
+}
+// The collection on its own, once per layer switched on: the gateway labels each data response
+// with X-ESDT-Sensitivity (IF-VF-01), and the list response cannot say it per collection.
+const colCache=new Map();
+function fetchCollection(id){
+  if(colCache.has(id)) return colCache.get(id);
+  const p=(async()=>{
+    try{
+      const r=await withTimeout(fetch(`${STAC}/collections/${encodeURIComponent(id)}`,{mode:'cors'}),8000);
+      if(!r.ok) return null;
+      const m=stacMeta(await r.json());
+      const h=(r.headers.get('X-ESDT-Sensitivity')||'').trim().toLowerCase();
+      if(h) m.sens=h;
+      STACMETA.set(id,m);
+      return m;
+    }catch(_){ return null; }
+  })();
+  colCache.set(id,p);
+  return p;
+}
+
 // Per-variable render defaults (colormap + rescale) for TiTiler, transcribed from the live
 // CoastalZone MMGIS config (/api/configure/get?mission=CoastalZone → cogColormap/cogMin/cogMax)
 // (CZDT values, kept until the ESDT products have their own; see docs/BDDT-ADAPTATION.md).
@@ -1729,8 +1871,30 @@ const CMAP_STOPS={
   haline:['#2a186c','#20558f','#1f7e8a','#3ca66f','#a8c74a','#fdef9a'],
   blues:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],
   reds:['#fff5f0','#fcae91','#fb6a4a','#cb181d','#67000d'],
-  greys:['#000000','#404040','#808080','#c0c0c0','#ffffff']
+  greys:['#000000','#404040','#808080','#c0c0c0','#ffffff'],
+  cividis:['#00224e','#35456c','#666970','#948e77','#c8b866','#fee838'],
+  magma:['#000004','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'],
+  inferno:['#000004','#420a68','#932667','#dd513a','#fca50a','#fcffa4'],
+  plasma:['#0d0887','#6a00a8','#b12a90','#e16462','#fca636','#f0f921']
 };
+// VIZ-04: the ramps the layer panel offers, all perceptually uniform and readable with the
+// common colour-vision deficiencies. A layer's own default is offered too, first.
+const CMAP_CHOICES=['viridis','cividis','magma','inferno','plasma'];
+// A TiTiler colormap we have no stops for (a catalog's render spec may name any of them): read
+// it from TiTiler once, keep nine stops, and redraw the legend.
+const cmapAsk=new Set();
+function ensureCmap(name){
+  if(!name||CMAP_STOPS[name]||cmapAsk.has(name)||!/^https?:/.test(TITILER)) return;
+  cmapAsk.add(name);
+  withTimeout(fetch(`${TITILER}/colorMaps/${encodeURIComponent(name)}`,{mode:'cors'}),8000)
+    .then(r=>r.ok?r.json():null).then(j=>{
+      if(!j) return;
+      const keys=Object.keys(j).map(Number).sort((a,b)=>a-b); if(!keys.length) return;
+      const hex=c=>'#'+c.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('');
+      CMAP_STOPS[name]=[0,1,2,3,4,5,6,7,8].map(i=>hex(j[keys[Math.round(i/8*(keys.length-1))]]));
+      renderLegends(); renderTree();
+    }).catch(()=>{});
+}
 function cmapGradient(name){
   const s=CMAP_STOPS[name]||CMAP_STOPS.viridis;
   return `linear-gradient(to right, ${s.join(', ')})`;
@@ -1852,9 +2016,11 @@ function fetchGsd(id){
       const r=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1`,{mode:'cors'}),8000);
       if(!r.ok) throw 0;
       const f=((await r.json()).features||[])[0]; if(!f) throw 0;
-      const pr=f.properties||{}, as=(f.assets&&(f.assets.asset||f.assets.cog))||{};
+      const sm=STACMETA.get(id), A=f.assets||{};
+      const pr=f.properties||{}, as=(sm&&A[sm.asset])||A.asset||A.cog||{};
       const t=pr['proj:transform']||as['proj:transform'];
-      return {deg:(t&&Math.abs(t[0]))||gsdHint(id), unit:pr['var:UNITS']||null, label:pr['var:LONG_NAME']||null};
+      const bu=((as['raster:bands']||[])[0]||{}).unit;
+      return {deg:(t&&Math.abs(t[0]))||gsdHint(id), unit:pr['var:UNITS']||bu||(sm&&sm.unit)||null, label:pr['var:LONG_NAME']||null};
     }catch(_){ return {deg:gsdHint(id), unit:null, label:null}; }
   })();
   gsdCache.set(id,p);
@@ -2108,6 +2274,15 @@ const VIZ_PIN=new Set(['FloodedFrac_tavg','Kd_wavelength_490']);
 // is the same numbers VIZ was transcribed from — minus the transcription.
 function vizFor(d){
   if(ID_VIZ[d.id]) return ID_VIZ[d.id];
+  // VIZ-04: a catalog collection opens on its own `render` spec. An explicit colormap (classes)
+  // or an RGB composite has no ramp or range to pick, so both come back null.
+  const sm=STACMETA.get(d.id);
+  if(sm){
+    const R=sm.render||{};
+    if(sm.rgb||(R.colormap&&!R.colormap_name)) return [null,null];
+    const rs=(R.rescale||[])[0];
+    return [R.colormap_name||'viridis', rs&&rs.length===2?`${rs[0]},${rs[1]}`:'0,1'];
+  }
   const base=VIZ[d.v]||['viridis','0,1'];
   if(VIZ_PIN.has(d.v)) return base;
   const m=MISSION.get(d.id);
@@ -2165,7 +2340,23 @@ const CONTINUOUS=new Set(['analysed_sst','sst_anomaly','temp','salt','oxygen',
 // values underneath by a fraction of a cell, changes nothing visible, and costs ~5x the tile
 // bytes (8 KB -> 42 KB), which only makes the coarse overzoomed tile linger longer.
 const smoothed=v=>CONTINUOUS.has(v)&&!ZERO_ANCHORED.has(v);
+// A collection with catalog metadata is drawn the way its `render` spec says, and none of the
+// CZDT tuning below applies to it.
+function stacTileUrl(d,m,cmap,resc,log){
+  const R=m.render||{};
+  let col;
+  if(m.rgb) col='';
+  else if(R.colormap&&!cmap) col='&colormap='+encodeURIComponent(JSON.stringify(R.colormap));
+  else{
+    if(log) resc=String(resc).split(',').map(x=>Math.log10(Math.max(+x,1e-6)).toFixed(4)).join(',');
+    col=`&rescale=${resc}&colormap_name=${encodeURIComponent(cmap||'viridis')}`
+      +(log&&!R.expression?`&expression=${encodeURIComponent('log10(b1)')}`:'');
+  }
+  return `${TITILER}/collections/${encodeURIComponent(d.id)}/tiles/WebMercatorQuad/{z}/{x}/{y}?tilesize=512&${renderQuery(m)}${col}`
+    +datetimeParam(d);
+}
 function tileUrlFor(d,cmap,resc,log=LOG_VAR.has(d.v)){
+  if(STACMETA.has(d.id)) return stacTileUrl(d,STACMETA.get(d.id),cmap,resc,log);
   // zero-anchored variables → custom colormap with a transparent low end (0 = nothing to show);
   // everything else → the plain named colormap.
   // SWOT passes disagree on their fill: NaN in v0.1.5/v0.2.10, a bare 0 in v0.2.2 and the
@@ -2406,6 +2597,8 @@ const xyzTileUrl=(r,year)=>r.xyz.tiles.replace('{year}',year);
 // the basemap shows through them. Exact match: these WMS tiles are paletted, not resampled.
 const xyzSrcUrl=(r,year)=>{
   const u=xyzTileUrl(r,year), cl=r.xyz.clear||[];
+  if(r.xyz.dem) return `demx://${encodeURIComponent(r.d.id)}/${u.replace(/^https?:\/\//,'')}`;
+  if(r.xyz.derive){ const [lo,hi]=xyzWindow(r,year); return `tmfx://${encodeURIComponent(r.d.id)}/${lo}/${hi}/${u.replace(/^https?:\/\//,'')}`; }
   return cl.length?`keyout://${cl.map(c=>c.replace('#','')).join('.')}/${u.replace(/^https?:\/\//,'')}`:u;
 };
 if(typeof maplibregl!=='undefined') maplibregl.addProtocol('keyout',async(params,ctl)=>{
@@ -2421,10 +2614,363 @@ if(typeof maplibregl!=='undefined') maplibregl.addProtocol('keyout',async(params
   cx.putImageData(img,0,0);
   return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
 });
+// ---------- Elevation rows (a row's `dem`: Copernicus GLO-30) ----------
+// These tiles hold metres, not colours (terrarium: R*256 + G + B/256 - 32768). demx:// tints
+// each one along `stops` and shades it from its own slopes, sun at 315° and 45° up; 0 m and
+// below (GLO-30's sea, which carries no bathymetry) is left clear. A click decodes the same
+// tile, so it reads metres rather than guessing from a colour.
+// Decoded elevations, a small LRU: a 512 px tile is 1 MB of floats, so far fewer than TMF's.
+const demPx=new Map(), DEM_PX_MAX=48;
+function demTile(url,signal){
+  if(demPx.has(url)){ const p=demPx.get(url); demPx.delete(url); demPx.set(url,p); return p; }
+  const p=(async()=>{
+    const res=await fetch(url,{signal});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    // No colour management or premultiplying: either would change the encoded metres.
+    const bmp=await createImageBitmap(await res.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    const W=bmp.width, H=bmp.height, cv=new OffscreenCanvas(W,H), cx=cv.getContext('2d',{willReadFrequently:true});
+    cx.drawImage(bmp,0,0);
+    const px=cx.getImageData(0,0,W,H).data, e=new Float32Array(W*H);
+    for(let i=0,j=0;j<e.length;i+=4,j++) e[j]=px[i]*256+px[i+1]+px[i+2]/256-32768;
+    return {W,H,e};
+  })();
+  demPx.set(url,p);
+  p.catch(()=>{ if(demPx.get(url)===p) demPx.delete(url); });
+  while(demPx.size>DEM_PX_MAX) demPx.delete(demPx.keys().next().value);
+  return p;
+}
+// A colour for `m` metres along [[metres, hex], …], clamped at both ends.
+function demColor(stops,m){
+  if(m<=stops[0][0]) return hex2rgb(stops[0][1]);
+  for(let i=1;i<stops.length;i++) if(m<=stops[i][0]){
+    const [a,ca]=stops[i-1], [b,cb]=stops[i], u=(m-a)/(b-a), A=hex2rgb(ca), B=hex2rgb(cb);
+    return A.map((v,k)=>v+(B[k]-v)*u);
+  }
+  return hex2rgb(stops[stops.length-1][1]);
+}
+const zxyOf=u=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.\w+(?:\?.*)?$/.exec(u); return m?m.slice(1).map(Number):null; };
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,ctl)=>{
+  const [,id,rest]=/^demx:\/\/([^/]+)\/(.+)$/.exec(params.url);
+  const d=MISSION.get(decodeURIComponent(id)).dem, url='https://'+rest, [z,,ty]=zxyOf(url);
+  const {W,H,e}=await demTile(url,ctl.signal);
+  const out=new ImageData(W,H), o=out.data, k=d.hillshade??0.6;
+  // Relief at a few km per pixel is too gentle to read, so exaggerate it zoomed out:
+  // 1× at z11 and finer, 4× at z7, 16× at z3.
+  const zf=2**Math.max(0,(11-z)/2);
+  const lx=-0.5, ly=0.5, lz=Math.SQRT1_2;          // the sun: from the north-west, 45° up
+  for(let y=0;y<H;y++){
+    // Metres per pixel on this row (Web Mercator, scaled by the row's latitude).
+    const lat=Math.atan(Math.sinh(Math.PI*(1-2*(ty+(y+0.5)/H)/2**z)));
+    const mpp=2*Math.PI*6378137*Math.cos(lat)/(W*2**z), s=zf/(2*mpp);
+    const yu=Math.max(0,y-1)*W, yd=Math.min(H-1,y+1)*W;
+    for(let x=0;x<W;x++){
+      const j=y*W+x, m=e[j], i=j*4;
+      if(!(m>0)) continue;                          // sea, or a hole: clear
+      const gx=(e[y*W+Math.min(W-1,x+1)]-e[y*W+Math.max(0,x-1)])*s;   // rise to the east
+      const gy=(e[yu+x]-e[yd+x])*s;                                    // rise to the north
+      const sh=(-gx*lx-gy*ly+lz)/Math.sqrt(gx*gx+gy*gy+1);
+      const f=1+k*(sh-lz)*1.4, c=demColor(d.stops,m);   // flat ground keeps its tint
+      o[i]=c[0]*f; o[i+1]=c[1]*f; o[i+2]=c[2]*f; o[i+3]=255;
+    }
+  }
+  const cv=new OffscreenCanvas(W,H); cv.getContext('2d').putImageData(out,0,0);
+  return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
+});
+// The Web Mercator tile under a point at zoom z, and where in it (0..1).
+function tileAt(lon,lat,z){
+  const n=2**z, X=(lon+180)/360*n, s=Math.sin(lat*Math.PI/180), Y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n;
+  const tx=Math.floor(X), ty=Math.floor(Y);
+  return {n, tx:((tx%n)+n)%n, ty, fx:X-tx, fy:Y-ty, ok:ty>=0&&ty<n};
+}
+// The metres at a point from a terrarium pyramid, read at zoom z.
+async function demRead(tpl,z,lon,lat,signal){
+  const {tx,ty,fx,fy,ok}=tileAt(lon,lat,z);
+  if(!ok) return {note:'outside the DEM'};
+  const url=tpl.replace('{z}',z).replace('{x}',tx).replace('{y}',ty);
+  let T;
+  try{ T=await demTile(url,signal); }catch(err){ return {note:err&&err.name==='AbortError'?'':'no tile here'}; }
+  const m=T.e[Math.min(T.H-1,Math.floor(fy*T.H))*T.W+Math.min(T.W-1,Math.floor(fx*T.W))];
+  return m>0?{value:Math.round(m)}:{note:'sea level (no bathymetry)'};
+}
+// The metres at a point, from the tile the map is drawing at this zoom.
+function demPoint(r,lon,lat,signal){
+  const t=r.xyz.tile_size||256, z=Math.max(0,Math.min(r.maxzoom??12,Math.floor(map.getZoom()+Math.log2(512/t))));
+  return demRead(r.xyz.tiles,z,lon,lat,signal);
+}
+// ---------- JRC TMF change sublayers (a row's `derive`) ----------
+// DeforestationYear / DegradationYear colour each pixel by the year it was first disturbed
+// (`year_colors`, one per year). Those tiles never change; what a derive row draws is decided
+// here from the time bar, so the deforestation of the bar's window plays like a yearly layer.
+//   years    — pixels first disturbed in [lo,hi], along `ramp` by recency (newest darkest)
+//   hotspot  — per grid cell, the share disturbed in [lo,hi] across `from`, along `ramp`
+//   frontier — `forest` pixels in year hi within `buffer_m` of that disturbance, in `color`
+// The window: `lookback` years to the bar's year, else the bar's range, else 1990 → the year.
+function xyzWindow(r,year){
+  const ys=r.xyz.years, d=r.xyz.derive, hi=+year;
+  let lo=ys[0];
+  if(d.lookback) lo=hi-d.lookback+1;
+  else if(tMode==='range'&&tWin&&tWin.b-tWin.a>DAY) lo=new Date(tWin.a).getUTCFullYear();
+  return [Math.min(hi,Math.max(ys[0],lo)),hi];
+}
+const rgbKey=(r,g,b)=>(r<<16)|(g<<8)|b;
+const hexKey=h=>rgbKey(...hex2rgb(h));
+const yearLut=new Map();   // year_colors (by identity) -> Map(rgb key -> year)
+function yearsOf(d,years){
+  let m=yearLut.get(d.year_colors);
+  if(!m){ m=new Map(d.year_colors.map((h,i)=>[hexKey(h),years[i]])); yearLut.set(d.year_colors,m); }
+  return m;
+}
+// A colour `t` (0..1) of the way along a list of hex stops.
+function rampAt(stops,t){
+  const f=Math.max(0,Math.min(1,t))*(stops.length-1), i=Math.min(stops.length-2,Math.floor(f)), u=f-i;
+  const a=hex2rgb(stops[i]), b=hex2rgb(stops[i+1]);
+  return a.map((v,k)=>Math.round(v+(b[k]-v)*u));
+}
+// The source tiles, decoded once: a play through 36 years asks for the same static
+// DeforestationYear tile every step. A small LRU, so a long pan does not hold every tile.
+const tmfPx=new Map(), TMF_PX_MAX=240;
+function tmfPixels(url,signal){
+  if(tmfPx.has(url)){ const p=tmfPx.get(url); tmfPx.delete(url); tmfPx.set(url,p); return p; }
+  const p=(async()=>{
+    const res=await fetch(url,{signal});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bmp=await createImageBitmap(await res.blob());
+    const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d',{willReadFrequently:true});
+    cx.drawImage(bmp,0,0);
+    return cx.getImageData(0,0,bmp.width,bmp.height).data;
+  })();
+  tmfPx.set(url,p);
+  // An aborted or failed tile is not remembered; the next request for it fetches again.
+  p.catch(()=>{ if(tmfPx.get(url)===p) tmfPx.delete(url); });
+  while(tmfPx.size>TMF_PX_MAX) tmfPx.delete(tmfPx.keys().next().value);
+  return p;
+}
+// 1 where any of `srcs` was first disturbed in [lo,hi].
+function disturbedMask(srcs,lut,lo,hi,n){
+  const m=new Uint8Array(n);
+  for(const px of srcs) for(let i=0,j=0;j<n;i+=4,j++){
+    if(!px[i+3]) continue;
+    const y=lut.get(rgbKey(px[i],px[i+1],px[i+2]));
+    if(y>=lo&&y<=hi) m[j]=1;
+  }
+  return m;
+}
+// Grow a mask by k pixels (a square), one running count per row then per column.
+function dilate(m,w,h,k){
+  const a=new Uint8Array(w*h), b=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){ let c=0; const o=y*w;
+    for(let x=0;x<Math.min(k,w);x++) c+=m[o+x];
+    for(let x=0;x<w;x++){ if(x+k<w) c+=m[o+x+k]; if(x-k-1>=0) c-=m[o+x-k-1]; a[o+x]=c>0; } }
+  for(let x=0;x<w;x++){ let c=0;
+    for(let y=0;y<Math.min(k,h);y++) c+=a[y*w+x];
+    for(let y=0;y<h;y++){ if(y+k<h) c+=a[(y+k)*w+x]; if(y-k-1>=0) c-=a[(y-k-1)*w+x]; b[y*w+x]=c>0; } }
+  return b;
+}
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('tmfx',async(params,ctl)=>{
+  const [,id,lo0,hi0,rest]=/^tmfx:\/\/([^/]+)\/(\d+)\/(\d+)\/(.+)$/.exec(params.url);
+  const m=MISSION.get(decodeURIComponent(id)), d=m.derive, lo=+lo0, hi=+hi0;
+  const url='https://'+rest, bbox=/bbox=([^&]+)/.exec(url)[1];
+  const fill=t=>t.replace('{bbox-epsg-3857}',bbox).replace('{year}',hi);
+  const W=256, H=256, n=W*H, lut=yearsOf(d,m.years);
+  const out=new ImageData(W,H), o=out.data;
+  // Metres per pixel at the tile's own scale (Web Mercator, not corrected for latitude:
+  // the study area sits within 10° of the equator).
+  const b=bbox.split(',').map(Number), mpp=(b[2]-b[0])/W;
+  if(d.op==='years'){
+    const px=await tmfPixels(url,ctl.signal);
+    for(let i=0;i<px.length;i+=4){
+      if(!px[i+3]) continue;
+      const y=lut.get(rgbKey(px[i],px[i+1],px[i+2]));
+      if(!(y>=lo&&y<=hi)) continue;
+      const c=rampAt(d.ramp,hi>lo?(y-lo)/(hi-lo):1);
+      o[i]=c[0]; o[i+1]=c[1]; o[i+2]=c[2]; o[i+3]=255;
+    }
+  }else if(d.op==='hotspot'){
+    const srcs=await Promise.all(d.from.map(t=>tmfPixels(fill(t),ctl.signal)));
+    const dm=disturbedMask(srcs,lut,lo,hi,n);
+    // A power-of-two cell near `cell_m`, so cells tile the 256 px tile exactly. Zoomed out
+    // past z7 a cell is never under 4 px, so coarser than cell_m; zoomed in past z13, finer.
+    let c=4; while(c<W&&c*2*mpp<=d.cell_m*1.1) c*=2;
+    for(let cy=0;cy<H;cy+=c) for(let cx=0;cx<W;cx+=c){
+      let k=0;
+      for(let y=cy;y<cy+c;y++) for(let x=cx;x<cx+c;x++) k+=dm[y*W+x];
+      const share=k/(c*c);
+      if(share<d.min) continue;
+      const col=rampAt(d.ramp,(share-d.min)/(d.max-d.min));
+      for(let y=cy;y<cy+c;y++) for(let x=cx;x<cx+c;x++){
+        const i=(y*W+x)*4; o[i]=col[0]; o[i+1]=col[1]; o[i+2]=col[2]; o[i+3]=230;
+      }
+    }
+  }else if(d.op==='frontier'){
+    const [forest,...srcs]=await Promise.all([fill(d.forest),...d.from.map(fill)].map(u=>tmfPixels(u,ctl.signal)));
+    const k=Math.max(1,Math.min(16,Math.round(d.buffer_m/mpp)));
+    const near=dilate(disturbedMask(srcs,lut,lo,hi,n),W,H,k);
+    const keep=new Set(d.forest_colors.map(hexKey)), col=hex2rgb(d.color);
+    for(let i=0,j=0;j<n;i+=4,j++){
+      if(!near[j]||!forest[i+3]||!keep.has(rgbKey(forest[i],forest[i+1],forest[i+2]))) continue;
+      o[i]=col[0]; o[i+1]=col[1]; o[i+2]=col[2]; o[i+3]=255;
+    }
+  }
+  const cv=new OffscreenCanvas(W,H); cv.getContext('2d').putImageData(out,0,0);
+  return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
+});
+// ---------- Reading a derive row back at a click ----------
+// The hotspot and frontier pictures are computed here, so their numbers are too: rebuild the
+// tile the map is drawing at this zoom (same bbox, same window, same cell or buffer) from the
+// same JRC pixels, and report what decided the colour under the click.
+// MapLibre picks a 256 px raster tile at round(zoom + 1) (its world is 512 px at z0).
+const tmfLayerWord={DeforestationYear:'deforested',DegradationYear:'degraded'};
+const pctTxt=v=>v<=0?'0%':v<0.001?'<0.1%':`${+(v*100).toFixed(1)}%`;
+const distTxt=m=>m<1000?`${Math.max(10,Math.round(m/10)*10)} m`:`${+(m/1000).toFixed(1)} km`;
+function tmfClassAt(px,i,classes){
+  if(!px[i+3]) return null;
+  let best=null, bd=Infinity;
+  for(const [hex,label] of classes){
+    const [R,G,B]=hex2rgb(hex), d=Math.abs(R-px[i])+Math.abs(G-px[i+1])+Math.abs(B-px[i+2]);
+    if(d<bd){ bd=d; best=label; }
+  }
+  return bd<=40?best:null;
+}
+async function tmfDerivedPoint(r,lon,lat,signal){
+  const year=r.day;
+  if(!year||year==='static') return {note:'no data on this date'};
+  const d=r.xyz.derive, [lo,hi]=xyzWindow(r,year), span=lo===hi?`${hi}`:`${lo}–${hi}`;
+  const z=Math.max(0,Math.min(r.maxzoom??14,Math.round(map.getZoom()+1)));
+  const {n,tx,ty,fx,fy,ok}=tileAt(lon,lat,z);
+  if(!ok) return {note:'outside the tile grid'};
+  const E=20037508.342789244, sz=2*E/n, bb=[-E+tx*sz,E-(ty+1)*sz,-E+(tx+1)*sz,E-ty*sz].join(',');
+  const fill=t=>t.replace('{bbox-epsg-3857}',bb).replace('{year}',hi);
+  const W=256, H=256, N=W*H, mpp=sz/W, gnd=mpp*Math.cos(lat*Math.PI/180);   // Mercator / ground m per px
+  const px=Math.min(W-1,Math.floor(fx*W)), py=Math.min(H-1,Math.floor(fy*H)), j=py*W+px;
+  const lut=yearsOf(d,r.xyz.years);
+  let srcs, forest=null;
+  try{
+    srcs=await Promise.all(d.from.map(t=>tmfPixels(fill(t),signal)));
+    if(d.op==='frontier') forest=await tmfPixels(fill(d.forest),signal);
+  }catch(err){ return {note:err&&err.name==='AbortError'?'':'no image here'}; }
+  const dm=disturbedMask(srcs,lut,lo,hi,N);
+  if(d.op==='hotspot'){
+    let c=4; while(c<W&&c*2*mpp<=d.cell_m*1.1) c*=2;          // the cell the protocol drew
+    const cx=px-px%c, cy=py-py%c;
+    const count=m=>{ let k=0; for(let y=cy;y<cy+c;y++) for(let x=cx;x<cx+c;x++) k+=m[y*W+x]; return k/(c*c); };
+    const share=count(dm);
+    const parts=d.from.map((t,i)=>{
+      const nm=(/layers=([^&]+)/.exec(t)||[])[1]||'source';
+      return `${tmfLayerWord[nm]||nm} ${pctTxt(count(disturbedMask([srcs[i]],lut,lo,hi,N)))}`;
+    });
+    const floor=share<d.min?` — under the ${pctTxt(d.min)} floor, not drawn`:'';
+    return {value:+(share*100).toFixed(2),
+            text:`${pctTxt(share)} of this ${distTxt(c*gnd)} cell disturbed ${span} (${parts.join(', ')})${floor}`};
+  }
+  // frontier: the class of forest here, and how far the nearest disturbance in the window is.
+  const ac=[...MISSION.values()].find(m=>m.tiles===d.forest&&m.legend&&m.legend.classes);
+  const cls=tmfClassAt(forest,j*4,ac?ac.legend.classes:[])||`no forest in ${hi}`;
+  let best=Infinity;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(dm[y*W+x]){ const q=(x-px)**2+(y-py)**2; if(q<best) best=q; }
+  const dist=isFinite(best)?Math.sqrt(best)*gnd:null;
+  const k=Math.max(1,Math.min(16,Math.round(d.buffer_m/mpp)));
+  const keep=new Set(d.forest_colors.map(hexKey)), i=j*4;
+  const isForest=!!forest[i+3]&&keep.has(rgbKey(forest[i],forest[i+1],forest[i+2]));
+  const near=isForest&&dilate(dm,W,H,k)[j];                   // exactly what the protocol paints
+  const far=dist==null?`no disturbance ${span} within this ${distTxt(W*gnd)} tile`
+                      :`nearest disturbance ${span} ${distTxt(dist)} away`;
+  return {value:dist==null?null:Math.round(dist),
+          text:near?`On the frontier: ${cls}, ${dm[j]?`itself disturbed ${span}`:`${distTxt(dist)} from disturbance ${span}`}`
+                   :`${cls} — not on the frontier, ${far}`};
+}
+// ---------- Reading a pictured layer from where its numbers live (a row's `read`) ----------
+// A PNG decoded byte-for-byte. A canvas cannot do this: it stores premultiplied alpha, so a
+// GFC pixel with alpha 14 comes back with its green (the loss year) rounded to a neighbour.
+// Handles what these sources send — 8-bit, non-interlaced, RGB or RGBA — and nothing else.
+const rawPng=new Map(), RAW_PNG_MAX=64;
+function pngRaw(url,signal){
+  if(rawPng.has(url)) return rawPng.get(url);
+  const p=(async()=>{
+    const res=await fetch(url,{signal,mode:'cors'});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const b=new Uint8Array(await res.arrayBuffer()), dv=new DataView(b.buffer);
+    let o=8, w=0, h=0, ct=0, idat=[];
+    while(o<b.length){
+      const len=dv.getUint32(o), type=String.fromCharCode(...b.subarray(o+4,o+8)), body=b.subarray(o+8,o+8+len);
+      if(type==='IHDR'){ w=dv.getUint32(o+8); h=dv.getUint32(o+12); ct=b[o+17];
+        if(b[o+16]!==8||b[o+20]!==0||(ct!==2&&ct!==6)) throw new Error('unsupported PNG'); }
+      else if(type==='IDAT') idat.push(body);
+      else if(type==='IEND') break;
+      o+=12+len;
+    }
+    const raw=new Uint8Array(await new Response(new Blob(idat).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    const bpp=ct===6?4:3, stride=w*bpp, out=new Uint8Array(w*h*4), prev=new Uint8Array(stride), cur=new Uint8Array(stride);
+    for(let y=0;y<h;y++){
+      const f=raw[y*(stride+1)], line=raw.subarray(y*(stride+1)+1,(y+1)*(stride+1));
+      for(let x=0;x<stride;x++){
+        const a=x>=bpp?cur[x-bpp]:0, up=prev[x], c=x>=bpp?prev[x-bpp]:0;
+        let v=line[x];
+        if(f===1) v+=a; else if(f===2) v+=up; else if(f===3) v+=(a+up)>>1;
+        else if(f===4){ const pp=a+up-c, pa=Math.abs(pp-a), pb=Math.abs(pp-up), pc=Math.abs(pp-c); v+=pa<=pb&&pa<=pc?a:pb<=pc?up:c; }
+        cur[x]=v;
+      }
+      for(let x=0;x<w;x++){ const k=(y*w+x)*4; out[k]=cur[x*bpp]; out[k+1]=cur[x*bpp+1]; out[k+2]=cur[x*bpp+2]; out[k+3]=bpp===4?cur[x*bpp+3]:255; }
+      prev.set(cur);
+    }
+    return {w,h,px:out};
+  })();
+  rawPng.set(url,p);
+  p.catch(()=>{ if(rawPng.get(url)===p) rawPng.delete(url); });
+  while(rawPng.size>RAW_PNG_MAX) rawPng.delete(rawPng.keys().next().value);
+  return p;
+}
+async function readPoint(r,rd,lon,lat,signal){
+  if(rd.none) return {note:rd.none};
+  const failed=(err,what)=>({note:err&&err.name==='AbortError'?'':what});
+  if(rd.dem){
+    // The deepest level whatever the zoom: one number, so the finest pixel is the honest one.
+    const res=await demRead(rd.dem,rd.maxzoom??12,lon,lat,signal);
+    return res.value==null?res:{value:res.value, text:`${res.value.toLocaleString()} m elevation (${rd.src})`};
+  }
+  if(rd.loss_year){
+    const {tx,ty,fx,fy,ok}=tileAt(lon,lat,rd.z);
+    if(!ok) return {note:'outside the tile grid'};
+    let img;
+    try{ img=await pngRaw(rd.loss_year.replace('{z}',rd.z).replace('{x}',tx).replace('{y}',ty),signal); }
+    catch(err){ return failed(err,'no tile here'); }
+    const k=(Math.min(img.h-1,Math.floor(fy*img.h))*img.w+Math.min(img.w-1,Math.floor(fx*img.w)))*4;
+    if(!img.px[k+3]) return {note:`no loss ${rd.y0}–${rd.y1}`};
+    const y=rd.y0+Math.round(img.px[k+1]*(rd.y1-rd.y0)/255);
+    return {value:y, text:`Tree cover lost in ${y}`};
+  }
+  if(rd.arcgis_identify){
+    // Tolerance is in screen pixels, so the service needs the view: the map's bounds and size.
+    const b=map.getBounds(), c=map.getCanvas();
+    const u=`${rd.arcgis_identify}/identify?f=json&geometry=${lon},${lat}&geometryType=esriGeometryPoint&sr=4326`
+      +`&layers=all&tolerance=3&returnGeometry=false`
+      +`&mapExtent=${[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join(',')}`
+      +`&imageDisplay=${c.clientWidth},${c.clientHeight},96`;
+    let j;
+    try{ j=await (await withTimeout(fetch(u,{signal}),10000)).json(); }
+    catch(err){ return failed(err,'protected-area query failed'); }
+    const seen=new Set(), hits=[];
+    for(const h of (j.results||[])){
+      const a=h.attributes||{}, id=a['Site ID']||h.value;
+      if(!seen.has(id)){ seen.add(id); hits.push(a); }
+    }
+    if(!hits.length) return {note:'not in a protected area'};
+    const one=a=>rd.fields.map(f=>{
+      const v=a[f];
+      if(v==null||v===''||/^Not (Applicable|Reported|Assigned)$/i.test(v)) return null;
+      if(/Area/.test(f)) return `${Math.round(+v).toLocaleString()} km²`;
+      if(/IUCN/.test(f)) return `IUCN ${v}`;
+      if(/Year/.test(f)) return +v?`since ${v}`:null;
+      return v;
+    }).filter(Boolean).join(' · ');
+    return {text:hits.slice(0,3).map(one).join(' | ')+(hits.length>3?` +${hits.length-3} more`:'')};
+  }
+  return {note:'no reading'};
+}
 function buildXyzSource(r){
   r.day=xyzYear(r);
   if(!r.day) return;                  // outside its years; the tree row says so
-  map.addSource(r.srcId,{type:'raster',tiles:[xyzSrcUrl(r,r.day)],tileSize:256,
+  r.srcUrl=xyzSrcUrl(r,r.day);
+  map.addSource(r.srcId,{type:'raster',tiles:[r.srcUrl],tileSize:r.xyz.tile_size||256,
                          maxzoom:r.maxzoom,attribution:r.xyz.attribution||r.xyz.src||''});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
@@ -2432,7 +2978,9 @@ function buildXyzSource(r){
 }
 function refreshXyz(r){
   const day=xyzYear(r);
-  if(day===r.day && (!day||map.getLayer(r.lyrId))) return;
+  // A derive row's window can move while its year stands still (the range's start).
+  const same=day===r.day&&(!day||!r.xyz.derive||xyzSrcUrl(r,day)===r.srcUrl);
+  if(same && (!day||map.getLayer(r.lyrId))) return;
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   buildXyzSource(r); restack(); renderTree(); renderLegends();
@@ -2440,7 +2988,14 @@ function refreshXyz(r){
 // A WMS row ({bbox-epsg-3857}) with a class legend (JRC TMF) reads like a GIBS class: ask the
 // WMS for a 16 px image of a 480 m box centred on the click (30 m pixels, the data's own) and
 // name the colour in the middle. A single-pixel GetMap comes back transparent from this server.
-const xyzReadable=r=>!!(r.xyz&&/\{bbox-epsg-3857\}/.test(r.xyz.tiles)&&r.xyz.legend&&(r.xyz.legend.classes||[]).length);
+const xyzReadable=r=>!!(r.xyz&&/\{bbox-epsg-3857\}/.test(r.xyz.tiles)
+  &&((r.xyz.legend&&(r.xyz.legend.classes||[]).length)||(r.xyz.derive&&r.xyz.derive.op==='years')));
+// The colours a click is matched against: the legend's classes, or a year layer's years.
+function xyzClasses(r){
+  const d=r.xyz.derive;
+  if(d&&d.op==='years') return d.year_colors.map((h,i)=>[h,`${d.what} in ${r.xyz.years[i]}`]);
+  return r.xyz.legend.classes;
+}
 async function xyzPoint(r,lon,lat,year=r.day){
   if(!year||year==='static') return {note:'no data on this date'};
   const R=6378137, x=R*lon*Math.PI/180, y=R*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)), h=240;
@@ -2451,17 +3006,23 @@ async function xyzPoint(r,lon,lat,year=r.day){
   const k=(8*img.w+8)*4;
   if(!img.px[k+3]) return {note:'no data'};
   let best=null, bd=Infinity;
-  for(const [hex,label] of r.xyz.legend.classes){
+  for(const [hex,label] of xyzClasses(r)){
     const d=[1,3,5].reduce((a,o,i)=>a+Math.abs(parseInt(hex.substr(o,2),16)-img.px[k+i]),0);
     if(d<bd){ bd=d; best=[hex,label]; }
   }
   if(bd>40){ bakedPng.delete(url); return {note:"colour is not in this layer's legend"}; }
+  if(r.xyz.derive){
+    // Named whatever the window, but said when the map is not drawing it.
+    const y=+best[1].slice(-4), [lo,hi]=xyzWindow(r,year);
+    if(y<lo||y>hi) return {text:`${best[1]} (outside ${lo}–${hi}, not drawn)`, color:best[0]};
+  }
   return {text:best[1], color:best[0]};
 }
 // The years a yearly class layer has: TMF's list, or a categorical GIBS layer's P1Y ranges
 // (MODIS IGBP). null for anything else.
 function classYears(r){
-  if(xyzReadable(r)&&(r.xyz.years||[]).length) return r.xyz.years.map(String);
+  // A derive row's year is already in its colour: one static picture, nothing to step through.
+  if(xyzReadable(r)&&!r.xyz.derive&&(r.xyz.years||[]).length) return r.xyz.years.map(String);
   const g=r.gibs;
   if(!(g&&g.categorical&&g.ranges)) return null;
   const ys=[];
@@ -3139,8 +3700,8 @@ function addLayer(d,opts={}){
   // The DISPLAY scale, which the layer panel can change. A baked layer starts on the scale
   // its bytes were encoded on; a tiled one on LOG_VAR. `resc0`/`scale0` are what ↺ restores.
   const scale=(b?(b.enc&&b.enc.scale==='log'):(pmt?(pmt.enc&&pmt.enc.scale==='log'):LOG_VAR.has(d.v)))?'log':'linear';
-  const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc, scale, resc0:resc, scale0:scale,
-           opacity:0.85, visible:true, deg, unit:meta?meta.unit:(mi?mi.unit:null),
+  const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap, resc, scale, resc0:resc, scale0:scale, cmap0:cmap,
+           opacity:0.85, visible:true, deg, unit:meta?meta.unit:(mi?mi.unit:((STACMETA.get(d.id)||{}).unit||null)),
            label:meta?meta.label:(mi?mi.label:null),
            // GIBS' own matrix set, not zoomForGsd — one level past it is HTTP 400.
            maxzoom:gibs?gibs.maxzoom:(xyz?xyz.maxzoom:zoomForGsd(deg)),
@@ -3163,6 +3724,13 @@ function addLayer(d,opts={}){
   if(opts.zoom!==false) zoomTo(d.id);
   renderTree(); renderLegends(); postMapState();
   if(own) return;    // no collection to probe — the manifest/mirror already said everything
+  if(STACMETA.has(d.id)){
+    ensureCmap(r.cmap);
+    // The collection on its own: the gateway's sensitivity header, and the full record if the
+    // list response was trimmed.
+    fetchCollection(d.id).then(m=>{ if(m&&active.has(d.id)){ renderTree(); renderLegends(); } });
+    provSoon();
+  }
   // the real first/last item date, for the coverage strip on the time bar
   fetchSpan(d.id).then(sp=>{
     const cur=active.get(d.id);
@@ -3347,13 +3915,40 @@ function legendHtml(r){
       <div class="lg-f"><span>${esc(b.src||'GIBS palette')}</span></div>
     </div>`;
   }
-  if(r.xyz){
-    const x=r.xyz, cls=(x.legend&&x.legend.classes)||[];
+  if(r.xyz&&r.xyz.derive&&r.day){
+    const x=r.xyz, dv=x.derive, [lo,hi]=xyzWindow(r,r.day), span=lo===hi?`${hi}`:`${lo}–${hi}`;
+    const bar=st=>`<div class="lg-bar" style="background:linear-gradient(to right, ${st.join(', ')})"></div>`;
+    const body=dv.op==='years'
+      ?`${bar(dv.ramp)}<div class="lg-tk"><span>${lo}</span><span>${dv.what.toLowerCase()} in</span><span>${hi}</span></div>`
+      :dv.op==='hotspot'
+      ?`${bar(dv.ramp)}<div class="lg-tk"><span>${Math.round(dv.min*100)}%</span><span>of each ~${dv.cell_m/1000} km cell</span><span>${Math.round(dv.max*100)}%+</span></div>`
+      :`<div class="lg-cls"><span class="lg-cl"><i style="background:${esc(dv.color)}"></i>Forest within ${dv.buffer_m/1000} km of disturbance</span></div>`;
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}</div>
-      ${cls.length?`<div class="lg-cls">${cls.map(([c,n])=>(x.clear||[]).includes(c)
+      ${body}
+      <div class="lg-f"><span>${esc(dv.op==='years'?span:`${dv.what.toLowerCase()} ${span}`)}</span><span>${esc(x.src||'')}</span></div>
+    </div>`;
+  }
+  if(r.xyz&&r.xyz.dem){
+    const x=r.xyz, st=x.dem.stops, top=st[st.length-1][0];
+    const grad=st.map(([m,c])=>`${c} ${(m/top*100).toFixed(1)}%`).join(', ');
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))} <span style="font-weight:500;color:var(--muted)">(m)</span></div>
+      <div class="lg-bar" style="background:linear-gradient(to right, ${grad})"></div>
+      <div class="lg-tk"><span>0</span><span>${(top/2).toLocaleString()}</span><span>${top.toLocaleString()}+</span></div>
+      <div class="lg-f"><span>hillshaded · sea clear</span><span>${esc(x.src||'')}</span></div>
+    </div>`;
+  }
+  if(r.xyz){
+    const x=r.xyz, cls=(x.legend&&x.legend.classes)||[];
+    // Several classes keyed out (a one-class view of a class map): one line for the rest.
+    const cut=(x.clear||[]).length>1;
+    return `<div>
+      <div class="lg-t">${esc(nameOf(d))}</div>
+      ${cls.length?`<div class="lg-cls">${cls.filter(([c])=>!cut||!x.clear.includes(c)).map(([c,n])=>(x.clear||[]).includes(c)
         ?`<span class="lg-cl"><i class="lg-clear"></i>${esc(n)} (not drawn)</span>`
-        :`<span class="lg-cl"><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`:''}
+        :`<span class="lg-cl"><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}${cut
+        ?`<span class="lg-cl"><i class="lg-clear"></i>${x.clear.length} other classes (not drawn)</span>`:''}</div>`:''}
       <div class="lg-f"><span>${esc(x.years?(r.day||'no year in coverage'):(x.period||''))}</span><span>${esc(x.src||'')}</span></div>
     </div>`;
   }
@@ -3362,6 +3957,19 @@ function legendHtml(r){
       <div class="lg-t">${esc(nameOf(d))}</div>
       <img class="lg-img" src="${esc(r.wms.wms)}?service=WMS&amp;version=1.1.1&amp;request=GetLegendGraphic&amp;format=image/png&amp;layer=${encodeURIComponent(r.wms.type_name)}&amp;style=${WMS_STYLE}" alt="legend" loading="lazy">
       <div class="lg-f"><span>vector outlines</span><span>GeoServer</span></div>
+    </div>`;
+  }
+  const sm=STACMETA.get(d.id);
+  // A catalog collection whose render spec is an explicit colormap (classes) or an RGB composite.
+  if(sm&&!r.resc){
+    const cm=(sm.render&&sm.render.colormap)||{}, names=new Map((sm.classes||[]).map(c=>[String(c.value),c.description||c.name||c.title]));
+    const rgba=c=>Array.isArray(c)?`rgba(${c[0]},${c[1]},${c[2]},${c.length>3?(c[3]/255).toFixed(2):1})`:String(c);
+    const cls=Object.entries(cm).filter(([,c])=>!Array.isArray(c)||c[3]!==0).slice(0,24);
+    return `<div>
+      ${stacLegendHead(r,nameOf(d),r.unit)}
+      ${sm.rgb?'<div class="lg-f"><span>RGB composite</span></div>'
+        :`<div class="lg-cls">${cls.map(([k,c])=>classSwatch(names.get(k)||k,rgba(c))).join('')}</div>`}
+      <div class="lg-f"><span>${esc(r.day||'')}</span><span>${esc(d.src||'')}</span></div>
     </div>`;
   }
   const {label,unit,kShift}=labelUnitFor(r);
@@ -3400,11 +4008,111 @@ function legendHtml(r){
     : fmt(lo+(hi-lo)*i/4));
   const res=gsdLabel(r.deg);
   return `<div>
-    <div class="lg-t">${esc(label)}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>
+    ${sm?stacLegendHead(r,label,unit):`<div class="lg-t">${esc(label)}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>`}
     <div class="lg-bar" style="background:${bg}"></div>
     <div class="lg-tk">${ticks.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
     <div class="lg-f"><span>${esc(r.cmap)}</span><span>${res?esc(res)+'/px':''}</span></div>
   </div>`;
+}
+
+// ---------- Provenance (VIZ-07) ----------
+// One layer's record: its collection and how to find it, who made it with which model and run,
+// what it was made from, and the items drawn at the playhead. `provNow` keeps those items per
+// layer, refreshed on each time change, so getState's provenance names what the view shows.
+const provCard=document.getElementById('provCard'), provBody=document.getElementById('provBody');
+const provNow=new Map();   // id -> {key, items:[{id,dt,run,processed,href}]}
+let provOpen=null;
+function provWindow(r){
+  if(tWin) return `${isoZ(tWin.a)}/${isoZ(tWin.b,true)}`;
+  const sp=spanFor(r);   // all time draws the newest day (datetimeParam), so name its items
+  return sp?`${isoZ(sp[1])}/${isoZ(sp[1],true)}`:null;
+}
+async function provItems(id){
+  const r=active.get(id); if(!r||!HAS_STAC) return [];
+  const w=provWindow(r), key=w||'all', had=provNow.get(id);
+  if(had&&had.key===key) return had.items;
+  try{
+    const u=`${STAC}/collections/${encodeURIComponent(id)}/items?limit=5&sortby=-datetime`+(w?`&datetime=${encodeURIComponent(w)}`:'');
+    const res=await withTimeout(fetch(u,{mode:'cors'}),8000);
+    if(!res.ok) throw 0;
+    const items=((await res.json()).features||[]).map(f=>{
+      const p=f.properties||{};
+      return {id:f.id, dt:p.datetime||(p.start_datetime?p.start_datetime.slice(0,10)+(p.end_datetime?' – '+p.end_datetime.slice(0,10):''):''),
+              run:p['esdt:model_run_id']||null, processed:p['esdt:processed']||p['processing:datetime']||p.created||null,
+              href:((f.links||[]).find(l=>l.rel==='self')||{}).href||`${STAC}/collections/${encodeURIComponent(id)}/items/${encodeURIComponent(f.id)}`};
+    });
+    provNow.set(id,{key,items});
+    return items;
+  }catch(_){
+    // Kept as an answer for this window, so the open card says so instead of asking again.
+    provNow.set(id,{key,items:[],failed:true});
+    return [];
+  }
+}
+// After a time change: refresh the items of the catalog layers that are on, then the open card.
+let provT=0;
+function provSoon(){
+  clearTimeout(provT);
+  provT=setTimeout(async()=>{
+    const ids=stack.filter(id=>STACMETA.has(id)&&active.get(id).visible);
+    await Promise.all(ids.map(provItems));
+    if(provOpen&&active.has(provOpen)) renderProv(provOpen);
+  },400);
+}
+function provLink(id){
+  return STACMETA.has(id)||CAT.some(d=>d.id===id)
+    ?`<a href="${esc(`${STAC}/collections/${encodeURIComponent(id)}`)}" target="_blank" rel="noopener">${esc(id)}</a>`:esc(id);
+}
+function renderProv(id){
+  const m=STACMETA.get(id), r=active.get(id), d=(r&&r.d)||CAT.find(x=>x.id===id);
+  if(!m||!d){ closeProv(); return; }
+  provOpen=id;
+  const e=m.esdt, nil='<span class="nil">—</span>', v=x=>x==null||x===''?nil:esc(x);
+  const prov=m.providers.map(p=>`${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`:esc(p.name)}${(p.roles||[]).length?` <span class="nil">(${esc(p.roles.join(', '))})</span>`:''}`).join('<br>');
+  const src=Array.isArray(e.source_datasets)?e.source_datasets:(e.source_datasets?[e.source_datasets]:[]);
+  const cached=provNow.get(id), items=(cached&&cached.items)||[];
+  const runs=[...new Set([e.model_run_id,...items.map(i=>i.run)].filter(Boolean))];
+  const processed=e.processed||(items.find(i=>i.processed)||{}).processed;
+  const dims=m.dims.map(x=>`${esc(x.name)}: ${esc((x.values||x.extent||[]).join(', '))}`).join('<br>');
+  const step=m.time?(m.time.step||(m.time.values?`${m.time.values.length} values`:'')):'';
+  provBody.innerHTML=`
+    <div class="pv-t">${esc(nameOf(d))}${sensBadge(id)}</div>
+    ${m.description?`<div class="pv-d">${esc(m.description.length>220?m.description.slice(0,217)+'…':m.description)}</div>`:''}
+    <dl class="pv-dl">
+      <dt>Collection</dt><dd><a href="${esc(m.href)}" target="_blank" rel="noopener">${esc(id)}</a></dd>
+      <dt>Product</dt><dd>${v(e.product)}${e.domain?` · ${esc(e.domain)}`:''}</dd>
+      <dt>Model</dt><dd>${v(e.model)}${e.version?` · v${esc(e.version)}`:''}</dd>
+      <dt>Run</dt><dd>${runs.length?runs.map(esc).join('<br>'):nil}</dd>
+      ${e.scenario||e.horizon||e.ensemble_member!=null?`<dt>Scenario</dt><dd>${v(e.scenario)}${e.horizon?` · horizon ${esc(e.horizon)}`:''}${e.ensemble_member!=null?` · member ${esc(e.ensemble_member)}`:''}</dd>`:''}
+      <dt>Processed</dt><dd>${processed?esc(String(processed).replace('T',' ').slice(0,16)):nil}</dd>
+      <dt>Sources</dt><dd>${src.length?src.map(provLink).join('<br>'):nil}</dd>
+      <dt>Providers</dt><dd>${prov||nil}</dd>
+      <dt>License</dt><dd>${v(m.license)}</dd>
+      <dt>Time</dt><dd>${m.time?`datacube ${esc(m.time.name)}${step?' · '+esc(step):''}`:'from the items'}</dd>
+      ${dims?`<dt>Dimensions</dt><dd>${dims}</dd>`:''}
+      <dt>Style</dt><dd>${m.render?`render “${esc(m.render.key)}”`:'no render spec (defaults)'}</dd>
+    </dl>
+    ${e.generalization?`<div class="pv-gen">Generalized for public view: ${esc(typeof e.generalization==='string'?e.generalization:JSON.stringify(e.generalization))}</div>`:''}
+    <div class="pv-h">Items drawn ${tWin?'in the time window':'(newest)'}</div>
+    ${items.length?items.map(i=>`<div class="pv-it"><a href="${esc(i.href)}" target="_blank" rel="noopener" title="${esc(i.id)}">${esc(i.id)}</a><span class="nil">${esc(String(i.dt).slice(0,24))}</span></div>`).join('')
+      :`<div class="nil">${!cached?'loading…':cached.failed?'could not read the items':'none at this time'}</div>`}`;
+  provCard.hidden=false;
+  if(!cached||cached.key!==(provWindow(r||{d})||'all')) provItems(id).then(()=>{ if(provOpen===id) renderProv(id); });
+}
+function closeProv(){ provOpen=null; provCard.hidden=true; }
+document.getElementById('provX').onclick=closeProv;
+legendBody.addEventListener('click',e=>{
+  const b=e.target.closest('[data-prov]'); if(!b) return;
+  provOpen===b.dataset.prov?closeProv():renderProv(b.dataset.prov);
+});
+const provBtn=id=>STACMETA.has(id)
+  ?`<button class="lg-pv" data-prov="${esc(id)}" title="Provenance" aria-label="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:'';
+// A catalog layer's legend title: name, unit, tier, the provenance button, and the
+// generalization notice where the Record says the public sees a generalized product (VIZ-10).
+function stacLegendHead(r,label,unit){
+  const m=STACMETA.get(r.d.id), g=m&&m.esdt.generalization;
+  return `<div class="lg-t">${esc(label)}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}${sensBadge(r.d.id)}${provBtn(r.d.id)}</div>`
+    +(g?`<div class="lg-gen">Generalized: ${esc(typeof g==='string'?g:JSON.stringify(g))}</div>`:'');
 }
 
 // ---------- Click-to-value ----------
@@ -3442,7 +4150,7 @@ function titilerPoint(r,lon,lat,signal){
   }
   const nd=nodataFor(r.d.id);
   const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}`
-    +`?assets=asset`+(dt?`&datetime=${dt}`:'')+(nd?`&nodata=${encodeURIComponent(nd)}`:'');
+    +`?${assetQuery(r.d.id)}`+(dt?`&datetime=${dt}`:'')+(nd?`&nodata=${encodeURIComponent(nd)}`:'');
   if(pointCache.has(url)) return pointCache.get(url);
   const p=(async()=>{
     // Two allowances for the fact that this shares an origin with the tiles. `priority`
@@ -3606,9 +4314,14 @@ async function samplePoint(r,lon,lat,signal){
   if(r.baked) return bakedPoint(r,lon,lat);
   if(r.emg) return {note:'live picture: click a polygon or gauge for details'};
   if(r.pmt) return {note:'pre-coloured tiles'};
+  const rd=(r.gibs||r.xyz||{}).read;
+  if(rd) return readPoint(r,rd,lon,lat,signal);
   if(r.gibs) return gibsPoint(r,lon,lat);
   if(r.wms) return wfsPoint(r,lon,lat,signal);
-  if(r.xyz) return xyzReadable(r)?xyzPoint(r,lon,lat):{note:r.day?'pre-coloured tiles':'no data on this date'};
+  if(r.xyz&&r.xyz.dem) return demPoint(r,lon,lat,signal);
+  if(r.xyz&&r.xyz.derive&&r.xyz.derive.op!=='years') return tmfDerivedPoint(r,lon,lat,signal);
+  if(r.xyz) return xyzReadable(r)?xyzPoint(r,lon,lat)
+    :{note:r.day?'pre-coloured tiles':'no data on this date'};
   try{
     const v=await titilerPoint(r,lon,lat,signal);
     if(isFill(v)||(v===0&&ZERO_FILL.test(r.d.id))) return {note:'no data'};
@@ -3678,7 +4391,7 @@ function pointRows(data){
 }
 async function pointFetch(r,lon,lat,a,b,signal){
   const nd=nodataFor(r.d.id);
-  const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}?assets=asset`
+  const url=`${TITILER}/collections/${encodeURIComponent(r.d.id)}/point/${lon},${lat}?${assetQuery(r.d.id)}`
     +`&datetime=${encodeURIComponent(isoZ(a)+'/'+isoZ(b,true))}`+(nd?`&nodata=${encodeURIComponent(nd)}`:'');
   const res=await withTimeout(fetch(url,{mode:'cors',signal}),45000);
   if(res.status===204) return [];
@@ -3883,6 +4596,15 @@ function groupOf(id){
   if(so) return so.spec.group;
   let mine=null;
   for(const [re,a,b] of GROUPS) if(re.test(id)){ mine=[a,b]; break; }
+  // A catalog collection is grouped by its `esdt:product`, else by its title and keywords; one
+  // that names neither of the project's products goes under Collections, by producer.
+  const sm=STACMETA.get(id);
+  if(sm){
+    const txt=[sm.esdt.product,sm.title,...sm.keywords].filter(Boolean).join(' ');
+    for(const [re,a,b] of GROUPS) if(!/^\^eph/.test(re.source)&&re.test(txt)) return [a,b];
+    if(sm.esdt.product) return ['Collections',tidy(sm.esdt.product)];
+    return mine||['Collections',(CAT.find(d=>d.id===id)||{}).src||'STAC'];
+  }
   const site=missionGroupOf(id);
   if(site&&!(mine&&mine[0]===site[0]&&!(MISSION.get(id).group||[])[1])) return site;
   return mine||['Other','Uncategorized'];
@@ -3984,6 +4706,7 @@ function nameOf(d){
   if(d.series) return d.series.spec.name;
   const mm=MISSION.get(d.id);
   if(mm&&mm.label&&mm.label.trim()!==d.id&&!labelIsRaw(mm.label.trim())) return mm.label.trim();
+  const sm=STACMETA.get(d.id); if(sm&&sm.title) return sm.title;
   const st=scenarioTitle(d); if(st) return st;
   if(d.v==='wind10m') return '10 m wind (animated)';
   if(ID_TITLE[d.id]) return ID_TITLE[d.id];
@@ -4397,10 +5120,10 @@ function rowHtml(d){
     <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${d.note?'&#10;'+esc(d.note):''}">
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
-        <div class="ln">${esc(nameOf(d))}</div>
+        <div class="ln">${esc(nameOf(d))}${sensBadge(d.id)}</div>
         <div class="lm">${esc(meta)}${outTag}</div>
       </div>
-      <span class="lic">${clk}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+      <span class="lic">${clk}${STACMETA.has(d.id)?`<button class="zb" data-act="prov" title="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:''}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
     <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
     ${on?scaleRowHtml(r):''}
@@ -4458,7 +5181,23 @@ function scaleRowHtml(r){
   if(!scalable(r)) return '';
   const {unit,kShift}=labelUnitFor(r);
   const [lo,hi]=r.resc.split(',').map(Number);
-  return lscHtml(lo+kShift,hi+kShift,r.scale,unit,r.resc!==r.resc0||r.scale!==r.scale0);
+  return lscHtml(lo+kShift,hi+kShift,r.scale,unit,r.resc!==r.resc0||r.scale!==r.scale0||r.cmap!==r.cmap0)
+    +(STACMETA.has(r.d.id)?cmapRowHtml(r):'');
+}
+// The colormap picker, for a layer TiTiler colours (a catalog collection).
+function cmapRowHtml(r){
+  const opts=[...new Set([r.cmap0,...CMAP_CHOICES].filter(Boolean))];
+  return `<div class="lsc lcm">
+    <span class="lsc-h">Colors</span>
+    <select data-sc="cmap" title="Colormap" aria-label="Colormap">${opts.map(c=>
+      `<option value="${esc(c)}"${c===r.cmap?' selected':''}>${esc(c)}${c===r.cmap0?' (default)':''}</option>`).join('')}</select>
+    <i class="lcm-bar" style="background:${cmapGradient(r.cmap)}"></i>
+  </div>`;
+}
+function setCmap(id,name){
+  const r=active.get(id); if(!scalable(r)||!name||r.cmap===name) return;
+  r.cmap=name; ensureCmap(name); rebuildSource(r);
+  renderTree(); renderLegends(); postMapState(); vizChanged('layers');
 }
 // The boxes themselves, in display units.
 function lscHtml(lo,hi,scale,unit,dirty){
@@ -4602,11 +5341,12 @@ lyrList.onclick=e=>{
   }
   if(act==='sc'){                                        // colorbar range row: only ↺ acts on click
     const rs=e.target.closest('[data-sc="reset"]'), r=active.get(w.dataset.id);
-    if(rs&&r){ const [lo,hi]=r.resc0.split(',').map(Number); setScale(w.dataset.id,lo,hi,r.scale0); }
+    if(rs&&r){ const [lo,hi]=r.resc0.split(',').map(Number); if(r.cmap0&&r.cmap!==r.cmap0){ r.cmap=r.cmap0; } setScale(w.dataset.id,lo,hi,r.scale0); }
     return;
   }
   const id=w.dataset.id, d=CAT.find(x=>x.id===id); if(!d) return;
   if(act==='zoom'){ active.has(id)?(setVisible(id,true),zoomTo(id),renderTree()):addLayer(d); return; }
+  if(act==='prov'){ provOpen===id?closeProv():renderProv(id); return; }
   // Zoom to the layer in TIME, the counterpart of the row's target icon zooming to it in space. Only changes the
   // view transform — the playhead stays where the user put it, which is why this is safe to
   // click while comparing layers.
@@ -4625,7 +5365,9 @@ lyrList.onchange=e=>{
     return;
   }
   const row=e.target.closest('.lsc'); if(!row||!e.target.dataset.sc) return;
-  const w=e.target.closest('.lwrap'); if(w) applyScaleRow(row,w.dataset.id);
+  const w=e.target.closest('.lwrap'); if(!w) return;
+  if(e.target.dataset.sc==='cmap') return setCmap(w.dataset.id,e.target.value);
+  applyScaleRow(row,w.dataset.id);
 };
 lyrList.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.closest('.lsc')&&e.target.matches('input')) e.target.blur();
@@ -4981,6 +5723,7 @@ function spec3d(r){
   if(r.wms) return null;
   if(r.xyz){
     if(!r.day||/\{bbox/.test(r.xyz.tiles)) return null;   // a WMS bbox template is 2D-only
+    if(r.xyz.dem) return null;   // elevation, tinted in demx:// — which Cesium does not run
     const url=xyzTileUrl(r,r.day);
     return {key:`xyz:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
       new Cesium.UrlTemplateImageryProvider({url, tileWidth:256, tileHeight:256,
@@ -5151,7 +5894,8 @@ function fetchSpan(id){
     const r=await withTimeout(fetch(`${STAC}/collections/${id}/items?limit=1&sortby=${sort}datetime`,{mode:'cors'}),8000);
     if(!r.ok) throw 0;
     const f=((await r.json()).features||[])[0];
-    const t=f&&f.properties&&f.properties.datetime;
+    // An item over a period (an annual map) has no datetime, only start and end.
+    const pr=(f&&f.properties)||{}, t=pr.datetime||(sort?pr.end_datetime:pr.start_datetime)||pr.start_datetime;
     if(sort&&f&&f.properties.ProductionDateTime) issuedAt.set(id,f.properties.ProductionDateTime);
     return t?Date.parse(t):null;
   };
@@ -5224,11 +5968,20 @@ function fcRowTag(d,sp){
 // one 61-day run of coverage, not 61 spans with 60 zero-width gaps between them. The bars come
 // out the same either way, but `spans.length-1` is reported as the gap count, so an unmerged
 // list would have the tooltip claim 60 gaps in a continuous series.
+// An entry may also be a 'start/end' period (an item with start_datetime and end_datetime, or a
+// stepped datacube dimension, cubeDates): it covers every day from start through end.
 function datesToSpans(iso){
-  const days=new Set();
-  for(const s of iso){ const t=Date.parse(String(s).slice(0,10)+'T00:00:00Z'); if(isFinite(t)) days.add(t); }
-  return mergeSpans([...days].sort((a,b)=>a-b).map(t=>[t,t+DAY]));
+  const days=new Set(), per=[];
+  const dms=s=>Date.parse(String(s).slice(0,10)+'T00:00:00Z');
+  for(const s of iso){
+    const k=String(s).indexOf('/');
+    if(k>0){ const a=dms(String(s).slice(0,k)), b=dms(String(s).slice(k+1)); if(isFinite(a)&&isFinite(b)) per.push([a,Math.max(a,b)+DAY]); continue; }
+    const t=dms(s); if(isFinite(t)) days.add(t);
+  }
+  return mergeSpans([...[...days].map(t=>[t,t+DAY]),...per].sort((a,b)=>a[0]-b[0]));
 }
+// Distinct steps: periods count once each, single dates as days.
+const countSteps=(iso,spans)=>iso.some(s=>String(s).includes('/'))?new Set(iso.map(String)).size:countDays(spans);
 // Day-aligned spans, so their total width in days IS the distinct-day count.
 const countDays=spans=>spans.reduce((n,[a,b])=>n+Math.round((b-a)/DAY),0);
 // Merge sorted half-open spans that touch or overlap.
@@ -5246,6 +5999,9 @@ function mergeSpans(spans){
 const stacDates=new Map();
 function ensureDates(id){
   if(stacDates.has(id)) return stacDates.get(id);
+  // VIZ-20: a datacube time dimension names the steps itself, so there is nothing to enumerate.
+  const cd=cubeDates((STACMETA.get(id)||{}).time);
+  if(cd&&cd.length){ const p=Promise.resolve(cd); p.__v=cd; p.__cube=true; stacDates.set(id,p); return p; }
   // The STAC `fields` extension, which is the whole reason this is affordable: asking for
   // properties.datetime alone took a measured 91 KB response down to 26 KB. Worst collection
   // in this catalog is 522 items / 359 KB / 0.72 s, once, on activation — never at page load,
@@ -5263,12 +6019,16 @@ function ensureDates(id){
   p=(async()=>{
     try{
       const t=[];
-      let url=`${STAC}/collections/${id}/items?limit=${PAGE}&sortby=datetime&fields=properties.datetime`;
+      let url=`${STAC}/collections/${id}/items?limit=${PAGE}&sortby=datetime&fields=properties.datetime,properties.start_datetime,properties.end_datetime`;
       while(url){
         const r=await withTimeout(fetch(url,{mode:'cors'}),12000);
         if(!r.ok) return null;
         const j=await r.json();
-        for(const x of j.features||[]){ const s=x&&x.properties&&x.properties.datetime; if(s) t.push(s); }
+        for(const x of j.features||[]){
+          const pr=(x&&x.properties)||{};
+          if(pr.datetime) t.push(pr.datetime);
+          else if(pr.start_datetime) t.push(pr.end_datetime?`${pr.start_datetime}/${pr.end_datetime}`:pr.start_datetime);
+        }
         url=((j.links||[]).find(l=>l.rel==='next')||{}).href||null;
         // Stopping with a `next` still pending means only the EARLIEST items are in hand (sortby
         // is ascending), so the newest dates are missing. Drawing what came back would show
@@ -5307,7 +6067,7 @@ function availFor(r){
   // The cache holds a PROMISE; only a resolved array is usable here. renderAvail is called
   // again when it resolves (see addLayer), so the first paint falls through to the extent and
   // the second is exact — rather than blocking the timeline on a network request.
-  if(ds&&ds.__v&&!ds.__partial){ const s=datesToSpans(ds.__v); return {spans:s,n:countDays(s),exact:true}; }
+  if(ds&&ds.__v&&!ds.__partial){ const s=datesToSpans(ds.__v); return {spans:s,n:countSteps(ds.__v,s),exact:true}; }
   const e=spanFor(r);
   return e?{spans:[[e[0],e[1]+DAY]],n:0,exact:false}:null;
 }
@@ -5738,6 +6498,7 @@ function applyTime(){
   renderTree();
   hudRefresh();   // a resting cursor reads the new day
   vizChanged('time');
+  provSoon();
 }
 tT.oninput=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); syncTime(); };
 tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(); };
@@ -5745,7 +6506,9 @@ tT.onchange=()=>{ tPos=+tT.value; tAnchor=dayToMs(tPos); tTakeOver(); applyTime(
 // yet, start from the labelled period at the domain's end (back) or start (forward).
 function shiftRange(dir){
   const unit=tickUnit(tView.b-tView.a);
-  if(!tRange){
+  const c=cubeStep(tRange?tRange.a:(dir>0?-Infinity:Infinity),dir);
+  if(c){ tRange={a:c[0],b:c[1]}; }
+  else if(!tRange){
     const a=floorTo(dir<0?tDomain.t1:tDomain.t0,unit);
     tRange={a,b:nextTick(a,unit)};
   }else{
@@ -5757,13 +6520,33 @@ function shiftRange(dir){
   }
   tAnchor=floorTo(tRange.b-1,'day'); tTakeOver(); viewTo(tRange.a); applyTime();
 }
+// VIZ-20: with a datacube layer on, prev/next and play walk its own time steps (the union over
+// the visible datacube layers) instead of a fixed number of days. A step is [start, end) in ms:
+// one day for a listed instant, the whole period for a stepped dimension (a year for P1Y).
+// Null when no datacube layer is on.
+function cubeStep(fromMs,dir){
+  const st=new Map();
+  for(const r of active.values()){
+    if(!r.visible) continue;
+    const ds=stacDates.get(r.d.id); if(!ds||!ds.__cube||!ds.__v) continue;
+    for(const [a,b] of datesToSpans(ds.__v.filter(v=>!String(v).includes('/')))) for(let t=a;t<b;t+=DAY) st.set(t,t+DAY);
+    for(const v of ds.__v) if(String(v).includes('/')){ const [a,b]=datesToSpans([v])[0]||[]; if(a!=null) st.set(a,Math.max(b,st.get(a)||0)); }
+  }
+  const steps=[...st].filter(([a])=>a>=tDomain.t0&&a<=tDomain.t1).sort((x,y)=>x[0]-y[0]);
+  if(!steps.length) return null;
+  if(dir>0) return steps.find(([a])=>a>fromMs)||steps[0];
+  for(let i=steps.length-1;i>=0;i--) if(steps[i][0]<fromMs) return steps[i];
+  return steps[steps.length-1];
+}
+const cubeNext=(fromMs,dir)=>{ const s=cubeStep(fromMs,dir); return s?msToDay(s[0]):null; };
 function stepDay(dir){
   if(!tDomain) return;
   if(tMode==='range') return shiftRange(dir);
   const max=+tT.max;
+  const c=cubeNext(tPos===null?(dir>0?-Infinity:Infinity):dayToMs(tPos),dir);
   // dir is a SIGN, not a count — the step size comes from the playback popover. One day at a
   // time across a 24-year domain is 8,800 clicks, which is why the setting exists.
-  tPos = tPos===null ? (dir>0?0:max) : Math.min(max,Math.max(0,tPos+dir*playStep));
+  tPos = c!==null ? c : tPos===null ? (dir>0?0:max) : Math.min(max,Math.max(0,tPos+dir*playStep));
   tAnchor=dayToMs(tPos); tTakeOver();
   tT.value=String(tPos); viewTo(tAnchor); applyTime();
 }
@@ -5800,15 +6583,21 @@ function setPlaying(on){
     // A sub-day window steps by its own width — an hour at a time through hourly MERRA-2;
     // stepping a one-hour window by a day would skip 23 of every 24 frames.
     playTimer=setInterval(()=>{
-      const w=tRange.b-tRange.a; let a=tRange.a+(w<DAY?w:playStep*DAY);
-      if(a>tDomain.t1) a=floorTo(tDomain.t0,'day');
-      tRange={a,b:a+w}; tAnchor=floorTo(tRange.b-1,'day'); viewTo(tRange.a); applyTime();
+      const c=cubeStep(tRange.a,1);
+      if(c) tRange={a:c[0],b:c[1]};
+      else{
+        const w=tRange.b-tRange.a; let a=tRange.a+(w<DAY?w:playStep*DAY);
+        if(a>tDomain.t1) a=floorTo(tDomain.t0,'day');
+        tRange={a,b:a+w};
+      }
+      tAnchor=floorTo(tRange.b-1,'day'); viewTo(tRange.a); applyTime();
     },playMs);
     return;
   }
   if(tPos===null){ tPos=0; tAnchor=dayToMs(0); tT.value='0'; applyTime(); }
   playTimer=setInterval(()=>{
-    tPos=(tPos+playStep)>+tT.max?0:tPos+playStep;
+    const c=cubeNext(dayToMs(tPos),1);
+    tPos=c!==null?c:((tPos+playStep)>+tT.max?0:tPos+playStep);
     tAnchor=dayToMs(tPos);
     // Keep the playhead on screen while zoomed in, or playback would run off the edge of
     // the window and the track would sit still for hours. viewTo only pans when it must.
@@ -6064,7 +6853,12 @@ const hudEl=document.getElementById('mmHud'), hudTagEl=document.getElementById('
 let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
 // A pre-coloured picture (a GIBS palette that is not categorical, a PMTiles archive) has no value
 // in its pixels, so the HUD passes over it to the layer underneath, or says nothing at all.
-const hudPicture=r=>!!(r.pmt||r.xyz||(r.gibs&&!r.gibs.categorical&&!(MPALETTES[r.gibs.palette]||{}).bins)||(r.emg&&r.emg.type==='raster'));
+const hudPicture=r=>{
+  const rd=(r.gibs||r.xyz||{}).read;
+  if(rd) return !!rd.none;
+  return !!(r.pmt||(r.xyz&&!r.xyz.dem&&!r.xyz.derive&&!xyzReadable(r))
+    ||(r.gibs&&!r.gibs.categorical&&!(MPALETTES[r.gibs.palette]||{}).bins)||(r.emg&&r.emg.type==='raster'));
+};
 const hudVis=()=>stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!hudPicture(r);}).reverse();   // topmost first
 const shortName=r=>labelUnitFor(r).label.replace(/\s*\([^)]*\)\s*$/,'');
 const hudFuture=r=>!!(tWin&&leadDays(tWin.b)>0&&futureRow(r.d));
@@ -6582,16 +7376,27 @@ async function loadCatalog(){
     if(!HAS_STAC) throw new Error('no STAC configured');
     const r=await withTimeout(fetch(`${STAC}/collections?limit=300`,{mode:'cors'}),8000);
     if(!r.ok) throw new Error('HTTP '+r.status);
-    const cols=(await r.json()).collections||[];
+    const all=(await r.json()).collections||[];
+    // A general catalog (a stand-in such as NASA VEDA) holds hundreds of collections from all
+    // over the world: only those that reach the study area are listed. An ESDT product, one
+    // that carries the `esdt:` profile, is always listed.
+    const cols=all.filter(c=>{
+      const bb=(((c.extent||{}).spatial||{}).bbox||[])[0];
+      return Object.keys(c).some(k=>k.startsWith('esdt:'))||!bb||bb.length<4
+        ||(bb[0]<=STUDY_BBOX[2]&&bb[2]>=STUDY_BBOX[0]&&bb[1]<=STUDY_BBOX[3]&&bb[3]>=STUDY_BBOX[1]);
+    });
     if(!cols.length) throw new Error('empty catalog');
     const known=new Map(DATA.map(d=>[d.id,d]));
     const merged=cols.map(c=>{
       const b=known.get(c.id)||{};
+      const m=stacMeta(c); STACMETA.set(c.id,m);
+      if(m.time) ensureDates(c.id);   // a datacube names its steps: free, so known before it is on
       const iv=((c.extent||{}).temporal||{}).interval;
       const t=(iv&&iv[0])||[];
       const bb=(((c.extent||{}).spatial||{}).bbox||[])[0];
-      return {id:c.id, v:b.v||varOf(c.id), cat:b.cat||catOf(c.id),
-              src:b.src||c.title||c.description||'STAC collection',
+      const prod=(m.providers.find(p=>(p.roles||[]).includes('producer'))||m.providers[0]||{}).name;
+      return {id:c.id, v:b.v||c.id, cat:DOMAINS.includes(m.esdt.domain)?m.esdt.domain:(b.cat||catOf(c.id)),
+              src:b.src||prod||'STAC collection',
               t0:(t[0]||'').slice(0,10)||b.t0||null,
               t1:(t[1]||'').slice(0,10)||b.t1||null,
               bbox:bb||b.bbox||null};
@@ -7809,10 +8614,20 @@ function vizGeoAdd(spec){
 }
 
 // --- state
+// The items drawn now and the runs behind them, for the catalog layers that are on (provNow).
+function vizProvenance(){
+  const items=new Set(), runs=new Set();
+  for(const id of stack){
+    const m=STACMETA.get(id), r=active.get(id); if(!m||!r||!r.visible) continue;
+    if(m.esdt.model_run_id) runs.add(String(m.esdt.model_run_id));
+    for(const i of ((provNow.get(id)||{}).items||[])){ items.add(`${id}/${i.id}`); if(i.run) runs.add(String(i.run)); }
+  }
+  return {stac_item_ids:[...items], model_run_ids:[...runs], created:new Date().toISOString()};
+}
 function vizGetState(){
   const t=tDomain?vizTime():null, layers=vizListLayers().map(vizSpecOf);
   return {v:'1', view:vizView(), ...(t?{time:t}:{}), layers, compare:null,
-          provenance:{stac_item_ids:[], model_run_ids:[], created:new Date().toISOString()}};
+          provenance:vizProvenance()};
 }
 // Layers first, so a time only they have is on the bar before the playhead is parked on it.
 async function vizSetState(state){

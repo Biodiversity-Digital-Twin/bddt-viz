@@ -42,6 +42,13 @@ GEDI_PERIOD = "Apr 2019 – Mar 2023"
 # `static` rows are one picture whatever the slider says: GEDI's gridded products are a
 # single 4-year composite (one WMTS {time}), and the GPW / HBASE / urban-expansion /
 # reference layers have no time dimension at all.
+# How a click reads a layer whose tiles are a picture, when its numbers live somewhere else
+# (index.html readPoint). `none` says why there is no number rather than "pre-coloured tiles".
+# ASTER's shaded relief is a picture; the click reads metres from the GLO-30 terrarium tiles
+# (the Topography row below) and says so, rather than inverting a hillshade.
+MAPTERHORN = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"
+DEM_READ = {"dem": MAPTERHORN, "tile_size": 512, "maxzoom": 12, "src": "Copernicus GLO-30"}
+
 GIBS_ROWS = [
     ("GEDI_ISS_L4B_Aboveground_Biomass_Density_Mean_201904-202303",
      "Aboveground biomass density (GEDI L4B, 1 km)", ["Forest", "Biomass and carbon"],
@@ -63,7 +70,8 @@ GIBS_ROWS = [
      "what-now", "people/km²", "D3 driver stack: population", {"period": "2020"}),
     ("VIIRS_Black_Marble",
      "Night lights 2016 (VIIRS Black Marble)", ["Land cover", "Drivers"],
-     "what-now", None, "D3 driver stack: night lights", {"period": "2016", "time": "2016-01-01"}),
+     "what-now", None, "D3 driver stack: night lights", {"period": "2016", "time": "2016-01-01",
+     "read": {"none": "true-colour picture, no radiance values"}}),
     ("Landsat_Human_Built-up_And_Settlement_Extent",
      "Built-up and settlement extent (HBASE, Landsat 2010)", ["Land cover", "Drivers"],
      "what-then", None, "D3 driver stack: urban", {"period": "2010"}),
@@ -72,18 +80,96 @@ GIBS_ROWS = [
      "what-next", "%", "D7 driver forecasts", {"period": "2000 → 2030"}),
     ("ASTER_GDEM_Color_Shaded_Relief",
      "Elevation, colour shaded relief (ASTER GDEM)", ["Reference", "Elevation"],
-     "what-now", None, "D3 driver stack: topography", {}),
-    ("Reference_Features_15m",
+     "what-now", None, "D3 driver stack: topography", {"read": DEM_READ}),
+    # The z9 layers, not their *_15m (z13) twins: as of 2026-11-02 GIBS answers every
+    # Reference_Labels_15m / Reference_Features_15m tile with an opaque black square (or a 500),
+    # which blacks out the whole map. Past z9 MapLibre upscales the z9 tiles.
+    ("Reference_Features",
      "Roads, rivers and borders (OSM)", ["Reference", "Reference layers"],
-     "what-now", None, "D3 driver stack: roads, hydrology", {}),
-    ("Reference_Labels_15m",
+     "what-now", None, "D3 driver stack: roads, hydrology", {"read": {"none": "map overlay"}}),
+    ("Reference_Labels",
      "Place names (OSM)", ["Reference", "Reference layers"],
-     "what-now", None, None, {}),
+     "what-now", None, None, {"read": {"none": "map overlay"}}),
 ]
 
 WDPA = ("https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/"
         "The_World_Database_of_Protected_Areas/MapServer")
 TMF_WMS = "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py"
+
+# DeforestationYear and DegradationYear colour each pixel by the year it was first disturbed,
+# one colour per year 1990–2025. Calibrated 2026-10-29 against AnnualChange_{year} over
+# 24.5–25.5°E, 0–1°N: from 1998 on, every colour's pixels first turn deforested in exactly that
+# year (>99%). Earlier years are sparsely observed, so 1990–1997 are placed by the ramp order.
+TMF_YEAR_COLORS = [
+    "#3a97c2", "#469dbc", "#4b9bbd", "#579fba", "#78adad", "#82b3a6", "#a4c497", "#b1cc93",
+    "#d2e080", "#dbe67a", "#e3eb73", "#eef26b", "#fafa64", "#faed5f", "#fce158", "#fcd553",
+    "#fcc84e", "#fcbd47", "#fcaf42", "#fca03d", "#fa9537", "#fa8932", "#f77c2f", "#f7722a",
+    "#f56325", "#f25622", "#f0471d", "#ed3a1a", "#eb2917", "#e81014", "#d00909", "#b30800",
+    "#8c0800", "#780800", "#5b0800", "#500800"]
+TMF_YEARS = list(range(1990, 2026))
+assert len(TMF_YEAR_COLORS) == len(TMF_YEARS)
+
+
+def tmf_tiles(layer):
+    return (f"{TMF_WMS}?service=WMS&version=1.1.1&request=GetMap&layers={layer}"
+            "&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256"
+            "&format=image/png&transparent=true")
+
+
+TMF_SRC = "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)"
+TMF_ATTR = "EC JRC TMF, Vancutsem et al. 2021"
+TMF_GROUP = ["Land cover", "Forest change (JRC TMF)"]
+# The six AnnualChange classes, in the JRC palette read off the rendered tiles.
+TMF_CLASSES = [["#005a00", "Undisturbed tropical moist forest"],
+               ["#649b23", "Degraded forest"],
+               ["#ff870f", "Deforested land"],
+               ["#d2fa3c", "Forest regrowth"],
+               ["#008cbe", "Permanent and seasonal water"],
+               ["#ffffff", "Other land cover"]]
+# The disturbance-year layers a `derive` row reads, by year colour.
+TMF_DISTURBED = [tmf_tiles("DeforestationYear"), tmf_tiles("DegradationYear")]
+
+# The TMF change sublayers. Each follows the time bar's year: `derive` rows are recoloured
+# in the browser from the JRC tiles (web/index.html, the tmfx:// protocol):
+#   years    — pixels first disturbed inside the time window, darker = more recent
+#   hotspot  — the share of each grid cell disturbed in the `lookback` years to the bar's year
+#   frontier — forest still standing in that year within `buffer_m` of that recent disturbance
+TMF_ROWS = [
+    {"id": "ref_tmf_annual_change", "label": "Tropical moist forest, annual change (JRC TMF)",
+     "stands_in": "D2 LCLUC time series", "tiles": tmf_tiles("AnnualChange_{year}"),
+     "legend": {"classes": TMF_CLASSES},
+     # Drawn transparent: "other" is everything that is not moist forest, and white over it
+     # hides the basemap the forest classes are read against. A click still names it.
+     "clear": ["#ffffff"]},
+    {"id": "ref_tmf_deforestation_year", "label": "Deforestation by year (JRC TMF)",
+     "stands_in": "D2 LCLUC: forest loss", "tiles": tmf_tiles("DeforestationYear"),
+     "derive": {"op": "years", "what": "Deforested", "year_colors": TMF_YEAR_COLORS,
+                "ramp": ["#fcbba1", "#ef3b2c", "#67000d"]}},
+    {"id": "ref_tmf_degradation_year", "label": "Degradation by year (JRC TMF)",
+     "stands_in": "D2 LCLUC: forest degradation", "tiles": tmf_tiles("DegradationYear"),
+     "derive": {"op": "years", "what": "Degraded", "year_colors": TMF_YEAR_COLORS,
+                "ramp": ["#dadaeb", "#807dba", "#3f007d"]}},
+    # The AnnualChange tiles with every class but regrowth keyed out; a click still names any.
+    {"id": "ref_tmf_regrowth", "label": "Forest regrowth (JRC TMF)",
+     "stands_in": "D2 LCLUC: forest gain", "tiles": tmf_tiles("AnnualChange_{year}"),
+     "legend": {"classes": TMF_CLASSES},
+     "clear": [c for c, _ in TMF_CLASSES if c != "#d2fa3c"]},
+    {"id": "ref_tmf_disturbance_hotspots", "label": "Recent disturbance hotspots (JRC TMF)",
+     "stands_in": "D6 vulnerability: where forest is being lost now",
+     "tiles": TMF_DISTURBED[0],
+     "derive": {"op": "hotspot", "what": "Disturbed", "year_colors": TMF_YEAR_COLORS,
+                "from": TMF_DISTURBED, "lookback": 3, "cell_m": 5000,
+                "min": 0.02, "max": 0.3, "ramp": ["#fed976", "#fd8d3c", "#e31a1c", "#800026"]}},
+    {"id": "ref_tmf_frontier", "label": "Forest at the disturbance frontier (JRC TMF)",
+     "stands_in": "D6 vulnerability: intact forest next to active loss",
+     "tiles": TMF_DISTURBED[0],
+     "derive": {"op": "frontier", "what": "Disturbed", "year_colors": TMF_YEAR_COLORS,
+                "from": TMF_DISTURBED, "forest": tmf_tiles("AnnualChange_{year}"),
+                "forest_colors": ["#005a00", "#649b23"], "lookback": 3, "buffer_m": 1000,
+                "color": "#ff2bd6"}},
+]
+TMF_ROWS = [{**r, "group": TMF_GROUP, "cat": "what-then", "maxzoom": 14, "years": TMF_YEARS,
+             "src": TMF_SRC, "attribution": TMF_ATTR} for r in TMF_ROWS]
 
 # Measured 2026-10-27: the GFC tiles stop at z12 (z13 is 404); the WDPA cache answers
 # to z12 at least and is drawn coarser past it; the TMF WMS renders any bbox.
@@ -95,7 +181,12 @@ XYZ_ROWS = [
      "src": "UNEP-WCMC & IUCN, Protected Planet",
      "attribution": "UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on "
                     "Protected and Conserved Areas, protectedplanet.net",
-     "legend": {"classes": [["#38a700", "Terrestrial"], ["#004da7", "Marine and coastal"]]}},
+     "legend": {"classes": [["#38a700", "Terrestrial"], ["#004da7", "Marine and coastal"]]},
+     # The tiles are a cached picture; the same MapServer answers `identify` (CORS open,
+     # checked 2026-11-02) with the protected area's attributes.
+     "read": {"arcgis_identify": WDPA,
+              "fields": ["English Name", "English Designation", "IUCN Management Category",
+                         "Status Year", "GIS Area (km²)"]}},
     {"id": "ref_gfc_tree_cover_loss", "label": "Tree cover loss 2001–2024 (Hansen GFC v1.12)",
      "group": ["Land cover", "Land cover and change"], "cat": "what-then",
      "stands_in": "D2 LCLUC: forest loss",
@@ -104,27 +195,31 @@ XYZ_ROWS = [
      "src": "Hansen et al. 2013, UMD / Google / USGS / NASA",
      "attribution": "Hansen/UMD/Google/USGS/NASA, Global Forest Change 2000–2024 v1.12",
      "period": "2001 → 2024",
-     "legend": {"classes": [["#ff0000", "Loss 2001–2024 (stronger red = more of the 30 m pixels lost)"]]}},
-    {"id": "ref_tmf_annual_change", "label": "Tropical moist forest, annual change (JRC TMF)",
-     "group": ["Land cover", "Land cover and change"], "cat": "what-then",
-     "stands_in": "D2 LCLUC time series",
-     "tiles": f"{TMF_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=AnnualChange_{{year}}"
-              "&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256"
-              "&format=image/png&transparent=true", "maxzoom": 14,
-     "years": list(range(1990, 2026)),
-     "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
-     "attribution": "EC JRC TMF, Vancutsem et al. 2021",
-     # The JRC palette for the six AnnualChange classes, read off the rendered tiles.
-     "legend": {"classes": [["#005a00", "Undisturbed tropical moist forest"],
-                            ["#649b23", "Degraded forest"],
-                            ["#ff870f", "Deforested land"],
-                            ["#d2fa3c", "Forest regrowth"],
-                            ["#008cbe", "Permanent and seasonal water"],
-                            ["#ffffff", "Other land cover"]]},
-     # Drawn transparent: "other" is everything that is not moist forest, and white over it
-     # hides the basemap the forest classes are read against. A click still names it.
-     "clear": ["#ffffff"]},
-]
+     "legend": {"classes": [["#ff0000", "Loss 2001–2024 (stronger red = more of the 30 m pixels lost)"]]},
+     # The sibling loss_year_alpha pyramid carries the year: alpha > 0 where lost, green =
+     # ceil(k*255/23) for k = year - 2001 (24 levels, decoded 2026-11-02 from z12 tiles).
+     # z12 is the deepest level, ~38 m at the equator; a click reads it whatever the zoom.
+     "read": {"loss_year": "https://storage.googleapis.com/earthenginepartners-hansen/tiles/"
+                           "gfc_v1.12/loss_year_alpha/{z}/{x}/{y}.png",
+              "z": 12, "y0": 2001, "y1": 2024}},
+    # Copernicus GLO-30 as Mapterhorn's terrarium tiles (512 px webp, CORS open). Over Central
+    # Africa every tile is GLO-30; elsewhere Mapterhorn swaps in finer national DEMs. Measured
+    # 2026-11-01: z12 is the deepest level (z13 is 404) and the ocean is 0 m, no bathymetry.
+    # The tiles are elevation, not a picture: `dem` has index.html (the demx:// protocol)
+    # tint them by `stops` (metres) with a hillshade, and a click reads back the metres.
+    {"id": "ref_copdem_glo30", "label": "Topography (Copernicus DEM GLO-30)",
+     "group": ["Reference", "Elevation"], "cat": "what-now", "unit": "m",
+     "stands_in": "D3 driver stack: topography",
+     "tiles": MAPTERHORN, "maxzoom": 12, "tile_size": 512,
+     "src": "Copernicus DEM GLO-30 (ESA), tiled by Mapterhorn",
+     "attribution": "Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space "
+                    "GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; "
+                    "tiles © Mapterhorn",
+     "dem": {"encoding": "terrarium", "hillshade": 0.6,
+             "stops": [[0, "#2b6f39"], [300, "#5c9a43"], [600, "#a8c25e"], [1000, "#e8d77f"],
+                       [1500, "#d4a35b"], [2200, "#a8693a"], [3200, "#8a5a44"],
+                       [4500, "#f5f5f5"]]}},
+] + TMF_ROWS
 
 
 def gibs_rows():

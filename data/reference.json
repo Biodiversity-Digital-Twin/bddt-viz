@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-10-28T03:49:56Z",
+ "generated": "2026-10-29T22:05:02Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -3205,7 +3205,10 @@
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 8,
-   "static": true
+   "static": true,
+   "read": {
+    "none": "true-colour picture, no radiance values"
+   }
   },
   {
    "id": "gibs_Landsat_Human_Built_up_And_Settlement_Extent",
@@ -3274,10 +3277,16 @@
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 12,
-   "static": true
+   "static": true,
+   "read": {
+    "dem": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+    "tile_size": 512,
+    "maxzoom": 12,
+    "src": "Copernicus GLO-30"
+   }
   },
   {
-   "id": "gibs_Reference_Features_15m",
+   "id": "gibs_Reference_Features",
    "kind": "gibs",
    "label": "Roads, rivers and borders (OSM)",
    "group": [
@@ -3287,18 +3296,21 @@
    "cat": "what-now",
    "unit": null,
    "stands_in": "D3 driver stack: roads, hydrology",
-   "wmts_layer": "Reference_Features_15m",
+   "wmts_layer": "Reference_Features",
    "src": "NASA GIBS (WMTS)",
-   "matrix_set": "GoogleMapsCompatible_Level13",
-   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Features_15m/default/GoogleMapsCompatible_Level13/{z}/{y}/{x}.png",
+   "matrix_set": "GoogleMapsCompatible_Level9",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Features/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
    "legend": null,
    "colormap_xml": null,
-   "maxzoom": 13,
-   "static": true
+   "maxzoom": 9,
+   "static": true,
+   "read": {
+    "none": "map overlay"
+   }
   },
   {
-   "id": "gibs_Reference_Labels_15m",
+   "id": "gibs_Reference_Labels",
    "kind": "gibs",
    "label": "Place names (OSM)",
    "group": [
@@ -3308,15 +3320,18 @@
    "cat": "what-now",
    "unit": null,
    "stands_in": null,
-   "wmts_layer": "Reference_Labels_15m",
+   "wmts_layer": "Reference_Labels",
    "src": "NASA GIBS (WMTS)",
-   "matrix_set": "GoogleMapsCompatible_Level13",
-   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Labels_15m/default/GoogleMapsCompatible_Level13/{z}/{y}/{x}.png",
+   "matrix_set": "GoogleMapsCompatible_Level9",
+   "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Labels/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
    "legend": null,
    "colormap_xml": null,
-   "maxzoom": 13,
-   "static": true
+   "maxzoom": 9,
+   "static": true,
+   "read": {
+    "none": "map overlay"
+   }
   },
   {
    "id": "ref_wdpa_protected_areas",
@@ -3343,7 +3358,17 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "read": {
+    "arcgis_identify": "https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/The_World_Database_of_Protected_Areas/MapServer",
+    "fields": [
+     "English Name",
+     "English Designation",
+     "IUCN Management Category",
+     "Status Year",
+     "GIS Area (km²)"
+    ]
+   }
   },
   {
    "id": "ref_gfc_tree_cover_loss",
@@ -3367,18 +3392,110 @@
      ]
     ]
    },
+   "kind": "xyz",
+   "read": {
+    "loss_year": "https://storage.googleapis.com/earthenginepartners-hansen/tiles/gfc_v1.12/loss_year_alpha/{z}/{x}/{y}.png",
+    "z": 12,
+    "y0": 2001,
+    "y1": 2024
+   }
+  },
+  {
+   "id": "ref_copdem_glo30",
+   "label": "Topography (Copernicus DEM GLO-30)",
+   "group": [
+    "Reference",
+    "Elevation"
+   ],
+   "cat": "what-now",
+   "unit": "m",
+   "stands_in": "D3 driver stack: topography",
+   "tiles": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+   "maxzoom": 12,
+   "tile_size": 512,
+   "src": "Copernicus DEM GLO-30 (ESA), tiled by Mapterhorn",
+   "attribution": "Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; tiles © Mapterhorn",
+   "dem": {
+    "encoding": "terrarium",
+    "hillshade": 0.6,
+    "stops": [
+     [
+      0,
+      "#2b6f39"
+     ],
+     [
+      300,
+      "#5c9a43"
+     ],
+     [
+      600,
+      "#a8c25e"
+     ],
+     [
+      1000,
+      "#e8d77f"
+     ],
+     [
+      1500,
+      "#d4a35b"
+     ],
+     [
+      2200,
+      "#a8693a"
+     ],
+     [
+      3200,
+      "#8a5a44"
+     ],
+     [
+      4500,
+      "#f5f5f5"
+     ]
+    ]
+   },
    "kind": "xyz"
   },
   {
    "id": "ref_tmf_annual_change",
    "label": "Tropical moist forest, annual change (JRC TMF)",
-   "group": [
-    "Land cover",
-    "Land cover and change"
-   ],
-   "cat": "what-then",
    "stands_in": "D2 LCLUC time series",
    "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=AnnualChange_{year}&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+   "legend": {
+    "classes": [
+     [
+      "#005a00",
+      "Undisturbed tropical moist forest"
+     ],
+     [
+      "#649b23",
+      "Degraded forest"
+     ],
+     [
+      "#ff870f",
+      "Deforested land"
+     ],
+     [
+      "#d2fa3c",
+      "Forest regrowth"
+     ],
+     [
+      "#008cbe",
+      "Permanent and seasonal water"
+     ],
+     [
+      "#ffffff",
+      "Other land cover"
+     ]
+    ]
+   },
+   "clear": [
+    "#ffffff"
+   ],
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
    "maxzoom": 14,
    "years": [
     1990,
@@ -3420,6 +3537,213 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_tmf_deforestation_year",
+   "label": "Deforestation by year (JRC TMF)",
+   "stands_in": "D2 LCLUC: forest loss",
+   "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DeforestationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+   "derive": {
+    "op": "years",
+    "what": "Deforested",
+    "year_colors": [
+     "#3a97c2",
+     "#469dbc",
+     "#4b9bbd",
+     "#579fba",
+     "#78adad",
+     "#82b3a6",
+     "#a4c497",
+     "#b1cc93",
+     "#d2e080",
+     "#dbe67a",
+     "#e3eb73",
+     "#eef26b",
+     "#fafa64",
+     "#faed5f",
+     "#fce158",
+     "#fcd553",
+     "#fcc84e",
+     "#fcbd47",
+     "#fcaf42",
+     "#fca03d",
+     "#fa9537",
+     "#fa8932",
+     "#f77c2f",
+     "#f7722a",
+     "#f56325",
+     "#f25622",
+     "#f0471d",
+     "#ed3a1a",
+     "#eb2917",
+     "#e81014",
+     "#d00909",
+     "#b30800",
+     "#8c0800",
+     "#780800",
+     "#5b0800",
+     "#500800"
+    ],
+    "ramp": [
+     "#fcbba1",
+     "#ef3b2c",
+     "#67000d"
+    ]
+   },
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
+   "maxzoom": 14,
+   "years": [
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
+   "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_tmf_degradation_year",
+   "label": "Degradation by year (JRC TMF)",
+   "stands_in": "D2 LCLUC: forest degradation",
+   "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DegradationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+   "derive": {
+    "op": "years",
+    "what": "Degraded",
+    "year_colors": [
+     "#3a97c2",
+     "#469dbc",
+     "#4b9bbd",
+     "#579fba",
+     "#78adad",
+     "#82b3a6",
+     "#a4c497",
+     "#b1cc93",
+     "#d2e080",
+     "#dbe67a",
+     "#e3eb73",
+     "#eef26b",
+     "#fafa64",
+     "#faed5f",
+     "#fce158",
+     "#fcd553",
+     "#fcc84e",
+     "#fcbd47",
+     "#fcaf42",
+     "#fca03d",
+     "#fa9537",
+     "#fa8932",
+     "#f77c2f",
+     "#f7722a",
+     "#f56325",
+     "#f25622",
+     "#f0471d",
+     "#ed3a1a",
+     "#eb2917",
+     "#e81014",
+     "#d00909",
+     "#b30800",
+     "#8c0800",
+     "#780800",
+     "#5b0800",
+     "#500800"
+    ],
+    "ramp": [
+     "#dadaeb",
+     "#807dba",
+     "#3f007d"
+    ]
+   },
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
+   "maxzoom": 14,
+   "years": [
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
+   "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_tmf_regrowth",
+   "label": "Forest regrowth (JRC TMF)",
+   "stands_in": "D2 LCLUC: forest gain",
+   "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=AnnualChange_{year}&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
    "legend": {
     "classes": [
      [
@@ -3449,8 +3773,274 @@
     ]
    },
    "clear": [
+    "#005a00",
+    "#649b23",
+    "#ff870f",
+    "#008cbe",
     "#ffffff"
    ],
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
+   "maxzoom": 14,
+   "years": [
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
+   "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_tmf_disturbance_hotspots",
+   "label": "Recent disturbance hotspots (JRC TMF)",
+   "stands_in": "D6 vulnerability: where forest is being lost now",
+   "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DeforestationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+   "derive": {
+    "op": "hotspot",
+    "what": "Disturbed",
+    "year_colors": [
+     "#3a97c2",
+     "#469dbc",
+     "#4b9bbd",
+     "#579fba",
+     "#78adad",
+     "#82b3a6",
+     "#a4c497",
+     "#b1cc93",
+     "#d2e080",
+     "#dbe67a",
+     "#e3eb73",
+     "#eef26b",
+     "#fafa64",
+     "#faed5f",
+     "#fce158",
+     "#fcd553",
+     "#fcc84e",
+     "#fcbd47",
+     "#fcaf42",
+     "#fca03d",
+     "#fa9537",
+     "#fa8932",
+     "#f77c2f",
+     "#f7722a",
+     "#f56325",
+     "#f25622",
+     "#f0471d",
+     "#ed3a1a",
+     "#eb2917",
+     "#e81014",
+     "#d00909",
+     "#b30800",
+     "#8c0800",
+     "#780800",
+     "#5b0800",
+     "#500800"
+    ],
+    "from": [
+     "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DeforestationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+     "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DegradationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true"
+    ],
+    "lookback": 3,
+    "cell_m": 5000,
+    "min": 0.02,
+    "max": 0.3,
+    "ramp": [
+     "#fed976",
+     "#fd8d3c",
+     "#e31a1c",
+     "#800026"
+    ]
+   },
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
+   "maxzoom": 14,
+   "years": [
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
+   "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_tmf_frontier",
+   "label": "Forest at the disturbance frontier (JRC TMF)",
+   "stands_in": "D6 vulnerability: intact forest next to active loss",
+   "tiles": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DeforestationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+   "derive": {
+    "op": "frontier",
+    "what": "Disturbed",
+    "year_colors": [
+     "#3a97c2",
+     "#469dbc",
+     "#4b9bbd",
+     "#579fba",
+     "#78adad",
+     "#82b3a6",
+     "#a4c497",
+     "#b1cc93",
+     "#d2e080",
+     "#dbe67a",
+     "#e3eb73",
+     "#eef26b",
+     "#fafa64",
+     "#faed5f",
+     "#fce158",
+     "#fcd553",
+     "#fcc84e",
+     "#fcbd47",
+     "#fcaf42",
+     "#fca03d",
+     "#fa9537",
+     "#fa8932",
+     "#f77c2f",
+     "#f7722a",
+     "#f56325",
+     "#f25622",
+     "#f0471d",
+     "#ed3a1a",
+     "#eb2917",
+     "#e81014",
+     "#d00909",
+     "#b30800",
+     "#8c0800",
+     "#780800",
+     "#5b0800",
+     "#500800"
+    ],
+    "from": [
+     "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DeforestationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+     "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=DegradationYear&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true"
+    ],
+    "forest": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py?service=WMS&version=1.1.1&request=GetMap&layers=AnnualChange_{year}&styles=&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "forest_colors": [
+     "#005a00",
+     "#649b23"
+    ],
+    "lookback": 3,
+    "buffer_m": 1000,
+    "color": "#ff2bd6"
+   },
+   "group": [
+    "Land cover",
+    "Forest change (JRC TMF)"
+   ],
+   "cat": "what-then",
+   "maxzoom": 14,
+   "years": [
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
+   "attribution": "EC JRC TMF, Vancutsem et al. 2021",
    "kind": "xyz"
   }
  ],
