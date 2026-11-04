@@ -7956,9 +7956,18 @@ function trkPoint3d(r,c,sel,o,br=0,z=null){
            color:Cesium.Color.WHITE.withAlpha(o),
            heightReference:up?Cesium.HeightReference.NONE:(Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND),
            disableDepthTestDistance:Number.POSITIVE_INFINITY}};
+  if(up) e.label=trkZLabel3d(z,o);
   if(up) e.polyline={positions:[Cesium.Cartesian3.fromDegrees(c[0],c[1],0),e.position],width:1.5,
     material:Cesium.Color.fromCssColorString(trkZColor(z)).withAlpha(0.9*o)};
   return e;
+}
+// The height beside a 3D bird. text/show may be CallbackProperties (moving birds).
+function trkZLabel3d(text,o,show){
+  return {text:typeof text==='number'?trkM(text):text, show:show??true,
+    font:'600 12px system-ui,sans-serif', fillColor:Cesium.Color.WHITE.withAlpha(o??1),
+    outlineColor:Cesium.Color.fromCssColorString('#0f1218'), outlineWidth:3, style:Cesium.LabelStyle.FILL_AND_OUTLINE,
+    horizontalOrigin:Cesium.HorizontalOrigin.LEFT, pixelOffset:new Cesium.Cartesian2(16,0),
+    disableDepthTestDistance:Number.POSITIVE_INFINITY};
 }
 // TRK_Z at z, as a CSS colour (for the 3D drop lines).
 function trkZColor(z){
@@ -8004,6 +8013,7 @@ function trkHeads3d(){
         rotation:cb(()=>-((st(k)||{}).br||0)*Math.PI/180), alignedAxis:Cesium.Cartesian3.UNIT_Z,
         color:cb(()=>Cesium.Color.WHITE.withAlpha((st(k)||{}).o??1)),
         heightReference:cb(()=>st(k)&&st(k).z!=null?Cesium.HeightReference.NONE:hr), disableDepthTestDistance:Number.POSITIVE_INFINITY},
+      label:trkZLabel3d(cb(()=>{ const q=st(k); return q&&q.z!=null?trkM(q.z):''; }),1,cb(()=>!!(st(k)&&st(k).on&&st(k).z!=null))),
       // Flying at a recorded height: a line from the ground up to the bird.
       polyline:{show:cb(()=>!!(st(k)&&st(k).on&&st(k).g)),positions:cb(()=>{ const q=st(k); return q&&q.g?[q.g,q.c]:[]; }),
         width:1.5,material:new Cesium.ColorMaterialProperty(cb(()=>{ const q=st(k)||{}; return Cesium.Color.fromCssColorString(trkZColor(q.z||0)).withAlpha(0.9*(q.o??1)); }))}});
@@ -8049,9 +8059,25 @@ const trkMk=r=>r.trk.marker==='bird'?'bird':'bat';
 // sits on a disc coloured by its height now, the legend charts the window's heights, and in
 // 3D the bird floats at TRK_ZX times its height with a line down to the ground.
 const TRK_Z=[[0,'#1e3a8a'],[1000,'#2563eb'],[2000,'#60a5fa'],[3000,'#c4b5fd'],[4000,'#f5f3ff']];
-const TRK_ZX=10;
+const TRK_ZX=20;
 const trkZcss=()=>`linear-gradient(90deg,${TRK_Z.map(([v,c])=>`${c} ${v/40}%`).join(',')})`;
 const trkM=z=>`${(Math.round(z/10)*10).toLocaleString('en-US')} m`;
+// The 2D height label beside each bird: the map style has no glyphs, so each label is a small
+// canvas image 'trk-zl-<m>' (10 m steps), drawn the first time the map asks for it.
+function trkZLabelImage(id){
+  const z=+id.slice(7); if(!isFinite(z)) return;
+  const k=2, txt=trkM(z), g0=document.createElement('canvas').getContext('2d');
+  g0.font=`600 ${11*k}px system-ui,sans-serif`;
+  const w=Math.ceil(g0.measureText(txt).width)+8*k, h=16*k, cv=document.createElement('canvas');
+  cv.width=w; cv.height=h;
+  const g=cv.getContext('2d');
+  g.fillStyle='rgba(15,18,24,0.82)'; g.beginPath(); g.roundRect(0,0,w,h,4*k); g.fill();
+  g.fillStyle=trkZColor(z); g.fillRect(0,0,3*k,h);                 // a swatch of the disc colour
+  g.font=`600 ${11*k}px system-ui,sans-serif`; g.fillStyle='#ffffff'; g.textBaseline='middle';
+  g.fillText(txt,5*k,h/2+k/2);
+  map.addImage(id,g.getImageData(0,0,w,h),{pixelRatio:k});
+}
+map.on('styleimagemissing',e=>{ if(e.id.startsWith('trk-zl-')) trkZLabelImage(e.id); });
 // '30 min', '6 h', '3 days'
 const trkDur=m=>m<120?`${m} min`:m<2880?`${Math.round(m/60)} h`:`${Math.round(m/1440)} days`;
 // The bat marker: an original wings-spread silhouette, head toward the top of the image, so
@@ -8207,7 +8233,7 @@ function trkAnimFeatures(r,a,w,t,out){
   tail.push(p);
   if(tail.length>1) out.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:tail}});
   const z=trkZAt(a,t);
-  out.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBearingAt(a,t,p),...(z!=null?{z}:{})},geometry:{type:'Point',coordinates:p}});
+  out.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBearingAt(a,t,p),...(z!=null?{z,zq:Math.round(z/10)*10}:{})},geometry:{type:'Point',coordinates:p}});
 }
 // still: ignore playback (the 3D trails are the static night under the moving dots).
 function trkFeatures(r,still=false){
@@ -8229,7 +8255,7 @@ function trkFeatures(r,still=false){
     if(runs.length){
       const last=runs[runs.length-1], q=last[last.length-1];
       const z=a.hT?trkZAt(a,a.ms[trkIdx(a,w?w[1]:Infinity)]):null;
-      win.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBr(last[last.length-2],q),...(z!=null?{z}:{})},geometry:{type:'Point',coordinates:q}});
+      win.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBr(last[last.length-2],q),...(z!=null?{z,zq:Math.round(z/10)*10}:{})},geometry:{type:'Point',coordinates:q}});
     }
   }
   return {win:{type:'FeatureCollection',features:win}, base:{type:'FeatureCollection',features:base}};
@@ -8238,7 +8264,7 @@ function trkFeatures(r,still=false){
 // fill the ramp instead of the long window saturating.
 const trkHeatW=n=>Math.max(0.02,Math.min(1,1500/Math.max(1,n)));
 function trkLayerIds(r){
-  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId+'-past',r.lyrId,r.lyrId+'-sel',r.lyrId+'-z',r.lyrId+'-hd'];
+  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId+'-past',r.lyrId,r.lyrId+'-sel',r.lyrId+'-z',r.lyrId+'-hd',r.lyrId+'-zl'];
 }
 function buildTrackSource(r){
   const fc=trkFeatures(r), vis=r.visible?'visible':'none', o=r.opacity;
@@ -8280,6 +8306,10 @@ function buildTrackSource(r){
       'icon-rotate':['coalesce',['get','br'],0],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true},
     paint:{'icon-opacity':o}},'foot-fill');
+  map.addLayer({id:r.lyrId+'-zl',type:'symbol',source:r.srcId,filter:['all',['==',['geometry-type'],'Point'],['has','zq']],
+    layout:{visibility:vis,'icon-image':['concat','trk-zl-',['to-string',['get','zq']]],
+      'icon-anchor':'left','icon-offset':[14,0],'icon-allow-overlap':false,'icon-padding':1},
+    paint:{'icon-opacity':o}},'foot-fill');
   for(const l of [r.lyrId,r.lyrId+'-hd']) if(!stHover.has(l)){
     stHover.add(l);
     map.on('mouseenter',l,()=>{ map.getCanvas().style.cursor='pointer'; });
@@ -8302,6 +8332,7 @@ function trkSetOpacity(r,o){
   set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId+'-past','line-opacity',0.35*o);
   set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
   set(r.lyrId+'-hd','icon-opacity',o);
+  set(r.lyrId+'-zl','icon-opacity',o);
   set(r.lyrId+'-z','circle-opacity',0.9*o); set(r.lyrId+'-z','circle-stroke-opacity',o);
 }
 function trkSelect(r,aid){
