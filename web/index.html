@@ -7931,7 +7931,7 @@ function syncTracks3d(){
     // The static night: playback does not change it, so it is cut without the animation.
     for(const f of trkFeatures(r,true).win.features){
       const sel=f.properties.aid===r.trkSel, c=f.geometry.coordinates;
-      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(c,sel,r.opacity,f.properties.br)); continue; }
+      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(r,c,sel,r.opacity,f.properties.br)); continue; }
       if(sel){ line(trk3d,c,col(TRK_SEL,r.opacity),4); continue; }
       const n=c.length, k=Math.min(TRK3D_STEPS,n-1), dim=r.trkAnim?0.45:1;
       for(let i=0;i<k;i++){
@@ -7946,10 +7946,10 @@ function syncTracks3d(){
 // rotation relative to north, counterclockwise in radians, hence the minus.
 // The image is a data URL, not the canvas: the billboard atlas caches by URL, so every bat
 // shares one texture instead of each loading its own copy.
-const trkBatUrl=fill=>{ const cv=trkBatCanvas(fill); return cv._url||(cv._url=cv.toDataURL()); };
-function trkPoint3d(c,sel,o,br=0){
+const trkIconUrl=(mk,fill)=>{ const cv=trkIconCanvas(mk,fill); return cv._url||(cv._url=cv.toDataURL()); };
+function trkPoint3d(r,c,sel,o,br=0){
   return {position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
-    billboard:{image:trkBatUrl(sel?TRK_SEL:TRK_COL),width:sel?36:28,height:sel?22:17,
+    billboard:{image:trkIconUrl(trkMk(r),sel?TRK_SEL:TRK_COL),width:sel?36:28,height:sel?22:17,
            rotation:-br*Math.PI/180,alignedAxis:Cesium.Cartesian3.UNIT_Z,
            color:Cesium.Color.WHITE.withAlpha(o),
            heightReference:Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND,
@@ -7960,7 +7960,7 @@ function trkPoint3d(c,sel,o,br=0){
 // Re-creating the entities per frame does not work: a new billboard's image loads
 // asynchronously and the entity is gone again before it is drawn.
 let trk3dHeadKey='';
-const trk3dPos=new Map();       // 'layerId|animalId' → {c: Cartesian3, br, sel, o, on}
+const trk3dPos=new Map();       // 'layerId|animalId' → {c: Cartesian3, br, sel, o, mk, on}
 function trkHeads3d(){
   if(!is3d||!trk3dHeads) return;
   const live=[];
@@ -7969,7 +7969,7 @@ function trkHeads3d(){
     for(const a of r.trkData.animals){
       const k=id+'|'+a.id, p=trkPosAt(a,r.trkAnim.t), cur=trk3dPos.get(k);
       live.push(k);
-      if(p) trk3dPos.set(k,{c:Cesium.Cartesian3.fromDegrees(p[0],p[1]),br:trkBearingAt(a,r.trkAnim.t,p),sel:a.id===r.trkSel,o:r.opacity,on:true});
+      if(p) trk3dPos.set(k,{c:Cesium.Cartesian3.fromDegrees(p[0],p[1]),br:trkBearingAt(a,r.trkAnim.t,p),sel:a.id===r.trkSel,o:r.opacity,mk:trkMk(r),on:true});
       else if(cur) cur.on=false;     // silent: hide it where it was, keep a position to return
     }
   }
@@ -7985,7 +7985,7 @@ function trkHeads3d(){
     trk3dHeads.entities.add({
       position:Cesium.CallbackPositionProperty?new Cesium.CallbackPositionProperty(pos,false):cb(pos),
       billboard:{show:cb(()=>!!(st(k)&&st(k).on&&st(k).c)),
-        image:cb(()=>trkBatUrl(st(k)&&st(k).sel?TRK_SEL:TRK_COL)),
+        image:cb(()=>trkIconUrl((st(k)||{}).mk||'bat',st(k)&&st(k).sel?TRK_SEL:TRK_COL)),
         width:cb(()=>st(k)&&st(k).sel?36:28), height:cb(()=>st(k)&&st(k).sel?22:17),
         rotation:cb(()=>-((st(k)||{}).br||0)*Math.PI/180), alignedAxis:Cesium.Cartesian3.UNIT_Z,
         color:cb(()=>Cesium.Color.WHITE.withAlpha((st(k)||{}).o??1)),
@@ -8004,8 +8004,11 @@ function trkHeads3d(){
 // starts at track.day_start_local_h, not midnight: bats move at night, and a calendar day
 // would cut every night in two. Exact positions are fine here because the data are CC0.
 // Restricted studies (elephants) have to arrive already generalized (BDDT-ADAPTATION F9).
-const TRK_GAP=60;            // minutes; a longer silence breaks the line instead of bridging it
-const TRK_TAIL=30;           // minutes of tail behind a moving dot during playback
+// Each study file carries its own cadence (gap_min, tail_min, speeds): bats are fixed every
+// few minutes, migrating birds a few times a day. Migrants also set window_days: a day on the
+// slider then shows the window_days up to it, and they get a bird marker instead of a bat.
+const TRK_GAP=60;            // minutes, default; a longer silence breaks the line instead of bridging it
+const TRK_TAIL=30;           // minutes, default tail behind a moving dot during playback
 const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
 // Trail age, oldest → newest: dark amber to bright amber, opaque so the legend bar and the
 // line read the same on any basemap. One ramp for the 2D line, the legend and the 3D pieces.
@@ -8021,33 +8024,47 @@ function trkRampAt(f){
 }
 const TRK_HEAT=['rgba(0,0,0,0)','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'];
 const TRK_SPEEDS=[[60,'1 min/s'],[300,'5 min/s'],[900,'15 min/s'],[3600,'1 h/s']];
+const trkSpeeds=r=>(r.trkData&&r.trkData.speeds)||TRK_SPEEDS;
+const trkSpeed0=r=>trkSpeeds(r)[Math.min(2,trkSpeeds(r).length-1)][0];   // 15 min/s, 1 day/s
+const trkTailMin=r=>(r.trkData&&r.trkData.tail_min)||TRK_TAIL;
+const trkMk=r=>r.trk.marker==='bird'?'bird':'bat';
+// '30 min', '6 h', '3 days'
+const trkDur=m=>m<120?`${m} min`:m<2880?`${Math.round(m/60)} h`:`${Math.round(m/1440)} days`;
 // The bat marker: an original wings-spread silhouette, head toward the top of the image, so
 // icon-rotate = heading (degrees clockwise from north) turns it to face the way it flies.
 const TRK_BAT_PATH='M32 10C33 10 34 11 34.5 12L36 8.5L36.5 13C40 13 47 9 56 4C58 9 61 12 64 13C60 15 58 18 57 22'
   +'C54 20 50 20 47 22C45 20 42 20 40 22C38 21 36 22 35 26L32 30L29 26C28 22 26 21 24 22C22 20 19 20 17 22'
   +'C14 20 10 20 7 22C6 18 4 15 0 13C3 12 6 9 8 4C17 9 24 13 27.5 13L28 8.5L29.5 12C30 11 31 10 32 10Z';
-const TRK_BAT_CANVAS=new Map();
-function trkBatCanvas(fill){        // 2× pixels with a dark outline, so it reads on imagery and on dark basemaps
-  if(TRK_BAT_CANVAS.has(fill)) return TRK_BAT_CANVAS.get(fill);
+// The bird marker, same box and orientation: a soaring bird seen from above, head up,
+// broad wings and a fanned tail (an original drawing, read as "a bird", not a species).
+const TRK_BIRD_PATH='M32 1C34 1 35.5 3 35.5 6L36 10C44 9.5 54 10.5 63.5 14.5C55 16 46 17 37 18.5L36.5 23L41 30.5'
+  +'L32 28.5L23 30.5L27.5 23L27 18.5C18 17 9 16 0.5 14.5C10 10.5 20 9.5 28 10L28.5 6C28.5 3 30 1 32 1Z';
+const TRK_PATH={bat:TRK_BAT_PATH, bird:TRK_BIRD_PATH};
+const TRK_ICON_CANVAS=new Map();
+function trkIconCanvas(mk,fill){     // 2× pixels with a dark outline, so it reads on imagery and on dark basemaps
+  const key=mk+fill;
+  if(TRK_ICON_CANVAS.has(key)) return TRK_ICON_CANVAS.get(key);
   const k=2, pad=3, cv=document.createElement('canvas');
   cv.width=(64+2*pad)*k; cv.height=(32+2*pad)*k;
   const g=cv.getContext('2d'); g.scale(k,k); g.translate(pad,pad);
-  const p=new Path2D(TRK_BAT_PATH);
+  const p=new Path2D(TRK_PATH[mk]);
   g.lineJoin='round'; g.lineWidth=3; g.strokeStyle='rgba(17,17,17,0.9)'; g.stroke(p);
   g.fillStyle=fill; g.fill(p);
-  TRK_BAT_CANVAS.set(fill,cv);
+  TRK_ICON_CANVAS.set(key,cv);
   return cv;
 }
-function trkBatImages(){
-  for(const [id,c] of [['trk-bat',TRK_COL],['trk-bat-sel',TRK_SEL]]){
+// Map images trk-bat, trk-bat-sel, trk-bird, trk-bird-sel.
+function trkIconImages(){
+  for(const mk of Object.keys(TRK_PATH)) for(const [id,c] of [[`trk-${mk}`,TRK_COL],[`trk-${mk}-sel`,TRK_SEL]]){
     if(map.hasImage(id)) continue;
-    const cv=trkBatCanvas(c);
+    const cv=trkIconCanvas(mk,c);
     map.addImage(id,cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{pixelRatio:2});
   }
 }
-// A style swap drops every image; put the bats back when a layer asks for one.
-map.on('styleimagemissing',e=>{ if(e.id==='trk-bat'||e.id==='trk-bat-sel') trkBatImages(); });
-const trkBatSvg=`<svg viewBox="0 0 64 32" width="22" height="11" style="vertical-align:-1px"><path d="${TRK_BAT_PATH}" fill="${TRK_COL}" stroke="#111" stroke-width="2"/></svg>`;
+// A style swap drops every image; put the markers back when a layer asks for one.
+map.on('styleimagemissing',e=>{ if(/^trk-(bat|bird)(-sel)?$/.test(e.id)) trkIconImages(); });
+const trkIconSvg=mk=>`<svg viewBox="0 0 64 32" width="22" height="11" style="vertical-align:-1px"><path d="${TRK_PATH[mk]}" fill="${TRK_COL}" stroke="#111" stroke-width="2"/></svg>`;
+const trkIconExpr=r=>['case',['==',['get','aid'],r.trkSel||''],`trk-${trkMk(r)}-sel`,`trk-${trkMk(r)}`];
 // Heading from p to q in degrees clockwise from north (0 when they coincide).
 function trkBr(p,q){
   const dx=(q[0]-p[0])*Math.cos(q[1]*Math.PI/180), dy=q[1]-p[1];
@@ -8060,7 +8077,11 @@ function trkLoad(url){
       try{
         const r=await withTimeout(fetch(u),20000); if(!r.ok) continue;
         const J=await r.json();
-        for(const a of J.animals) a.ms=Float64Array.from(a.t,m=>(J.base+m*60)*1000);   // fix times, epoch ms
+        const gap=(J.gap_min||TRK_GAP)*6e4;
+        for(const a of J.animals){
+          a.ms=Float64Array.from(a.t,m=>(J.base+m*60)*1000);   // fix times, epoch ms
+          a.gap=gap;                                            // ms of silence that breaks the line
+        }
         return J;
       }catch(_){ /* try the next base */ }
     }
@@ -8072,17 +8093,27 @@ function trkLoad(url){
 const trkLocal=(r,ms)=>new Date(ms+(r.trk.utc_offset_h||0)*3.6e6).toISOString().slice(0,16).replace('T',' ');
 const trkTz=r=>r.trk.tz||'UTC';
 // The window in epoch ms, or null for "all time". A one-day window runs from
-// day_start_local_h local on the slider's day to the same hour the next day.
+// day_start_local_h local on the slider's day to the same hour the next day. With
+// window_days (migrants), a window shorter than that becomes the window_days ending with it.
+const trkWide=r=>!!(tWin&&r.trk.window_days&&tWin.b-tWin.a<r.trk.window_days*DAY);
 function trkWin(r){
   if(!tWin) return null;
+  if(trkWide(r)) return [tWin.b-r.trk.window_days*DAY,tWin.b];
   const sh=tWin.b-tWin.a<DAY?((r.trk.day_start_local_h||0)-(r.trk.utc_offset_h||0))*3.6e6:0;
   return [tWin.a+sh,tWin.b+sh];
+}
+// The legend's short name of the window.
+function trkWhen(r){
+  if(!tWin) return 'all fixes';
+  if(trkWide(r)) return `${r.trk.window_days} days to ${fmtDay(tWin.b-1)}`;
+  return tWin.b-tWin.a<DAY&&r.trk.day_start_local_h?`night of ${fmtDay(tWin.a)}`:stWindowLabel();
 }
 const trkWinKey=r=>{ const w=trkWin(r); return w?w.join('-'):'all'; };
 function trkWinLabel(r){
   const w=trkWin(r); if(!w) return 'all fixes';
   const span=`${trkLocal(r,w[0])} → ${trkLocal(r,w[1]+1)} ${trkTz(r)}`;
-  return tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)} (${span})`:span;
+  if(trkWide(r)) return `${r.trk.window_days} days to ${fmtDay(tWin.b-1)} (${span})`;
+  return tWin.b-tWin.a<DAY&&r.trk.day_start_local_h?`night of ${fmtDay(tWin.a)} (${span})`:span;
 }
 // Index of the last fix at or before ms, or -1.
 function trkIdx(a,ms){
@@ -8090,12 +8121,12 @@ function trkIdx(a,ms){
   while(lo<=hi){ const m=(lo+hi)>>1; if(a.ms[m]<=ms){ k=m; lo=m+1; } else hi=m-1; }
   return k;
 }
-// Where the animal is at ms: between two fixes no more than TRK_GAP apart, linearly
+// Where the animal is at ms: between two fixes no more than a.gap apart, linearly
 // interpolated; null while it is silent (roosting, or the tag missed fixes).
 function trkPosAt(a,ms){
   const k=trkIdx(a,ms); if(k<0) return null;
   if(a.ms[k]===ms) return [a.c[2*k],a.c[2*k+1]];
-  if(k+1>=a.ms.length||a.ms[k+1]-a.ms[k]>TRK_GAP*6e4) return null;
+  if(k+1>=a.ms.length||a.ms[k+1]-a.ms[k]>a.gap) return null;
   const f=(ms-a.ms[k])/(a.ms[k+1]-a.ms[k]);
   return [a.c[2*k]+(a.c[2*k+2]-a.c[2*k])*f, a.c[2*k+1]+(a.c[2*k+3]-a.c[2*k+1])*f];
 }
@@ -8103,33 +8134,34 @@ function trkPosAt(a,ms){
 // else toward its next fix.
 function trkBearingAt(a,t,p){
   const k0=trkIdx(a,t);
-  for(let k=k0;k>=0&&t-a.ms[k]<=TRK_GAP*6e4;k--){
+  for(let k=k0;k>=0&&t-a.ms[k]<=a.gap;k--){
     const q=[a.c[2*k],a.c[2*k+1]]; if(q[0]!==p[0]||q[1]!==p[1]) return trkBr(q,p);
-    if(k>0&&a.ms[k]-a.ms[k-1]>TRK_GAP*6e4) break;
+    if(k>0&&a.ms[k]-a.ms[k-1]>a.gap) break;
   }
-  const n=k0+1; if(n<a.ms.length&&a.ms[n]-t<=TRK_GAP*6e4) return trkBr(p,[a.c[2*n],a.c[2*n+1]]);
+  const n=k0+1; if(n<a.ms.length&&a.ms[n]-t<=a.gap) return trkBr(p,[a.c[2*n],a.c[2*n+1]]);
   return 0;
 }
-// Runs of fixes with no gap over TRK_GAP, as [lon,lat] arrays, kept to the window.
+// Runs of fixes with no gap over a.gap, as [lon,lat] arrays, kept to the window.
 function trkRuns(a,w){
   const runs=[]; let cur=[], prev=null;
   for(let k=0;k<a.ms.length;k++){
     const ms=a.ms[k];
     if(w&&(ms<w[0]||ms>w[1])) continue;
-    if(prev!=null&&ms-prev>TRK_GAP*6e4){ if(cur.length>1) runs.push(cur); cur=[]; }
+    if(prev!=null&&ms-prev>a.gap){ if(cur.length>1) runs.push(cur); cur=[]; }
     cur.push([a.c[2*k],a.c[2*k+1]]); prev=ms;
   }
   if(cur.length>1) runs.push(cur);
   return runs;
 }
-// During playback: the path flown so far tonight (k 'past'), the last TRK_TAIL minutes ending
+// During playback: the path flown so far in the window (k 'past'), the last tail_min minutes ending
 // at the interpolated dot (the tail, drawn with the fading gradient), and the dot.
 function trkAnimFeatures(r,a,w,t,out){
   for(const run of trkRuns(a,[w[0],t])) out.push({type:'Feature',properties:{aid:a.id,k:'past'},geometry:{type:'LineString',coordinates:run}});
   const p=trkPosAt(a,t); if(!p) return;
   const tail=[];
-  for(let k=trkIdx(a,t);k>=0&&a.ms[k]>t-TRK_TAIL*6e4;k--){
-    if(tail.length&&a.ms[k+1]-a.ms[k]>TRK_GAP*6e4) break;
+  const tl=trkTailMin(r)*6e4;
+  for(let k=trkIdx(a,t);k>=0&&a.ms[k]>t-tl;k--){
+    if(tail.length&&a.ms[k+1]-a.ms[k]>a.gap) break;
     tail.unshift([a.c[2*k],a.c[2*k+1]]);
   }
   tail.push(p);
@@ -8191,10 +8223,12 @@ function buildTrackSource(r){
   map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
     layout:{visibility:vis,'line-join':'round','line-cap':'round'},
     paint:{'line-color':TRK_SEL,'line-width':['interpolate',['linear'],['zoom'],9,2.2,14,4],'line-opacity':o}},'foot-fill');
-  trkBatImages();
+  trkIconImages();
   map.addLayer({id:r.lyrId+'-hd',type:'symbol',source:r.srcId,filter:['==',['geometry-type'],'Point'],
-    layout:{visibility:vis,'icon-image':['case',['==',['get','aid'],sel],'trk-bat-sel','trk-bat'],
-      'icon-size':['interpolate',['linear'],['zoom'],8,0.2,11,0.32,14,0.6],
+    layout:{visibility:vis,'icon-image':trkIconExpr(r),
+      // Bats are watched at roost scale (z 10-14), migrants at continent scale (z 2-7).
+      'icon-size':trkMk(r)==='bird'?['interpolate',['linear'],['zoom'],2,0.3,5,0.4,9,0.55]
+                                   :['interpolate',['linear'],['zoom'],8,0.2,11,0.32,14,0.6],
       'icon-rotate':['coalesce',['get','br'],0],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true},
     paint:{'icon-opacity':o}},'foot-fill');
@@ -8225,14 +8259,14 @@ function trkSelect(r,aid){
   r.trkSel=aid||'';
   const line=['==',['geometry-type'],'LineString'];
   if(map.getLayer(r.lyrId+'-sel')) map.setFilter(r.lyrId+'-sel',['all',line,['==',['get','aid'],r.trkSel]]);
-  if(map.getLayer(r.lyrId+'-hd')) map.setLayoutProperty(r.lyrId+'-hd','icon-image',['case',['==',['get','aid'],r.trkSel],'trk-bat-sel','trk-bat']);
+  if(map.getLayer(r.lyrId+'-hd')) map.setLayoutProperty(r.lyrId+'-hd','icon-image',trkIconExpr(r));
   sync3dLayers();
 }
 
 // ---------- Night playback ----------
 // The time bar's smallest step is a day, so on its own it can only swap one night for the
 // next. The legend's player runs the window itself: each animal is a dot moving between its
-// fixes (interpolated, ~5 min apart), with a TRK_TAIL-minute fading tail and the night so far
+// fixes (interpolated), with a tail_min fading tail and the window so far
 // in faint amber, against a local-time clock. One rAF loop serves every playing layer.
 let trkRaf=0, trkLast=0;
 function trkSpan(r){
@@ -8249,7 +8283,7 @@ function trkPlay(r){
   if(!r.trkData) return;
   if(!r.trkAnim){
     const sp=trkSpan(r); if(!sp) return;
-    r.trkAnim={key:trkWinKey(r), w:sp, t:sp[0], speed:900, playing:false};
+    r.trkAnim={key:trkWinKey(r), w:sp, t:sp[0], speed:trkSpeed0(r), playing:false};
   }
   const A=r.trkAnim;
   if(A.t>=A.w[1]) A.t=A.w[0];                // replay from the start
@@ -8276,7 +8310,7 @@ function trkPaint(r){
   const A=r.trkAnim, el=legendBody.querySelector(`[data-trk="${CSS.escape(r.d.id)}"]`);
   if(el&&A){
     const clk=el.querySelector('.trk-clk'), rng=el.querySelector('input[type=range]');
-    if(clk) clk.textContent=`${trkLocal(r,A.t).slice(11)} ${trkTz(r)}`;
+    if(clk) clk.textContent=trkClk(r,A.t);
     if(rng) rng.value=String(Math.round(1000*(A.t-A.w[0])/Math.max(1,A.w[1]-A.w[0])));
   }
   trkHeads3d();
@@ -8294,17 +8328,19 @@ function trkTick(now){
   }
   if(any) trkRaf=requestAnimationFrame(trkTick);
 }
+// The player's clock: time of day for a night, date and time for a multi-day window.
+const trkClk=(r,t)=>`${trkLocal(r,t).slice(r.trk.window_days?5:11)} ${trkTz(r)}`;
 function trkPlayerHtml(r){
   const A=r.trkAnim, J=r.trkData; if(!J) return '';
-  const on=A&&A.playing, t=A?A.t:null, sp=A?A.speed:900;
+  const on=A&&A.playing, t=A?A.t:null, sp=A?A.speed:trkSpeed0(r);
   const pos=A?Math.round(1000*(A.t-A.w[0])/Math.max(1,A.w[1]-A.w[0])):0;
   return `<div class="trk-play" data-trk="${esc(r.d.id)}">
-    <button class="trk-b" data-trk-act="${on?'pause':'play'}" title="${on?'Pause':'Play this window: bats move between their fixes'}">${on?'❚❚':'▶'}</button>
+    <button class="trk-b" data-trk-act="${on?'pause':'play'}" title="${on?'Pause':`Play this window: ${trkMk(r)}s move between their fixes`}">${on?'❚❚':'▶'}</button>
     <input type="range" min="0" max="1000" value="${pos}" data-trk-act="seek" aria-label="Playback time">
     ${A?`<button class="trk-b" data-trk-act="stop" title="Back to the whole window">■</button>`:'<span></span>'}
-    ${t!=null?`<span class="trk-clk">${esc(trkLocal(r,t).slice(11)+' '+trkTz(r))}</span>`
-      :'<span class="trk-clk" style="font-weight:500;color:var(--muted)">night player</span>'}
-    <select data-trk-act="speed" aria-label="Playback speed">${TRK_SPEEDS.map(([v,l])=>`<option value="${v}"${v===sp?' selected':''}>${l}</option>`).join('')}</select>
+    ${t!=null?`<span class="trk-clk">${esc(trkClk(r,t))}</span>`
+      :`<span class="trk-clk" style="font-weight:500;color:var(--muted)">${r.trk.window_days?'player':'night player'}</span>`}
+    <select data-trk-act="speed" aria-label="Playback speed">${trkSpeeds(r).map(([v,l])=>`<option value="${v}"${v===sp?' selected':''}>${l}</option>`).join('')}</select>
   </div>`;
 }
 legendBody.addEventListener('click',e=>{
@@ -8341,7 +8377,7 @@ function trkKm(a,w){
   for(let k=0;k<a.ms.length;k++){
     const ms=a.ms[k]; if(w&&(ms<w[0]||ms>w[1])) continue;
     const p=[a.c[2*k],a.c[2*k+1]]; n++; if(t0==null) t0=ms; t1=ms;
-    if(prev&&ms-prev.t<=TRK_GAP*6e4){
+    if(prev&&ms-prev.t<=a.gap){
       const R=6371, rad=Math.PI/180, dl=(p[0]-prev.p[0])*rad*Math.cos(p[1]*rad), dp=(p[1]-prev.p[1])*rad;
       km+=R*Math.hypot(dl,dp);
     }
@@ -8374,7 +8410,7 @@ function showTrackAnimal(lid,aid,lngLat,refresh=false){
 function trkLegendHtml(r){
   const T=r.trk, J=r.trkData;
   const head=`<div class="lg-t">${esc(r.label||nameOf(r.d))}</div>`;
-  const when=!tWin?'all fixes':(tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)}`:stWindowLabel());
+  const when=trkWhen(r);
   const foot=`<div class="lg-f"><span>${esc(when)} · ${esc(trkTz(r))}</span><span>Movebank · ${esc(J?J.license:'')}</span></div>`;
   if(r.trkErr) return `<div>${head}<div class="st-k st-qc">${esc(r.trkErr)}</div></div>`;
   if(!J) return `<div>${head}<div class="st-k">loading ${esc(T.fixes.toLocaleString())} fixes…</div></div>`;
@@ -8385,20 +8421,28 @@ function trkLegendHtml(r){
   const anim=!!r.trkAnim;
   return `<div>${head}
     <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_RAMP.map(([f,c])=>`${c} ${f*100}%`).join(',')})"></div>
-    <div class="lg-tk"><span>${anim?`${TRK_TAIL} min ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkBatSvg}</span></div>
+    <div class="lg-tk"><span>${anim?`${trkDur(trkTailMin(r))} ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkIconSvg(trkMk(r))}</span></div>
     <div class="st-k">${T.animals} tagged animals · white: whole study${anim?' · amber: flown so far':''} · click a track for the animal</div>
     ${trkPlayerHtml(r)}${foot}</div>`;
 }
 // On first add: load the file, and if the slider sits outside the study, park it on the
 // study's first full day and zoom the bar to the study so stepping day by day is practical.
+// A migration study (window_days) spans years; it parks on its focus_day (the file's pick:
+// most animals inside the AOI) with a few months of bar around it.
 function trkActivate(r){
   trkLoad(r.trk.url).then(J=>{
     if(active.get(r.d.id)!==r) return;
     r.trkData=J; r.trkBaseStale=true;
     const a=Date.parse(J.t0+'T00:00:00Z'), b=Date.parse(J.t1+'T00:00:00Z')+DAY;
     if(tWin&&(tWin.b<a||tWin.a>=b)){
-      fitView(a-2*DAY,b+2*DAY);
-      gotoDay(fmtDay(a));
+      if(J.window_days&&J.focus_day){
+        const f=Date.parse(J.focus_day+'T00:00:00Z');
+        fitView(Math.max(a,f-120*DAY),Math.min(b,f+60*DAY));
+        gotoDay(J.focus_day);
+      }else{
+        fitView(a-2*DAY,b+2*DAY);
+        gotoDay(fmtDay(a));
+      }
     }else refreshTracks(r);
   }).catch(e=>{ r.trkErr=String(e.message||e); renderLegends(); });
 }

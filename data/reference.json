@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-11-04T18:07:04Z",
+ "generated": "2026-11-04T19:55:10Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -4069,6 +4069,8 @@
     "day_start_local_h": 12,
     "site": "Lek Njoukou",
     "doi": "https://doi.org/10.5441/001/1.278",
+    "marker": "bat",
+    "window_days": null,
     "animals": 32,
     "fixes": 32318,
     "mode": "trails"
@@ -4102,12 +4104,86 @@
     "day_start_local_h": 12,
     "site": "Lek Njoukou",
     "doi": "https://doi.org/10.5441/001/1.278",
+    "marker": "bat",
+    "window_days": null,
     "animals": 32,
     "fixes": 32318,
     "mode": "density"
    },
    "id": "trk_hypsignathus_congo_2020_density",
    "label": "Hammer-headed fruit bats, Republic of Congo (Jan 2020): use density"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank Data Repository (CC0 1.0)",
+   "attribution": "Berthold P, Kaatz C, Kaatz M, Querner U, van den Bossche W, Chernetsov N, Fiedler W, Wikelski M 2022, Study \"MPIAB Argos white stork tracking (1991-2017)\", Movebank Data Repository, doi:10.5441/001/1.k29d81dh",
+   "t0": "1992-08-23",
+   "t1": "2015-09-01",
+   "bbox": [
+    8.946,
+    -34.719,
+    45.135,
+    55.312
+   ],
+   "track": {
+    "url": "data/tracking/stork_mpiab_argos.json",
+    "taxon": "Ciconia ciconia",
+    "utc_offset_h": 0,
+    "tz": "UTC",
+    "day_start_local_h": 0,
+    "site": "Asuny, Poland (ringing station: Hiddensee); Bledowo, Poland; Bobrowo, Poland (ringing station: Gdansk); Budkow, Poland (ringing station: Hiddensee) and 18 more",
+    "doi": "https://doi.org/10.5441/001/1.k29d81dh",
+    "marker": "bird",
+    "window_days": 30,
+    "animals": 40,
+    "fixes": 85118,
+    "mode": "trails"
+   },
+   "nodomain": true,
+   "id": "trk_stork_mpiab_argos",
+   "label": "White storks wintering in Africa (1992-2015): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank Data Repository (CC0 1.0)",
+   "attribution": "Iwajomo SB, Willemoes M, Ottosson U, Strandberg R, Thorup K 2017, Movebank Data Repository, doi:10.5441/001/1.b800b7c3; Iwajomo et al. 2018, Ibis 160:769",
+   "t0": "2013-05-29",
+   "t1": "2017-06-28",
+   "bbox": [
+    8.4841,
+    4.4346,
+    17.7049,
+    10.7184
+   ],
+   "track": {
+    "url": "data/tracking/cuckoo_nigeria.json",
+    "taxon": "Cuculus gularis",
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 0,
+    "site": "Amurum Forest Reserve, Nigeria",
+    "doi": "https://doi.org/10.5441/001/1.b800b7c3",
+    "marker": "bird",
+    "window_days": 30,
+    "animals": 5,
+    "fixes": 5343,
+    "mode": "trails"
+   },
+   "nodomain": true,
+   "id": "trk_cuckoo_nigeria",
+   "label": "African cuckoos, Nigeria to Central Africa (2013-2017): tracks"
   }
  ],
  "notes": [
