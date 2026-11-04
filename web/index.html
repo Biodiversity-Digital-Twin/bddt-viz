@@ -1368,7 +1368,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <span id="baseSw"></span>
           <span class="div"></span>
           <button id="btnGlobe" title="Globe view — 3D globe projection with terrain relief, like MMGIS MAP | GLOBE">Globe</button>
-          <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view.">3D</button>
+          <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view. Drag to pan; right-drag or Shift/Ctrl+drag to tilt and rotate; scroll or pinch to zoom.">3D</button>
         </div>
         <div id="exagBox" hidden>
           <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
@@ -5605,6 +5605,17 @@ async function buildViewer(){
     requestRenderMode:false
   });
   try{
+    // Camera controls as in the 2D map: left-drag pans, right-drag (or Ctrl/Shift/⌘ + drag)
+    // tilts and rotates, wheel or pinch zooms. Cesium's defaults put tilt on the middle button
+    // or Ctrl+drag and zoom on right-drag, and a Mac trackpad has no middle button while
+    // Ctrl+click is a right-click there, so the perspective couldn't be changed at all.
+    const ssc=v.scene.screenSpaceCameraController, CE=Cesium.CameraEventType, KM=Cesium.KeyboardEventModifier;
+    ssc.tiltEventTypes=[CE.RIGHT_DRAG, CE.MIDDLE_DRAG, CE.PINCH,
+      {eventType:CE.LEFT_DRAG,modifier:KM.CTRL}, {eventType:CE.LEFT_DRAG,modifier:KM.SHIFT},
+      {eventType:CE.LEFT_DRAG,modifier:KM.META}, {eventType:CE.RIGHT_DRAG,modifier:KM.CTRL}];
+    ssc.zoomEventTypes=[CE.WHEEL, CE.PINCH];
+    ssc.lookEventTypes=[];   // Shift+drag tilts now; free-look only confused the orbit
+    v.canvas.addEventListener('contextmenu',e=>e.preventDefault());
     // Google's tiles are the whole scene — terrain, imagery and buildings in one mesh — so the
     // WGS84 globe underneath would only z-fight with them.
     v.scene.globe.show=false;
