@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-11-04T17:45:19Z",
+ "generated": "2026-11-04T18:07:04Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -4064,7 +4064,9 @@
    "track": {
     "url": "data/tracking/hypsignathus_congo_2020.json",
     "taxon": "Hypsignathus monstrosus",
-    "day_start_utc_h": 12,
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 12,
     "site": "Lek Njoukou",
     "doi": "https://doi.org/10.5441/001/1.278",
     "animals": 32,
@@ -4095,7 +4097,9 @@
    "track": {
     "url": "data/tracking/hypsignathus_congo_2020.json",
     "taxon": "Hypsignathus monstrosus",
-    "day_start_utc_h": 12,
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 12,
     "site": "Lek Njoukou",
     "doi": "https://doi.org/10.5441/001/1.278",
     "animals": 32,

@@ -229,7 +229,7 @@ XYZ_ROWS = [
 # is missing is left out with a note.
 TRACK_GROUP = ["Biodiversity", "Animal movement"]
 TRACK_STUDIES = ["hypsignathus_congo_2020"]
-TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon UTC
+TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon, local time
 
 
 def track_rows(notes):
@@ -246,10 +246,11 @@ def track_rows(notes):
                   "src": f"Movebank Data Repository ({j['license']})",
                   "attribution": j["citation"],   # no `period`: the tree prints t0 → t1 itself
                   "t0": j["t0"], "t1": j["t1"], "bbox": j["bbox"],
-                  # A one-day slider window means the night that starts that evening (UTC
-                  # noon to noon): Congo is UTC+1 and these bats fly ~17:00–05:00 UTC.
+                  # A one-day slider window is the night that starts that evening, local
+                  # noon to noon; the viewer shows every time in the study's local zone.
                   "track": {"url": f"data/tracking/{sid}.json", "taxon": j["taxon"],
-                            "day_start_utc_h": TRACK_DAY_START.get(sid, 0),
+                            "utc_offset_h": j.get("utc_offset_h", 0), "tz": j.get("tz", "UTC"),
+                            "day_start_local_h": TRACK_DAY_START.get(sid, 0),
                             "site": j["site"], "doi": j["doi"],
                             "animals": len(j["animals"]), "fixes": n}}
         rows.append({**common, "id": f"trk_{sid}", "label": f"{j['label']}: tracks",

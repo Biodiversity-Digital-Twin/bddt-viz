@@ -14,6 +14,7 @@ in data/, because everything in data/ is published to Pages.
 
 Output shape, one file per study:
     {"id", "label", "taxon", "site", "doi", "citation", "license", "bbox",
+     "utc_offset_h", "tz",             # the study's local time, for display
      "t0", "t1",                       # ISO days, UTC
      "base": <epoch s>,                # each animal's t[] counts minutes from here
      "animals": [{"id", "sex", "mass_g", "stage", "n",
@@ -41,6 +42,8 @@ STUDIES = [
      "citation": "Schloesing E et al. 2024, Movebank Data Repository, doi:10.5441/001/1.278; "
                  "Schloesing et al. 2023, Ecol Evol 13(7):e10240",
      "license": "CC0 1.0",
+     # Local time for display: Republic of Congo is WAT, UTC+1 all year (no DST).
+     "utc_offset_h": 1, "tz": "WAT",
      # Bitstream ids of the package's -gps.csv and -reference-data.csv (listed 2026-11-04).
      # The 145 MB accelerometer zip is not used.
      "gps": "7cc2bd3f-a9d3-4529-bd6d-7fc1fc47e000",
@@ -90,7 +93,8 @@ def convert(study):
                         "t": [round((p[0] - base).total_seconds() / 60) for p in pts],
                         "c": [v for p in pts for v in (round(p[1], 5), round(p[2], 5))]})
     sites = sorted({m["site"] for m in meta.values() if m.get("site")})
-    return {k: study[k] for k in ("id", "label", "taxon", "doi", "citation", "license")} | {
+    return {k: study[k] for k in ("id", "label", "taxon", "doi", "citation", "license",
+                                  "utc_offset_h", "tz")} | {
         "site": ", ".join(sites) or None,
         "bbox": [round(min(lo), 4), round(min(la), 4), round(max(lo), 4), round(max(la), 4)],
         "t0": min(allt).date().isoformat(), "t1": max(allt).date().isoformat(),
