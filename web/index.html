@@ -7931,7 +7931,7 @@ function syncTracks3d(){
     // The static night: playback does not change it, so it is cut without the animation.
     for(const f of trkFeatures(r,true).win.features){
       const sel=f.properties.aid===r.trkSel, c=f.geometry.coordinates;
-      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(c,sel,r.opacity)); continue; }
+      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(c,sel,r.opacity,f.properties.br)); continue; }
       if(sel){ line(trk3d,c,col(TRK_SEL,r.opacity),4); continue; }
       const n=c.length, k=Math.min(TRK3D_STEPS,n-1), dim=r.trkAnim?0.45:1;
       for(let i=0;i<k;i++){
@@ -7942,24 +7942,56 @@ function syncTracks3d(){
   }
   trk3d.entities.resumeEvents();
 }
-function trkPoint3d(c,sel,o){
-  const col=(x,a)=>Cesium.Color.fromCssColorString(x).withAlpha(a);
+// A bat billboard turned to its heading: alignedAxis UNIT_Z (the Earth's axis) makes the
+// rotation relative to north, counterclockwise in radians, hence the minus.
+// The image is a data URL, not the canvas: the billboard atlas caches by URL, so every bat
+// shares one texture instead of each loading its own copy.
+const trkBatUrl=fill=>{ const cv=trkBatCanvas(fill); return cv._url||(cv._url=cv.toDataURL()); };
+function trkPoint3d(c,sel,o,br=0){
   return {position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
-    point:{pixelSize:sel?11:8,color:col(sel?TRK_SEL:TRK_COL,o),outlineColor:col('#111111',o),outlineWidth:1.5,
+    billboard:{image:trkBatUrl(sel?TRK_SEL:TRK_COL),width:sel?36:28,height:sel?22:17,
+           rotation:-br*Math.PI/180,alignedAxis:Cesium.Cartesian3.UNIT_Z,
+           color:Cesium.Color.WHITE.withAlpha(o),
            heightReference:Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND,
            disableDepthTestDistance:Number.POSITIVE_INFINITY}};
 }
-// The playing night's dots in 3D: 32 points re-placed each frame, nothing draped.
+// The playing night's bats in 3D. One entity per animal, made once per play session and
+// moved by CallbackProperties that read trk3dPos, which trkHeads3d refreshes each frame.
+// Re-creating the entities per frame does not work: a new billboard's image loads
+// asynchronously and the entity is gone again before it is drawn.
+let trk3dHeadKey='';
+const trk3dPos=new Map();       // 'layerId|animalId' → {c: Cartesian3, br, sel, o, on}
 function trkHeads3d(){
   if(!is3d||!trk3dHeads) return;
-  trk3dHeads.entities.suspendEvents(); trk3dHeads.entities.removeAll();
+  const live=[];
   for(const id of stack){
     const r=active.get(id); if(!(r&&r.trk&&r.trkAnim&&r.visible&&r.trkData)) continue;
-    for(const a of r.trkData.animals){ const p=trkPosAt(a,r.trkAnim.t); if(p) trk3dHeads.entities.add(trkPoint3d(p,a.id===r.trkSel,r.opacity)); }
+    for(const a of r.trkData.animals){
+      const k=id+'|'+a.id, p=trkPosAt(a,r.trkAnim.t), cur=trk3dPos.get(k);
+      live.push(k);
+      if(p) trk3dPos.set(k,{c:Cesium.Cartesian3.fromDegrees(p[0],p[1]),br:trkBearingAt(a,r.trkAnim.t,p),sel:a.id===r.trkSel,o:r.opacity,on:true});
+      else if(cur) cur.on=false;     // silent: hide it where it was, keep a position to return
+    }
   }
-  trk3dHeads.entities.resumeEvents();
+  const key=live.join(',');
+  if(key===trk3dHeadKey) return;
+  trk3dHeadKey=key; trk3dHeads.entities.removeAll();
+  for(const k of [...trk3dPos.keys()]) if(!live.includes(k)) trk3dPos.delete(k);
+  const hr=Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND;
+  const cb=f=>new Cesium.CallbackProperty(f,false);
+  const st=k=>trk3dPos.get(k);
+  for(const k of live){
+    const pos=()=>(st(k)||{}).c;
+    trk3dHeads.entities.add({
+      position:Cesium.CallbackPositionProperty?new Cesium.CallbackPositionProperty(pos,false):cb(pos),
+      billboard:{show:cb(()=>!!(st(k)&&st(k).on&&st(k).c)),
+        image:cb(()=>trkBatUrl(st(k)&&st(k).sel?TRK_SEL:TRK_COL)),
+        width:cb(()=>st(k)&&st(k).sel?36:28), height:cb(()=>st(k)&&st(k).sel?22:17),
+        rotation:cb(()=>-((st(k)||{}).br||0)*Math.PI/180), alignedAxis:Cesium.Cartesian3.UNIT_Z,
+        color:cb(()=>Cesium.Color.WHITE.withAlpha((st(k)||{}).o??1)),
+        heightReference:hr, disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+  }
 }
-
 // ---------- Animal tracks (sync/tracking_sync.py → data/tracking/*.json) ----------
 // Two renderings of one study file, picked by the reference row's track.mode:
 //  · trails: every path faint, the slider's window bright and fading toward its start
@@ -7977,6 +8009,38 @@ const TRK_TAIL=30;           // minutes of tail behind a moving dot during playb
 const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
 const TRK_HEAT=['rgba(0,0,0,0)','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'];
 const TRK_SPEEDS=[[60,'1 min/s'],[300,'5 min/s'],[900,'15 min/s'],[3600,'1 h/s']];
+// The bat marker: an original wings-spread silhouette, head toward the top of the image, so
+// icon-rotate = heading (degrees clockwise from north) turns it to face the way it flies.
+const TRK_BAT_PATH='M32 10C33 10 34 11 34.5 12L36 8.5L36.5 13C40 13 47 9 56 4C58 9 61 12 64 13C60 15 58 18 57 22'
+  +'C54 20 50 20 47 22C45 20 42 20 40 22C38 21 36 22 35 26L32 30L29 26C28 22 26 21 24 22C22 20 19 20 17 22'
+  +'C14 20 10 20 7 22C6 18 4 15 0 13C3 12 6 9 8 4C17 9 24 13 27.5 13L28 8.5L29.5 12C30 11 31 10 32 10Z';
+const TRK_BAT_CANVAS=new Map();
+function trkBatCanvas(fill){        // 2× pixels with a dark outline, so it reads on imagery and on dark basemaps
+  if(TRK_BAT_CANVAS.has(fill)) return TRK_BAT_CANVAS.get(fill);
+  const k=2, pad=3, cv=document.createElement('canvas');
+  cv.width=(64+2*pad)*k; cv.height=(32+2*pad)*k;
+  const g=cv.getContext('2d'); g.scale(k,k); g.translate(pad,pad);
+  const p=new Path2D(TRK_BAT_PATH);
+  g.lineJoin='round'; g.lineWidth=3; g.strokeStyle='rgba(17,17,17,0.9)'; g.stroke(p);
+  g.fillStyle=fill; g.fill(p);
+  TRK_BAT_CANVAS.set(fill,cv);
+  return cv;
+}
+function trkBatImages(){
+  for(const [id,c] of [['trk-bat',TRK_COL],['trk-bat-sel',TRK_SEL]]){
+    if(map.hasImage(id)) continue;
+    const cv=trkBatCanvas(c);
+    map.addImage(id,cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{pixelRatio:2});
+  }
+}
+// A style swap drops every image; put the bats back when a layer asks for one.
+map.on('styleimagemissing',e=>{ if(e.id==='trk-bat'||e.id==='trk-bat-sel') trkBatImages(); });
+const trkBatSvg=`<svg viewBox="0 0 64 32" width="22" height="11" style="vertical-align:-1px"><path d="${TRK_BAT_PATH}" fill="${TRK_COL}" stroke="#111" stroke-width="2"/></svg>`;
+// Heading from p to q in degrees clockwise from north (0 when they coincide).
+function trkBr(p,q){
+  const dx=(q[0]-p[0])*Math.cos(q[1]*Math.PI/180), dy=q[1]-p[1];
+  return (dx||dy)?(Math.atan2(dx,dy)*180/Math.PI+360)%360:0;
+}
 const TRK_CACHE=new Map();
 function trkLoad(url){
   if(!TRK_CACHE.has(url)) TRK_CACHE.set(url,(async()=>{
@@ -8023,6 +8087,17 @@ function trkPosAt(a,ms){
   const f=(ms-a.ms[k])/(a.ms[k+1]-a.ms[k]);
   return [a.c[2*k]+(a.c[2*k+2]-a.c[2*k])*f, a.c[2*k+1]+(a.c[2*k+3]-a.c[2*k+1])*f];
 }
+// Which way the animal faces at t: from its last different position (within the run) to p,
+// else toward its next fix.
+function trkBearingAt(a,t,p){
+  const k0=trkIdx(a,t);
+  for(let k=k0;k>=0&&t-a.ms[k]<=TRK_GAP*6e4;k--){
+    const q=[a.c[2*k],a.c[2*k+1]]; if(q[0]!==p[0]||q[1]!==p[1]) return trkBr(q,p);
+    if(k>0&&a.ms[k]-a.ms[k-1]>TRK_GAP*6e4) break;
+  }
+  const n=k0+1; if(n<a.ms.length&&a.ms[n]-t<=TRK_GAP*6e4) return trkBr(p,[a.c[2*n],a.c[2*n+1]]);
+  return 0;
+}
 // Runs of fixes with no gap over TRK_GAP, as [lon,lat] arrays, kept to the window.
 function trkRuns(a,w){
   const runs=[]; let cur=[], prev=null;
@@ -8047,7 +8122,7 @@ function trkAnimFeatures(r,a,w,t,out){
   }
   tail.push(p);
   if(tail.length>1) out.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:tail}});
-  out.push({type:'Feature',properties:{aid:a.id,hd:1},geometry:{type:'Point',coordinates:p}});
+  out.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBearingAt(a,t,p)},geometry:{type:'Point',coordinates:p}});
 }
 // still: ignore playback (the 3D trails are the static night under the moving dots).
 function trkFeatures(r,still=false){
@@ -8066,7 +8141,10 @@ function trkFeatures(r,still=false){
     if(A){ trkAnimFeatures(r,a,A.w,A.t,win); continue; }
     const runs=trkRuns(a,w);
     for(const run of runs) win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
-    if(runs.length){ const last=runs[runs.length-1]; win.push({type:'Feature',properties:{aid:a.id,hd:1},geometry:{type:'Point',coordinates:last[last.length-1]}}); }
+    if(runs.length){
+      const last=runs[runs.length-1], q=last[last.length-1];
+      win.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBr(last[last.length-2],q)},geometry:{type:'Point',coordinates:q}});
+    }
   }
   return {win:{type:'FeatureCollection',features:win}, base:{type:'FeatureCollection',features:base}};
 }
@@ -8101,10 +8179,13 @@ function buildTrackSource(r){
   map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
     layout:{visibility:vis,'line-join':'round','line-cap':'round'},
     paint:{'line-color':TRK_SEL,'line-width':['interpolate',['linear'],['zoom'],9,2.2,14,4],'line-opacity':o}},'foot-fill');
-  map.addLayer({id:r.lyrId+'-hd',type:'circle',source:r.srcId,filter:['==',['geometry-type'],'Point'],layout:{visibility:vis},
-    paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,2.5,14,5],
-      'circle-color':['case',['==',['get','aid'],sel],TRK_SEL,TRK_COL],
-      'circle-stroke-color':'#111','circle-stroke-width':1,'circle-opacity':o,'circle-stroke-opacity':o}},'foot-fill');
+  trkBatImages();
+  map.addLayer({id:r.lyrId+'-hd',type:'symbol',source:r.srcId,filter:['==',['geometry-type'],'Point'],
+    layout:{visibility:vis,'icon-image':['case',['==',['get','aid'],sel],'trk-bat-sel','trk-bat'],
+      'icon-size':['interpolate',['linear'],['zoom'],8,0.32,11,0.5,14,0.8],
+      'icon-rotate':['coalesce',['get','br'],0],'icon-rotation-alignment':'map',
+      'icon-allow-overlap':true,'icon-ignore-placement':true},
+    paint:{'icon-opacity':o}},'foot-fill');
   for(const l of [r.lyrId,r.lyrId+'-hd']) if(!stHover.has(l)){
     stHover.add(l);
     map.on('mouseenter',l,()=>{ map.getCanvas().style.cursor='pointer'; });
@@ -8126,13 +8207,13 @@ function trkSetOpacity(r,o){
   if(r.trk.mode==='density') return set(r.lyrId,'heatmap-opacity',o);
   set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId+'-past','line-opacity',0.35*o);
   set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
-  set(r.lyrId+'-hd','circle-opacity',o); set(r.lyrId+'-hd','circle-stroke-opacity',o);
+  set(r.lyrId+'-hd','icon-opacity',o);
 }
 function trkSelect(r,aid){
   r.trkSel=aid||'';
   const line=['==',['geometry-type'],'LineString'];
   if(map.getLayer(r.lyrId+'-sel')) map.setFilter(r.lyrId+'-sel',['all',line,['==',['get','aid'],r.trkSel]]);
-  if(map.getLayer(r.lyrId+'-hd')) map.setPaintProperty(r.lyrId+'-hd','circle-color',['case',['==',['get','aid'],r.trkSel],TRK_SEL,TRK_COL]);
+  if(map.getLayer(r.lyrId+'-hd')) map.setLayoutProperty(r.lyrId+'-hd','icon-image',['case',['==',['get','aid'],r.trkSel],'trk-bat-sel','trk-bat']);
   sync3dLayers();
 }
 
@@ -8292,7 +8373,7 @@ function trkLegendHtml(r){
   const anim=!!r.trkAnim;
   return `<div>${head}
     <div class="lg-bar" style="background:linear-gradient(90deg,rgba(255,176,0,.05),${TRK_COL})"></div>
-    <div class="lg-tk"><span>${anim?`${TRK_TAIL} min ago`:'earlier'}</span><span>${anim?'now ●':'latest fix ●'}</span></div>
+    <div class="lg-tk"><span>${anim?`${TRK_TAIL} min ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkBatSvg}</span></div>
     <div class="st-k">${T.animals} tagged animals · faint white: whole study${anim?' · faint amber: flown so far':''} · click a track for the animal</div>
     ${trkPlayerHtml(r)}${foot}</div>`;
 }
