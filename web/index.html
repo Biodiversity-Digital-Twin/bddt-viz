@@ -5612,16 +5612,21 @@ async function buildViewer(){
     requestRenderMode:false
   });
   try{
-    // Camera controls as in the 2D map: left-drag pans, right-drag (or Ctrl/Shift/⌘ + drag)
+    // Camera controls as in the 2D map: left-drag pans, right-drag (or Ctrl/Shift/Alt + drag)
     // tilts and rotates, wheel or pinch zooms. Cesium's defaults put tilt on the middle button
     // or Ctrl+drag and zoom on right-drag, and a Mac trackpad has no middle button while
     // Ctrl+click is a right-click there, so the perspective couldn't be changed at all.
     const ssc=v.scene.screenSpaceCameraController, CE=Cesium.CameraEventType, KM=Cesium.KeyboardEventModifier;
     ssc.tiltEventTypes=[CE.RIGHT_DRAG, CE.MIDDLE_DRAG, CE.PINCH,
       {eventType:CE.LEFT_DRAG,modifier:KM.CTRL}, {eventType:CE.LEFT_DRAG,modifier:KM.SHIFT},
-      {eventType:CE.LEFT_DRAG,modifier:KM.META}, {eventType:CE.RIGHT_DRAG,modifier:KM.CTRL}];
+      {eventType:CE.LEFT_DRAG,modifier:KM.ALT}, {eventType:CE.RIGHT_DRAG,modifier:KM.CTRL}];
+    // Cesium's modifiers are SHIFT, CTRL and ALT only; an undefined one (there is no META)
+    // turns the entry into a plain LEFT_DRAG and steals panning.
     ssc.zoomEventTypes=[CE.WHEEL, CE.PINCH];
     ssc.lookEventTypes=[];   // Shift+drag tilts now; free-look only confused the orbit
+    // Stop the tilt just short of the horizon. The hidden globe gives Cesium's collision check
+    // no surface, so an unlimited tilt orbits the camera under the ground.
+    ssc.maximumTiltAngle=Cesium.Math.toRadians(85);
     v.canvas.addEventListener('contextmenu',e=>e.preventDefault());
     // Google's tiles are the whole scene — terrain, imagery and buildings in one mesh — so the
     // WGS84 globe underneath would only z-fight with them.
