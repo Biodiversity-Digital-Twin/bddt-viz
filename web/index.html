@@ -7936,7 +7936,7 @@ function syncTracks3d(){
       const n=c.length, k=Math.min(TRK3D_STEPS,n-1), dim=r.trkAnim?0.45:1;
       for(let i=0;i<k;i++){
         const a=Math.floor(i*(n-1)/k), b=Math.floor((i+1)*(n-1)/k);
-        line(trk3d,c.slice(a,b+1),col(TRK_COL,dim*r.opacity*(0.15+0.85*(i+1)/k)),2.5);
+        line(trk3d,c.slice(a,b+1),col(trkRampAt((i+1)/k),dim*r.opacity),2.5);
       }
     }
   }
@@ -8007,6 +8007,18 @@ function trkHeads3d(){
 const TRK_GAP=60;            // minutes; a longer silence breaks the line instead of bridging it
 const TRK_TAIL=30;           // minutes of tail behind a moving dot during playback
 const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
+// Trail age, oldest → newest: dark amber to bright amber, opaque so the legend bar and the
+// line read the same on any basemap. One ramp for the 2D line, the legend and the 3D pieces.
+const TRK_RAMP=[[0,'#4a3200'],[0.45,'#9a6a00'],[0.8,'#ffb000'],[1,'#ffd666']];
+function trkRampAt(f){
+  const c=h=>[1,3,5].map(o=>parseInt(h.substr(o,2),16));
+  for(let i=1;i<TRK_RAMP.length;i++){
+    const [b,cb]=TRK_RAMP[i], [a,ca]=TRK_RAMP[i-1]; if(f>b) continue;
+    const t=(f-a)/(b-a||1), x=c(ca), y=c(cb);
+    return '#'+x.map((v,n)=>Math.round(v+(y[n]-v)*t).toString(16).padStart(2,'0')).join('');
+  }
+  return TRK_RAMP[TRK_RAMP.length-1][1];
+}
 const TRK_HEAT=['rgba(0,0,0,0)','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'];
 const TRK_SPEEDS=[[60,'1 min/s'],[300,'5 min/s'],[900,'15 min/s'],[3600,'1 h/s']];
 // The bat marker: an original wings-spread silhouette, head toward the top of the image, so
@@ -8174,15 +8186,15 @@ function buildTrackSource(r){
   map.addLayer({id:r.lyrId+'-past',type:'line',source:r.srcId,filter:['all',line,past],layout:{visibility:vis,'line-join':'round'},
     paint:{'line-color':TRK_COL,'line-width':1.2,'line-opacity':0.35*o}},'foot-fill');
   map.addLayer({id:r.lyrId,type:'line',source:r.srcId,filter:['all',line,['!',past]],layout:{visibility:vis,'line-join':'round','line-cap':'round'},
-    paint:{'line-width':['interpolate',['linear'],['zoom'],9,1.2,14,2.6],'line-opacity':o,
-      'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,176,0,0.05)',0.7,'rgba(255,176,0,0.7)',1,TRK_COL]}},'foot-fill');
+    paint:{'line-width':['interpolate',['linear'],['zoom'],9,1.6,14,3.2],'line-opacity':o,
+      'line-gradient':['interpolate',['linear'],['line-progress'],...TRK_RAMP.flat()]}},'foot-fill');
   map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
     layout:{visibility:vis,'line-join':'round','line-cap':'round'},
     paint:{'line-color':TRK_SEL,'line-width':['interpolate',['linear'],['zoom'],9,2.2,14,4],'line-opacity':o}},'foot-fill');
   trkBatImages();
   map.addLayer({id:r.lyrId+'-hd',type:'symbol',source:r.srcId,filter:['==',['geometry-type'],'Point'],
     layout:{visibility:vis,'icon-image':['case',['==',['get','aid'],sel],'trk-bat-sel','trk-bat'],
-      'icon-size':['interpolate',['linear'],['zoom'],8,0.32,11,0.5,14,0.8],
+      'icon-size':['interpolate',['linear'],['zoom'],8,0.2,11,0.32,14,0.6],
       'icon-rotate':['coalesce',['get','br'],0],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true},
     paint:{'icon-opacity':o}},'foot-fill');
@@ -8372,9 +8384,9 @@ function trkLegendHtml(r){
     <div class="st-k">${T.animals} tagged animals, time spent per place</div>${foot}</div>`;
   const anim=!!r.trkAnim;
   return `<div>${head}
-    <div class="lg-bar" style="background:linear-gradient(90deg,rgba(255,176,0,.05),${TRK_COL})"></div>
+    <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_RAMP.map(([f,c])=>`${c} ${f*100}%`).join(',')})"></div>
     <div class="lg-tk"><span>${anim?`${TRK_TAIL} min ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkBatSvg}</span></div>
-    <div class="st-k">${T.animals} tagged animals · faint white: whole study${anim?' · faint amber: flown so far':''} · click a track for the animal</div>
+    <div class="st-k">${T.animals} tagged animals · white: whole study${anim?' · amber: flown so far':''} · click a track for the animal</div>
     ${trkPlayerHtml(r)}${foot}</div>`;
 }
 // On first add: load the file, and if the slider sits outside the study, park it on the
