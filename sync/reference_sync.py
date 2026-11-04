@@ -228,7 +228,8 @@ XYZ_ROWS = [
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
 # is missing is left out with a note.
 TRACK_GROUP = ["Biodiversity", "Animal movement"]
-TRACK_STUDIES = ["hypsignathus_congo_2020"]
+TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria"]
+TRACK_DENSITY = {"hypsignathus_congo_2020"}          # migrants are too sparse for a heatmap
 TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon, local time
 
 
@@ -252,11 +253,18 @@ def track_rows(notes):
                             "utc_offset_h": j.get("utc_offset_h", 0), "tz": j.get("tz", "UTC"),
                             "day_start_local_h": TRACK_DAY_START.get(sid, 0),
                             "site": j["site"], "doi": j["doi"],
+                            # Migrants: a bird marker, and a day on the slider shows the
+                            # window_days up to it (a few fixes a day is too thin for one day).
+                            "marker": j.get("marker", "bat"), "window_days": j.get("window_days"),
                             "animals": len(j["animals"]), "fixes": n}}
+        if j.get("window_days"):
+            # Migrants reach back to 1992: off, they must not stretch everyone's time bar.
+            common["nodomain"] = True
         rows.append({**common, "id": f"trk_{sid}", "label": f"{j['label']}: tracks",
                      "track": {**common["track"], "mode": "trails"}})
-        rows.append({**common, "id": f"trk_{sid}_density", "label": f"{j['label']}: use density",
-                     "track": {**common["track"], "mode": "density"}})
+        if sid in TRACK_DENSITY:
+            rows.append({**common, "id": f"trk_{sid}_density", "label": f"{j['label']}: use density",
+                         "track": {**common["track"], "mode": "density"}})
     return rows
 
 

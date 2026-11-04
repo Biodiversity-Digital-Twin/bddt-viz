@@ -15,12 +15,21 @@ in data/, because everything in data/ is published to Pages.
 Output shape, one file per study:
     {"id", "label", "taxon", "site", "doi", "citation", "license", "bbox",
      "utc_offset_h", "tz",             # the study's local time, for display
+     "gap_min", "tail_min",            # a silence longer than gap_min breaks the line; playback tail
+     "window_days",                    # null: the slider's window as is; n: the n days up to it
+     "speeds", "marker",               # player speeds [[s per s, label]]; "bat" or "bird" icon
+     "focus_day",                      # the day the viewer opens on (most animals inside the AOI)
      "t0", "t1",                       # ISO days, UTC
      "base": <epoch s>,                # each animal's t[] counts minutes from here
      "animals": [{"id", "sex", "mass_g", "stage", "n",
                   "t": [min, ...], "c": [lon, lat, lon, lat, ...]}]}
 Only fixes with visible == true are kept. Movebank sets visible to false for fixes
-without a position and for fixes the owner flagged as outliers.
+without a position and for fixes the owner flagged as outliers. Argos fixes of class Z
+(invalid) are dropped too, and so is any fix that implies a speed over max_kmh from the
+previous kept fix of that animal (Argos error spikes). A study may list several location
+files (an Argos and a GPS file of one project); they are merged per animal.
+Migration studies keep only the animals that enter the AOI (AOI below), with their whole
+journey, so the flyway into and out of Central Africa stays visible.
 Standard library only.
 """
 from __future__ import annotations
@@ -33,6 +42,9 @@ import mission_sync as ms  # noqa: E402  (fetch helper, log)
 CACHE = Path(__file__).resolve().parent / ".cache" / "movebank"
 OUT = Path("data") / "tracking"
 BITS = "https://datarepository.movebank.org/server/api/core/bitstreams"
+AOI = (0.0, -10.0, 40.0, 10.0)      # lon0, lat0, lon1, lat1: the BDDT Central Africa box
+BAT_SPEEDS = [[60, "1 min/s"], [300, "5 min/s"], [900, "15 min/s"], [3600, "1 h/s"]]
+MIG_SPEEDS = [[3600, "1 h/s"], [21600, "6 h/s"], [86400, "1 day/s"], [259200, "3 days/s"]]
 
 STUDIES = [
     {"id": "hypsignathus_congo_2020",
@@ -46,8 +58,45 @@ STUDIES = [
      "utc_offset_h": 1, "tz": "WAT",
      # Bitstream ids of the package's -gps.csv and -reference-data.csv (listed 2026-11-04).
      # The 145 MB accelerometer zip is not used.
-     "gps": "7cc2bd3f-a9d3-4529-bd6d-7fc1fc47e000",
-     "ref": "90da2331-91a0-48da-9c6d-8b80cbc12480"},
+     "files": {"gps": "7cc2bd3f-a9d3-4529-bd6d-7fc1fc47e000",
+               "ref": "90da2331-91a0-48da-9c6d-8b80cbc12480"},
+     # GPS every ~5 min at night: 60 min of silence is a roost, 30 min of tail.
+     "gap_min": 60, "tail_min": 30, "window_days": None, "speeds": BAT_SPEEDS,
+     "marker": "bat", "max_kmh": None, "aoi_only": False, "decimals": 5},
+    # Two migrants picked from a fix-level scan of the public repository (2026-11-04):
+    # the open studies with the most animals inside the AOI.
+    {"id": "stork_mpiab_argos",
+     "label": "White storks wintering in Africa (1992-2015)",
+     "taxon": "Ciconia ciconia",
+     "doi": "https://doi.org/10.5441/001/1.k29d81dh",
+     "citation": "Berthold P, Kaatz C, Kaatz M, Querner U, van den Bossche W, Chernetsov N, "
+                 "Fiedler W, Wikelski M 2022, Study \"MPIAB Argos white stork tracking "
+                 "(1991-2017)\", Movebank Data Repository, doi:10.5441/001/1.k29d81dh",
+     "license": "CC0 1.0",
+     # Storks cross many zones, so times stay in UTC.
+     "utc_offset_h": 0, "tz": "UTC",
+     "files": {"argos": "f0147626-8366-4b23-9a55-b2a76e75acbc",
+               "gps": "84f0b4f6-360c-4f4a-930a-f3b1ee17ccb0",
+               "ref": "4076248b-11f8-4e2c-8e3c-4187e1f8b68b"},
+     # Argos/GPS a few times a day, up to ~2 days apart: 4 days of silence breaks the line.
+     "gap_min": 4 * 1440, "tail_min": 3 * 1440, "window_days": 30, "speeds": MIG_SPEEDS,
+     "marker": "bird", "max_kmh": 120, "aoi_only": True, "decimals": 3},
+    {"id": "cuckoo_nigeria",
+     "label": "African cuckoos, Nigeria to Central Africa (2013-2017)",
+     "taxon": "Cuculus gularis",
+     "doi": "https://doi.org/10.5441/001/1.b800b7c3",
+     "citation": "Iwajomo SB, Willemoes M, Ottosson U, Strandberg R, Thorup K 2017, Movebank "
+                 "Data Repository, doi:10.5441/001/1.b800b7c3; Iwajomo et al. 2018, Ibis 160:769",
+     "license": "CC0 1.0",
+     "utc_offset_h": 1, "tz": "WAT",
+     "files": {"argos": "6772610c-821a-446c-ab5f-9d1f787769cd",
+               "ref": "22bd9569-23a2-440f-a165-438b8a7a5004"},
+     # Solar PTTs on a 10 h on / 48 h off cycle: fixes come in bursts ~2 days apart.
+     "gap_min": 5 * 1440, "tail_min": 3 * 1440, "window_days": 30, "speeds": MIG_SPEEDS,
+     "marker": "bird", "max_kmh": 120, "aoi_only": True, "decimals": 3,
+     # They breed at the tagging site in the rains and move east into Cameroon and the CAR
+     # from October to March; open on that move rather than on the tagging site.
+     "focus_day": "2013-12-01"},
 ]
 
 
@@ -56,8 +105,19 @@ def fetch(study, key):
     if not p.exists():
         p.parent.mkdir(parents=True, exist_ok=True)
         ms.log(f"  fetch {study['id']} {key}")
-        p.write_bytes(ms.get(f"{BITS}/{study[key]}/content", binary=True, timeout=300))
+        p.write_bytes(ms.get(f"{BITS}/{study['files'][key]}/content", binary=True, timeout=600))
     return p
+
+
+def km(p, q):
+    import math
+    r = math.pi / 180
+    dl = (q[1] - p[1]) * r * math.cos((p[2] + q[2]) / 2 * r)
+    return 6371 * math.hypot(dl, (q[2] - p[2]) * r)
+
+
+def in_aoi(lon, lat):
+    return AOI[0] <= lon <= AOI[2] and AOI[1] <= lat <= AOI[3]
 
 
 def ts(s):
@@ -69,33 +129,62 @@ def convert(study):
     with open(fetch(study, "ref"), newline="") as f:
         for r in csv.DictReader(f):
             mass = r.get("animal-mass") or ""
-            meta[r["animal-id"]] = {"sex": r.get("animal-sex") or None,
+            meta[r["animal-id"]] = {"sex": (r.get("animal-sex") or "").replace("u", "") or None,
                                     "mass_g": float(mass) if mass else None,
                                     "stage": r.get("animal-life-stage") or None,
                                     "site": r.get("study-site") or None}
     fixes = {}
-    with open(fetch(study, "gps"), newline="") as f:
-        for r in csv.DictReader(f):
-            if r["visible"] != "true" or not r["location-lat"]:
-                continue
-            fixes.setdefault(r["individual-local-identifier"], []).append(
-                (ts(r["timestamp"]), float(r["location-long"]), float(r["location-lat"])))
+    for key in study["files"]:
+        if key == "ref":
+            continue
+        with open(fetch(study, key), newline="") as f:
+            for r in csv.DictReader(f):
+                if r["visible"] != "true" or not r["location-lat"] or r.get("argos:lc") == "Z":
+                    continue
+                fixes.setdefault(r["individual-local-identifier"], []).append(
+                    (ts(r["timestamp"]), float(r["location-long"]), float(r["location-lat"])))
+    for aid in list(fixes):
+        pts, keep = sorted(set(fixes[aid])), []
+        for p in pts:
+            if keep and p[0] == keep[-1][0]:
+                continue                    # same instant in both files
+            if keep and study["max_kmh"]:
+                h = (p[0] - keep[-1][0]).total_seconds() / 3600
+                if km(keep[-1], p) / max(h, 1 / 60) > study["max_kmh"]:
+                    continue
+            keep.append(p)
+        if study["aoi_only"] and not any(in_aoi(p[1], p[2]) for p in keep):
+            keep = []
+        if len(keep) > 1:
+            fixes[aid] = keep
+        else:
+            del fixes[aid]
     allt = [x[0] for v in fixes.values() for x in v]
     base = min(allt).replace(hour=0, minute=0, second=0)
     lo = [x[1] for v in fixes.values() for x in v]
     la = [x[2] for v in fixes.values() for x in v]
-    animals = []
+    animals, nd = [], study["decimals"]
     for aid in sorted(fixes):
-        pts = sorted(fixes[aid])
+        pts = fixes[aid]
         m = meta.get(aid, {})
         animals.append({"id": aid, "sex": m.get("sex"), "mass_g": m.get("mass_g"),
                         "stage": m.get("stage"), "n": len(pts),
                         "t": [round((p[0] - base).total_seconds() / 60) for p in pts],
-                        "c": [v for p in pts for v in (round(p[1], 5), round(p[2], 5))]})
-    sites = sorted({m["site"] for m in meta.values() if m.get("site")})
+                        "c": [v for p in pts for v in (round(p[1], nd), round(p[2], nd))]})
+    # The day to open on: the one with the most animals inside the AOI.
+    per_day = {}
+    for aid, pts in fixes.items():
+        for p in pts:
+            if in_aoi(p[1], p[2]):
+                per_day.setdefault(p[0].date().isoformat(), set()).add(aid)
+    focus = study.get("focus_day") or (
+        max(sorted(per_day), key=lambda d: len(per_day[d])) if per_day else None)
+    sites = sorted({meta[a]["site"] for a in fixes if meta.get(a, {}).get("site")})
     return {k: study[k] for k in ("id", "label", "taxon", "doi", "citation", "license",
-                                  "utc_offset_h", "tz")} | {
-        "site": ", ".join(sites) or None,
+                                  "utc_offset_h", "tz", "gap_min", "tail_min",
+                                  "window_days", "speeds", "marker")} | {
+        "site": "; ".join(sites[:4]) + (f" and {len(sites) - 4} more" if len(sites) > 4 else "") or None,
+        "focus_day": focus,
         "bbox": [round(min(lo), 4), round(min(la), 4), round(max(lo), 4), round(max(la), 4)],
         "t0": min(allt).date().isoformat(), "t1": max(allt).date().isoformat(),
         "base": int(base.timestamp()), "animals": animals}
@@ -104,8 +193,12 @@ def convert(study):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only", help="comma-separated study ids")
     a = ap.parse_args(argv)
+    only = set(a.only.split(",")) if a.only else None
     for s in STUDIES:
+        if only and s["id"] not in only:
+            continue
         out = convert(s)
         n = sum(x["n"] for x in out["animals"])
         ms.log(f"  {s['id']}: {len(out['animals'])} animals, {n:,} fixes, "
