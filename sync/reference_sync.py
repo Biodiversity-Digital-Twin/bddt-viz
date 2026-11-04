@@ -21,6 +21,8 @@ Two kinds of row, the same shape as the mission mirror (sync/mission_sync.py):
   `{bbox-epsg-3857}` template), with the legend written here because these
   servers do not publish one we can use. An optional `years` list fills `{year}`
   from the time slider.
+* `track` — animal tracks from sync/tracking_sync.py (data/tracking/*.json), drawn
+  as vectors by index.html: `trails` or `density` per row.
 
 Each row names the deliverable it stands in for, so the tree can say what the
 real ESDT product will replace. Standard library plus defusedxml, like mission_sync.
@@ -221,6 +223,41 @@ XYZ_ROWS = [
                        [4500, "#f5f5f5"]]}},
 ] + TMF_ROWS
 
+# Animal tracks written by sync/tracking_sync.py. Each study gives two rows over one file:
+# `trails` (all paths faint, the slider's window bright and fading toward its start) and
+# `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
+# is missing is left out with a note.
+TRACK_GROUP = ["Biodiversity", "Animal movement"]
+TRACK_STUDIES = ["hypsignathus_congo_2020"]
+TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon UTC
+
+
+def track_rows(notes):
+    rows = []
+    for sid in TRACK_STUDIES:
+        p = Path("data") / "tracking" / f"{sid}.json"
+        if not p.exists():
+            notes.append(f"MISSING   {p}: run sync/tracking_sync.py")
+            continue
+        j = json.loads(p.read_text())
+        n = sum(a["n"] for a in j["animals"])
+        common = {"kind": "track", "group": TRACK_GROUP, "cat": "what-now",
+                  "stands_in": "D5 habitat and corridors: observed movement",
+                  "src": f"Movebank Data Repository ({j['license']})",
+                  "attribution": j["citation"],   # no `period`: the tree prints t0 → t1 itself
+                  "t0": j["t0"], "t1": j["t1"], "bbox": j["bbox"],
+                  # A one-day slider window means the night that starts that evening (UTC
+                  # noon to noon): Congo is UTC+1 and these bats fly ~17:00–05:00 UTC.
+                  "track": {"url": f"data/tracking/{sid}.json", "taxon": j["taxon"],
+                            "day_start_utc_h": TRACK_DAY_START.get(sid, 0),
+                            "site": j["site"], "doi": j["doi"],
+                            "animals": len(j["animals"]), "fixes": n}}
+        rows.append({**common, "id": f"trk_{sid}", "label": f"{j['label']}: tracks",
+                     "track": {**common["track"], "mode": "trails"}})
+        rows.append({**common, "id": f"trk_{sid}_density", "label": f"{j['label']}: use density",
+                     "track": {**common["track"], "mode": "density"}})
+    return rows
+
 
 def gibs_rows():
     rows = []
@@ -313,6 +350,7 @@ def main(argv=None):
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
     rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS]
+    rows += track_rows(notes)
     for r in rows:
         if r["kind"] == "dead":
             notes.append(f"DEAD  {r['id']} — {r.get('why')}")

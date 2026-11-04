@@ -7,3 +7,5 @@ __pycache__/
 adk/adk_agents/**/.adk/
 # Cesium ion token, written by the host's deployment
 web/cesium-token.js
+# Movebank downloads (sync/tracking_sync.py)
+sync/.cache/

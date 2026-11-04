@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-10-29T22:05:02Z",
+ "generated": "2026-11-04T17:45:19Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -3199,16 +3199,16 @@
    "wmts_layer": "VIIRS_Black_Marble",
    "src": "NASA GIBS (WMTS)",
    "period": "2016",
+   "read": {
+    "none": "true-colour picture, no radiance values"
+   },
    "matrix_set": "GoogleMapsCompatible_Level8",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
    "format": "image/png",
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 8,
-   "static": true,
-   "read": {
-    "none": "true-colour picture, no radiance values"
-   }
+   "static": true
   },
   {
    "id": "gibs_Landsat_Human_Built_up_And_Settlement_Extent",
@@ -3271,19 +3271,19 @@
    "stands_in": "D3 driver stack: topography",
    "wmts_layer": "ASTER_GDEM_Color_Shaded_Relief",
    "src": "NASA GIBS (WMTS)",
+   "read": {
+    "dem": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+    "tile_size": 512,
+    "maxzoom": 12,
+    "src": "Copernicus GLO-30"
+   },
    "matrix_set": "GoogleMapsCompatible_Level12",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/ASTER_GDEM_Color_Shaded_Relief/default/GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpg",
    "format": "image/jpeg",
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 12,
-   "static": true,
-   "read": {
-    "dem": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
-    "tile_size": 512,
-    "maxzoom": 12,
-    "src": "Copernicus GLO-30"
-   }
+   "static": true
   },
   {
    "id": "gibs_Reference_Features",
@@ -3298,16 +3298,16 @@
    "stands_in": "D3 driver stack: roads, hydrology",
    "wmts_layer": "Reference_Features",
    "src": "NASA GIBS (WMTS)",
+   "read": {
+    "none": "map overlay"
+   },
    "matrix_set": "GoogleMapsCompatible_Level9",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Features/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 9,
-   "static": true,
-   "read": {
-    "none": "map overlay"
-   }
+   "static": true
   },
   {
    "id": "gibs_Reference_Labels",
@@ -3322,16 +3322,16 @@
    "stands_in": null,
    "wmts_layer": "Reference_Labels",
    "src": "NASA GIBS (WMTS)",
+   "read": {
+    "none": "map overlay"
+   },
    "matrix_set": "GoogleMapsCompatible_Level9",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Labels/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 9,
-   "static": true,
-   "read": {
-    "none": "map overlay"
-   }
+   "static": true
   },
   {
    "id": "ref_wdpa_protected_areas",
@@ -3358,7 +3358,6 @@
      ]
     ]
    },
-   "kind": "xyz",
    "read": {
     "arcgis_identify": "https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/The_World_Database_of_Protected_Areas/MapServer",
     "fields": [
@@ -3368,7 +3367,8 @@
      "Status Year",
      "GIS Area (km²)"
     ]
-   }
+   },
+   "kind": "xyz"
   },
   {
    "id": "ref_gfc_tree_cover_loss",
@@ -3392,13 +3392,13 @@
      ]
     ]
    },
-   "kind": "xyz",
    "read": {
     "loss_year": "https://storage.googleapis.com/earthenginepartners-hansen/tiles/gfc_v1.12/loss_year_alpha/{z}/{x}/{y}.png",
     "z": 12,
     "y0": 2001,
     "y1": 2024
-   }
+   },
+   "kind": "xyz"
   },
   {
    "id": "ref_copdem_glo30",
@@ -4042,6 +4042,68 @@
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
    "kind": "xyz"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank Data Repository (CC0 1.0)",
+   "attribution": "Schloesing E et al. 2024, Movebank Data Repository, doi:10.5441/001/1.278; Schloesing et al. 2023, Ecol Evol 13(7):e10240",
+   "t0": "2020-01-10",
+   "t1": "2020-01-31",
+   "bbox": [
+    14.0313,
+    0.0789,
+    14.3574,
+    0.3357
+   ],
+   "track": {
+    "url": "data/tracking/hypsignathus_congo_2020.json",
+    "taxon": "Hypsignathus monstrosus",
+    "day_start_utc_h": 12,
+    "site": "Lek Njoukou",
+    "doi": "https://doi.org/10.5441/001/1.278",
+    "animals": 32,
+    "fixes": 32318,
+    "mode": "trails"
+   },
+   "id": "trk_hypsignathus_congo_2020",
+   "label": "Hammer-headed fruit bats, Republic of Congo (Jan 2020): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank Data Repository (CC0 1.0)",
+   "attribution": "Schloesing E et al. 2024, Movebank Data Repository, doi:10.5441/001/1.278; Schloesing et al. 2023, Ecol Evol 13(7):e10240",
+   "t0": "2020-01-10",
+   "t1": "2020-01-31",
+   "bbox": [
+    14.0313,
+    0.0789,
+    14.3574,
+    0.3357
+   ],
+   "track": {
+    "url": "data/tracking/hypsignathus_congo_2020.json",
+    "taxon": "Hypsignathus monstrosus",
+    "day_start_utc_h": 12,
+    "site": "Lek Njoukou",
+    "doi": "https://doi.org/10.5441/001/1.278",
+    "animals": 32,
+    "fixes": 32318,
+    "mode": "density"
+   },
+   "id": "trk_hypsignathus_congo_2020_density",
+   "label": "Hammer-headed fruit bats, Republic of Congo (Jan 2020): use density"
   }
  ],
  "notes": [
