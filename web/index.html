@@ -227,6 +227,13 @@ button{font-family:inherit;cursor:pointer}
 .stpop .st-qc{color:var(--warn);margin-top:6px}
 .st-lk{font-size:10.5px;color:var(--muted);margin:3px 0 1px;line-height:1.6}
 .st-lk span+span{white-space:nowrap}
+.trk-play{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 6px;margin:6px 0 2px}
+.trk-play input[type=range]{width:100%;min-width:0;margin:0;accent-color:#ffb000}
+.trk-play .trk-b{width:24px;height:22px;border-radius:5px;border:1px solid var(--color-a1);
+  background:transparent;color:var(--ink,inherit);font-size:10px;cursor:pointer;padding:0}
+.trk-play .trk-b:hover{border-color:#ffb000}
+.trk-play .trk-clk{grid-column:1/3;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2,inherit)}
+.trk-play select{font-size:10.5px;background:transparent;color:var(--muted);border:1px solid var(--color-a1);border-radius:4px}
 .st-ring{display:inline-block;width:9px;height:9px;border-radius:50%;border:2.5px solid var(--rc);margin:0 3px 0 6px;vertical-align:-1px}
 /* Story tour caption card (play_tour, ?tour=). Above the time bar so the playhead it moves stays
    in view; yellow is the date (MMGIS's TIME colour), cyan the controls (INTERACTION). */
@@ -7888,111 +7895,171 @@ function syncStations3d(){
 // terrain and 3D tiles), in the same colours as 2D. Cesium has no line-progress gradient, so
 // each run in the window is cut into TRK3D_STEPS pieces whose alpha rises toward the latest
 // fix. Rebuilt only when the window, the selection, the opacity or the layer set changes,
-// because draped polylines are built asynchronously and are not cheap.
+// because draped polylines are built asynchronously and are not cheap. While a night plays,
+// the window's trails stay put and only the moving dots (trk3dHeads) change, frame by frame.
 // Drawn on the ground, not at the fixes' GPS height: e-obs vertical error is tens of metres
 // (heights above the ellipsoid run from -126 m to 931 m, the middle 90% over 160 m), too coarse to show flight height.
 const TRK3D_STEPS=4;
-let trk3d=null, trk3dBase=null, trk3dKey='', trk3dBaseKey='';
+let trk3d=null, trk3dBase=null, trk3dHeads=null, trk3dKey='', trk3dBaseKey='';
 function syncTracks3d(){
   if(!is3d||!viewer) return;
   if(!trk3d){
     trk3dBase=new Cesium.CustomDataSource('tracks-base'); trk3d=new Cesium.CustomDataSource('tracks');
-    viewer.dataSources.add(trk3dBase); viewer.dataSources.add(trk3d);
+    trk3dHeads=new Cesium.CustomDataSource('tracks-heads');
+    for(const ds of [trk3dBase,trk3d,trk3dHeads]) viewer.dataSources.add(ds);
   }
   const rs=stack.map(id=>active.get(id)).filter(r=>r&&r.trk&&r.trk.mode!=='density'&&r.visible&&r.trkData);
   const bkey=rs.map(r=>r.d.id+':'+r.opacity).join('|');
-  const key=bkey+'|'+(tWin?tWin.a+'-'+tWin.b:'all')+'|'+rs.map(r=>r.trkSel).join(',');
-  const cls=Cesium.ClassificationType.BOTH, hr=Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND;
+  const key=bkey+'|'+(tWin?tWin.a+'-'+tWin.b:'all')+'|'+rs.map(r=>r.trkSel+(r.trkAnim?'~':'')).join(',');
   const col=(c,a)=>Cesium.Color.fromCssColorString(c).withAlpha(a);
   const line=(ds,coords,c,w)=>ds.entities.add({polyline:{positions:Cesium.Cartesian3.fromDegreesArray(coords.flat()),
-    width:w,clampToGround:true,classificationType:cls,material:c}});
+    width:w,clampToGround:true,classificationType:Cesium.ClassificationType.BOTH,material:c}});
   if(bkey!==trk3dBaseKey){
     trk3dBaseKey=bkey; trk3dBase.entities.suspendEvents(); trk3dBase.entities.removeAll();
-    for(const r of rs) for(const f of trkFeatures(r).base.features) line(trk3dBase,f.geometry.coordinates,col('#ffffff',0.25*r.opacity),1);
+    for(const r of rs) for(const f of trkFeatures(r,true).base.features) line(trk3dBase,f.geometry.coordinates,col('#ffffff',0.25*r.opacity),1);
     trk3dBase.entities.resumeEvents();
   }
+  trkHeads3d();
   if(key===trk3dKey) return;
   trk3dKey=key; trk3d.entities.suspendEvents(); trk3d.entities.removeAll();
   for(const r of rs){
-    for(const f of trkFeatures(r).win.features){
+    // The static night: playback does not change it, so it is cut without the animation.
+    for(const f of trkFeatures(r,true).win.features){
       const sel=f.properties.aid===r.trkSel, c=f.geometry.coordinates;
-      if(f.geometry.type==='Point'){
-        trk3d.entities.add({position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
-          point:{pixelSize:sel?11:8,color:col(sel?TRK_SEL:TRK_COL,r.opacity),outlineColor:col('#111111',r.opacity),outlineWidth:1.5,
-                 heightReference:hr,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
-        continue;
-      }
+      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(c,sel,r.opacity)); continue; }
       if(sel){ line(trk3d,c,col(TRK_SEL,r.opacity),4); continue; }
-      const n=c.length, k=Math.min(TRK3D_STEPS,n-1);
+      const n=c.length, k=Math.min(TRK3D_STEPS,n-1), dim=r.trkAnim?0.45:1;
       for(let i=0;i<k;i++){
         const a=Math.floor(i*(n-1)/k), b=Math.floor((i+1)*(n-1)/k);
-        line(trk3d,c.slice(a,b+1),col(TRK_COL,r.opacity*(0.15+0.85*(i+1)/k)),2.5);
+        line(trk3d,c.slice(a,b+1),col(TRK_COL,dim*r.opacity*(0.15+0.85*(i+1)/k)),2.5);
       }
     }
   }
   trk3d.entities.resumeEvents();
+}
+function trkPoint3d(c,sel,o){
+  const col=(x,a)=>Cesium.Color.fromCssColorString(x).withAlpha(a);
+  return {position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
+    point:{pixelSize:sel?11:8,color:col(sel?TRK_SEL:TRK_COL,o),outlineColor:col('#111111',o),outlineWidth:1.5,
+           heightReference:Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND,
+           disableDepthTestDistance:Number.POSITIVE_INFINITY}};
+}
+// The playing night's dots in 3D: 32 points re-placed each frame, nothing draped.
+function trkHeads3d(){
+  if(!is3d||!trk3dHeads) return;
+  trk3dHeads.entities.suspendEvents(); trk3dHeads.entities.removeAll();
+  for(const id of stack){
+    const r=active.get(id); if(!(r&&r.trk&&r.trkAnim&&r.visible&&r.trkData)) continue;
+    for(const a of r.trkData.animals){ const p=trkPosAt(a,r.trkAnim.t); if(p) trk3dHeads.entities.add(trkPoint3d(p,a.id===r.trkSel,r.opacity)); }
+  }
+  trk3dHeads.entities.resumeEvents();
 }
 
 // ---------- Animal tracks (sync/tracking_sync.py → data/tracking/*.json) ----------
 // Two renderings of one study file, picked by the reference row's track.mode:
 //  · trails: every path faint, the slider's window bright and fading toward its start
 //    (direction of travel), a dot on each animal's last fix. Click a trail or a dot for the
-//    animal. Scrubbing the day replays the nights one by one.
+//    animal. Scrubbing the day replays the nights one by one; the legend's player plays the
+//    window itself (see "Night playback" below).
 //  · density: a heatmap of the window's fixes, i.e. where the animals spent time. Put it over
 //    land cover or TMF to see what they use.
-// A one-day window starts at track.day_start_utc_h, not midnight: bats move at night, and a
-// UTC day would cut every night in two. Exact positions are fine here because the data are
-// CC0. Restricted studies (elephants) have to arrive already generalized (BDDT-ADAPTATION F9).
+// Times are shown in the study's local time (track.utc_offset_h, track.tz). A one-day window
+// starts at track.day_start_local_h, not midnight: bats move at night, and a calendar day
+// would cut every night in two. Exact positions are fine here because the data are CC0.
+// Restricted studies (elephants) have to arrive already generalized (BDDT-ADAPTATION F9).
 const TRK_GAP=60;            // minutes; a longer silence breaks the line instead of bridging it
+const TRK_TAIL=30;           // minutes of tail behind a moving dot during playback
 const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
 const TRK_HEAT=['rgba(0,0,0,0)','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'];
+const TRK_SPEEDS=[[60,'1 min/s'],[300,'5 min/s'],[900,'15 min/s'],[3600,'1 h/s']];
 const TRK_CACHE=new Map();
 function trkLoad(url){
   if(!TRK_CACHE.has(url)) TRK_CACHE.set(url,(async()=>{
     for(const u of [url,'../'+url]){
-      try{ const r=await withTimeout(fetch(u),20000); if(r.ok) return await r.json(); }catch(_){ /* try the next base */ }
+      try{
+        const r=await withTimeout(fetch(u),20000); if(!r.ok) continue;
+        const J=await r.json();
+        for(const a of J.animals) a.ms=Float64Array.from(a.t,m=>(J.base+m*60)*1000);   // fix times, epoch ms
+        return J;
+      }catch(_){ /* try the next base */ }
     }
     TRK_CACHE.delete(url); throw new Error('track file not found: '+url);
   })());
   return TRK_CACHE.get(url);
 }
-// The window in epoch ms, or null for "all time".
+// Local wall-clock time of an epoch ms, as 'YYYY-MM-DD HH:MM' (the offset is fixed: WAT has no DST).
+const trkLocal=(r,ms)=>new Date(ms+(r.trk.utc_offset_h||0)*3.6e6).toISOString().slice(0,16).replace('T',' ');
+const trkTz=r=>r.trk.tz||'UTC';
+// The window in epoch ms, or null for "all time". A one-day window runs from
+// day_start_local_h local on the slider's day to the same hour the next day.
 function trkWin(r){
   if(!tWin) return null;
-  const sh=tWin.b-tWin.a<DAY?(r.trk.day_start_utc_h||0)*3.6e6:0;
+  const sh=tWin.b-tWin.a<DAY?((r.trk.day_start_local_h||0)-(r.trk.utc_offset_h||0))*3.6e6:0;
   return [tWin.a+sh,tWin.b+sh];
 }
+const trkWinKey=r=>{ const w=trkWin(r); return w?w.join('-'):'all'; };
 function trkWinLabel(r){
   const w=trkWin(r); if(!w) return 'all fixes';
-  const f=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
-  return tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)} (${f(w[0])} → ${f(w[1]+1)} UTC)`:`${f(w[0])} → ${f(w[1]+1)} UTC`;
+  const span=`${trkLocal(r,w[0])} → ${trkLocal(r,w[1]+1)} ${trkTz(r)}`;
+  return tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)} (${span})`:span;
+}
+// Index of the last fix at or before ms, or -1.
+function trkIdx(a,ms){
+  let lo=0, hi=a.ms.length-1, k=-1;
+  while(lo<=hi){ const m=(lo+hi)>>1; if(a.ms[m]<=ms){ k=m; lo=m+1; } else hi=m-1; }
+  return k;
+}
+// Where the animal is at ms: between two fixes no more than TRK_GAP apart, linearly
+// interpolated; null while it is silent (roosting, or the tag missed fixes).
+function trkPosAt(a,ms){
+  const k=trkIdx(a,ms); if(k<0) return null;
+  if(a.ms[k]===ms) return [a.c[2*k],a.c[2*k+1]];
+  if(k+1>=a.ms.length||a.ms[k+1]-a.ms[k]>TRK_GAP*6e4) return null;
+  const f=(ms-a.ms[k])/(a.ms[k+1]-a.ms[k]);
+  return [a.c[2*k]+(a.c[2*k+2]-a.c[2*k])*f, a.c[2*k+1]+(a.c[2*k+3]-a.c[2*k+1])*f];
 }
 // Runs of fixes with no gap over TRK_GAP, as [lon,lat] arrays, kept to the window.
-function trkRuns(a,base,w){
+function trkRuns(a,w){
   const runs=[]; let cur=[], prev=null;
-  for(let k=0;k<a.t.length;k++){
-    const ms=(base+a.t[k]*60)*1000;
+  for(let k=0;k<a.ms.length;k++){
+    const ms=a.ms[k];
     if(w&&(ms<w[0]||ms>w[1])) continue;
-    if(prev!=null&&a.t[k]-prev>TRK_GAP){ if(cur.length>1) runs.push(cur); cur=[]; }
-    cur.push([a.c[2*k],a.c[2*k+1]]); prev=a.t[k];
+    if(prev!=null&&ms-prev>TRK_GAP*6e4){ if(cur.length>1) runs.push(cur); cur=[]; }
+    cur.push([a.c[2*k],a.c[2*k+1]]); prev=ms;
   }
   if(cur.length>1) runs.push(cur);
   return runs;
 }
-function trkFeatures(r){
+// During playback: the path flown so far tonight (k 'past'), the last TRK_TAIL minutes ending
+// at the interpolated dot (the tail, drawn with the fading gradient), and the dot.
+function trkAnimFeatures(r,a,w,t,out){
+  for(const run of trkRuns(a,[w[0],t])) out.push({type:'Feature',properties:{aid:a.id,k:'past'},geometry:{type:'LineString',coordinates:run}});
+  const p=trkPosAt(a,t); if(!p) return;
+  const tail=[];
+  for(let k=trkIdx(a,t);k>=0&&a.ms[k]>t-TRK_TAIL*6e4;k--){
+    if(tail.length&&a.ms[k+1]-a.ms[k]>TRK_GAP*6e4) break;
+    tail.unshift([a.c[2*k],a.c[2*k+1]]);
+  }
+  tail.push(p);
+  if(tail.length>1) out.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:tail}});
+  out.push({type:'Feature',properties:{aid:a.id,hd:1},geometry:{type:'Point',coordinates:p}});
+}
+// still: ignore playback (the 3D trails are the static night under the moving dots).
+function trkFeatures(r,still=false){
   const J=r.trkData, empty={type:'FeatureCollection',features:[]};
   if(!J) return {win:empty, base:empty};
-  const w=trkWin(r), win=[], base=[];
+  const w=trkWin(r), win=[], base=[], A=!still&&r.trkAnim;
   for(const a of J.animals){
     if(r.trk.mode==='density'){
-      for(let k=0;k<a.t.length;k++){
-        const ms=(J.base+a.t[k]*60)*1000; if(w&&(ms<w[0]||ms>w[1])) continue;
+      for(let k=0;k<a.ms.length;k++){
+        const ms=a.ms[k]; if(w&&(ms<w[0]||ms>w[1])) continue;
         win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'Point',coordinates:[a.c[2*k],a.c[2*k+1]]}});
       }
       continue;
     }
-    for(const run of trkRuns(a,J.base,null)) base.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
-    const runs=trkRuns(a,J.base,w);
+    for(const run of trkRuns(a,null)) base.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
+    if(A){ trkAnimFeatures(r,a,A.w,A.t,win); continue; }
+    const runs=trkRuns(a,w);
     for(const run of runs) win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
     if(runs.length){ const last=runs[runs.length-1]; win.push({type:'Feature',properties:{aid:a.id,hd:1},geometry:{type:'Point',coordinates:last[last.length-1]}}); }
   }
@@ -8002,7 +8069,7 @@ function trkFeatures(r){
 // fill the ramp instead of the long window saturating.
 const trkHeatW=n=>Math.max(0.02,Math.min(1,1500/Math.max(1,n)));
 function trkLayerIds(r){
-  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId,r.lyrId+'-sel',r.lyrId+'-hd'];
+  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId+'-past',r.lyrId,r.lyrId+'-sel',r.lyrId+'-hd'];
 }
 function buildTrackSource(r){
   const fc=trkFeatures(r), vis=r.visible?'visible':'none', o=r.opacity;
@@ -8018,10 +8085,12 @@ function buildTrackSource(r){
   }
   map.addSource(r.srcId+'-b',{type:'geojson',data:fc.base});
   map.addSource(r.srcId,{type:'geojson',data:fc.win,lineMetrics:true});
-  const line=['==',['geometry-type'],'LineString'], sel=r.trkSel||'';
+  const line=['==',['geometry-type'],'LineString'], past=['==',['get','k'],'past'], sel=r.trkSel||'';
   map.addLayer({id:r.lyrId+'-b',type:'line',source:r.srcId+'-b',layout:{visibility:vis,'line-join':'round'},
     paint:{'line-color':'#ffffff','line-width':0.8,'line-opacity':0.18*o}},'foot-fill');
-  map.addLayer({id:r.lyrId,type:'line',source:r.srcId,filter:line,layout:{visibility:vis,'line-join':'round','line-cap':'round'},
+  map.addLayer({id:r.lyrId+'-past',type:'line',source:r.srcId,filter:['all',line,past],layout:{visibility:vis,'line-join':'round'},
+    paint:{'line-color':TRK_COL,'line-width':1.2,'line-opacity':0.35*o}},'foot-fill');
+  map.addLayer({id:r.lyrId,type:'line',source:r.srcId,filter:['all',line,['!',past]],layout:{visibility:vis,'line-join':'round','line-cap':'round'},
     paint:{'line-width':['interpolate',['linear'],['zoom'],9,1.2,14,2.6],'line-opacity':o,
       'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,176,0,0.05)',0.7,'rgba(255,176,0,0.7)',1,TRK_COL]}},'foot-fill');
   map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
@@ -8038,6 +8107,8 @@ function buildTrackSource(r){
   }
 }
 function refreshTracks(r){
+  // A new window (the slider moved) ends playback of the old one.
+  if(r.trkAnim&&r.trkAnim.key!==trkWinKey(r)) trkStop(r,false);
   const fc=trkFeatures(r), s=map.getSource(r.srcId), b=map.getSource(r.srcId+'-b');
   if(s) s.setData(fc.win);
   if(r.trk.mode==='density'&&map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'heatmap-weight',trkHeatW(fc.win.features.length));
@@ -8048,7 +8119,8 @@ function refreshTracks(r){
 function trkSetOpacity(r,o){
   const set=(l,p,v)=>{ if(map.getLayer(l)) map.setPaintProperty(l,p,v); };
   if(r.trk.mode==='density') return set(r.lyrId,'heatmap-opacity',o);
-  set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
+  set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId+'-past','line-opacity',0.35*o);
+  set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
   set(r.lyrId+'-hd','circle-opacity',o); set(r.lyrId+'-hd','circle-stroke-opacity',o);
 }
 function trkSelect(r,aid){
@@ -8058,6 +8130,103 @@ function trkSelect(r,aid){
   if(map.getLayer(r.lyrId+'-hd')) map.setPaintProperty(r.lyrId+'-hd','circle-color',['case',['==',['get','aid'],r.trkSel],TRK_SEL,TRK_COL]);
   sync3dLayers();
 }
+
+// ---------- Night playback ----------
+// The time bar's smallest step is a day, so on its own it can only swap one night for the
+// next. The legend's player runs the window itself: each animal is a dot moving between its
+// fixes (interpolated, ~5 min apart), with a TRK_TAIL-minute fading tail and the night so far
+// in faint amber, against a local-time clock. One rAF loop serves every playing layer.
+let trkRaf=0, trkLast=0;
+function trkSpan(r){
+  // The first and last fix inside the window, so playback skips the empty daylight hours.
+  const w=trkWin(r); let a=Infinity, b=-Infinity;
+  for(const x of r.trkData.animals){
+    if(!x.ms.length) continue;
+    let i=w?trkIdx(x,w[0]-1)+1:0, j=w?trkIdx(x,w[1]):x.ms.length-1;
+    if(i<=j){ a=Math.min(a,x.ms[i]); b=Math.max(b,x.ms[j]); }
+  }
+  return isFinite(a)?[a,b]:null;
+}
+function trkPlay(r){
+  if(!r.trkData) return;
+  if(!r.trkAnim){
+    const sp=trkSpan(r); if(!sp) return;
+    r.trkAnim={key:trkWinKey(r), w:sp, t:sp[0], speed:900, playing:false};
+  }
+  const A=r.trkAnim;
+  if(A.t>=A.w[1]) A.t=A.w[0];                // replay from the start
+  A.playing=true; trkLast=0;
+  if(!trkRaf) trkRaf=requestAnimationFrame(trkTick);
+  renderLegends(); sync3dLayers();
+}
+function trkPause(r){ if(r.trkAnim) r.trkAnim.playing=false; renderLegends(); }
+// Back to the static night (all of it, faded toward the start).
+function trkStop(r,redraw=true){
+  r.trkAnim=null;
+  if(!redraw) return;
+  const s=map.getSource(r.srcId); if(s) s.setData(trkFeatures(r).win);
+  renderLegends(); sync3dLayers();
+}
+function trkSeek(r,t){
+  if(!r.trkData) return;
+  if(!r.trkAnim){ trkPlay(r); trkPause(r); }
+  const A=r.trkAnim; if(!A) return;
+  A.t=Math.max(A.w[0],Math.min(A.w[1],t)); trkPaint(r);
+}
+function trkPaint(r){
+  const s=map.getSource(r.srcId); if(s) s.setData(trkFeatures(r).win);
+  const A=r.trkAnim, el=legendBody.querySelector(`[data-trk="${CSS.escape(r.d.id)}"]`);
+  if(el&&A){
+    const clk=el.querySelector('.trk-clk'), rng=el.querySelector('input[type=range]');
+    if(clk) clk.textContent=`${trkLocal(r,A.t).slice(11)} ${trkTz(r)}`;
+    if(rng) rng.value=String(Math.round(1000*(A.t-A.w[0])/Math.max(1,A.w[1]-A.w[0])));
+  }
+  trkHeads3d();
+}
+function trkTick(now){
+  trkRaf=0;
+  const dt=trkLast?Math.min(100,now-trkLast):0; trkLast=now;
+  let any=false;
+  for(const id of stack){
+    const r=active.get(id); const A=r&&r.trkAnim; if(!A||!A.playing) continue;
+    A.t+=dt*A.speed;
+    if(A.t>=A.w[1]){ A.t=A.w[1]; A.playing=false; renderLegends(); }
+    else any=true;
+    trkPaint(r);
+  }
+  if(any) trkRaf=requestAnimationFrame(trkTick);
+}
+function trkPlayerHtml(r){
+  const A=r.trkAnim, J=r.trkData; if(!J) return '';
+  const on=A&&A.playing, t=A?A.t:null, sp=A?A.speed:900;
+  const pos=A?Math.round(1000*(A.t-A.w[0])/Math.max(1,A.w[1]-A.w[0])):0;
+  return `<div class="trk-play" data-trk="${esc(r.d.id)}">
+    <button class="trk-b" data-trk-act="${on?'pause':'play'}" title="${on?'Pause':'Play this window: bats move between their fixes'}">${on?'❚❚':'▶'}</button>
+    <input type="range" min="0" max="1000" value="${pos}" data-trk-act="seek" aria-label="Playback time">
+    ${A?`<button class="trk-b" data-trk-act="stop" title="Back to the whole window">■</button>`:'<span></span>'}
+    ${t!=null?`<span class="trk-clk">${esc(trkLocal(r,t).slice(11)+' '+trkTz(r))}</span>`
+      :'<span class="trk-clk" style="font-weight:500;color:var(--muted)">night player</span>'}
+    <select data-trk-act="speed" aria-label="Playback speed">${TRK_SPEEDS.map(([v,l])=>`<option value="${v}"${v===sp?' selected':''}>${l}</option>`).join('')}</select>
+  </div>`;
+}
+legendBody.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-trk-act]'); if(!b) return;
+  const r=active.get(b.closest('[data-trk]').dataset.trk); if(!r) return;
+  ({play:trkPlay,pause:trkPause,stop:trkStop})[b.dataset.trkAct]?.(r);
+});
+legendBody.addEventListener('input',e=>{
+  const el=e.target.closest('input[data-trk-act="seek"]'); if(!el) return;
+  const r=active.get(el.closest('[data-trk]').dataset.trk); if(!r||!r.trkData) return;
+  const sp=r.trkAnim?r.trkAnim.w:trkSpan(r); if(!sp) return;
+  trkSeek(r,sp[0]+(sp[1]-sp[0])*(+el.value)/1000);
+});
+legendBody.addEventListener('change',e=>{
+  const el=e.target.closest('select[data-trk-act="speed"]'); if(!el) return;
+  const r=active.get(el.closest('[data-trk]').dataset.trk); if(!r) return;
+  if(!r.trkAnim){ trkPlay(r); trkPause(r); }
+  if(r.trkAnim) r.trkAnim.speed=+el.value;
+});
+
 function trackAt(point){
   const ls=[];
   for(const id of stack){ const r=active.get(id); if(r&&r.trk&&r.trk.mode!=='density'&&r.visible) ls.push(r.lyrId+'-hd',r.lyrId); }
@@ -8069,16 +8238,16 @@ function trackAt(point){
   return id?{lid:id,aid:f.properties.aid}:null;
 }
 let trkPop=null, trkOpen=null;
-function trkKm(a,base,w){
+function trkKm(a,w){
   let km=0, n=0, t0=null, t1=null, prev=null;
-  for(let k=0;k<a.t.length;k++){
-    const ms=(base+a.t[k]*60)*1000; if(w&&(ms<w[0]||ms>w[1])) continue;
+  for(let k=0;k<a.ms.length;k++){
+    const ms=a.ms[k]; if(w&&(ms<w[0]||ms>w[1])) continue;
     const p=[a.c[2*k],a.c[2*k+1]]; n++; if(t0==null) t0=ms; t1=ms;
-    if(prev&&a.t[k]-prev.t<=TRK_GAP){
+    if(prev&&ms-prev.t<=TRK_GAP*6e4){
       const R=6371, rad=Math.PI/180, dl=(p[0]-prev.p[0])*rad*Math.cos(p[1]*rad), dp=(p[1]-prev.p[1])*rad;
       km+=R*Math.hypot(dl,dp);
     }
-    prev={p,t:a.t[k]};
+    prev={p,t:ms};
   }
   return {km,n,t0,t1};
 }
@@ -8087,13 +8256,13 @@ function showTrackAnimal(lid,aid,lngLat,refresh=false){
   const J=r.trkData, a=J.animals.find(x=>x.id===aid); if(!a) return;
   if(!refresh) trkSelect(r,aid);
   trkOpen={lid,aid};
-  const s=trkKm(a,J.base,trkWin(r)), hm=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
+  const s=trkKm(a,trkWin(r)), hm=ms=>trkLocal(r,ms);
   const sex={m:'male',f:'female'}[a.sex]||a.sex||'sex not recorded';
   const html=`<div class="px-h">${esc(J.taxon)} · ${esc(a.id)}</div>
     <div class="st-id">${esc(sex)}${a.mass_g?` · ${esc(a.mass_g)} g`:''}${a.stage?` · ${esc(a.stage.toLowerCase())}`:''} · ${esc(J.site||'')}</div>
     <div class="st-f">${esc(trkWinLabel(r))}</div>
     ${s.n?`<div class="st-f"><b>${s.n.toLocaleString()}</b> fixes · <b>${s.km.toFixed(1)}</b> km travelled
-      <span class="dim">${esc(hm(s.t0))} → ${esc(hm(s.t1))} UTC</span></div>`
+      <span class="dim">${esc(hm(s.t0))} → ${esc(hm(s.t1))} ${esc(trkTz(r))}</span></div>`
       :'<div class="st-f"><span class="dim">no fixes in this window</span></div>'}
     <div class="st-k">${a.n.toLocaleString()} fixes over the whole study · <a href="${esc(J.doi)}" target="_blank" rel="noopener">data (${esc(J.license)})</a></div>`;
   if(!trkPop){
@@ -8108,17 +8277,19 @@ function trkLegendHtml(r){
   const T=r.trk, J=r.trkData;
   const head=`<div class="lg-t">${esc(r.label||nameOf(r.d))}</div>`;
   const when=!tWin?'all fixes':(tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)}`:stWindowLabel());
-  const foot=`<div class="lg-f"><span>${esc(when)}</span><span>Movebank · ${esc(J?J.license:'')}</span></div>`;
+  const foot=`<div class="lg-f"><span>${esc(when)} · ${esc(trkTz(r))}</span><span>Movebank · ${esc(J?J.license:'')}</span></div>`;
   if(r.trkErr) return `<div>${head}<div class="st-k st-qc">${esc(r.trkErr)}</div></div>`;
   if(!J) return `<div>${head}<div class="st-k">loading ${esc(T.fixes.toLocaleString())} fixes…</div></div>`;
   if(T.mode==='density') return `<div>${head}
     <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_HEAT.slice(1).join(',')})"></div>
     <div class="lg-tk"><span>few fixes</span><span>many fixes</span></div>
     <div class="st-k">${T.animals} tagged animals, time spent per place</div>${foot}</div>`;
+  const anim=!!r.trkAnim;
   return `<div>${head}
     <div class="lg-bar" style="background:linear-gradient(90deg,rgba(255,176,0,.05),${TRK_COL})"></div>
-    <div class="lg-tk"><span>earlier</span><span>latest fix ●</span></div>
-    <div class="st-k">${T.animals} tagged animals · faint white: whole study · click a track for the animal</div>${foot}</div>`;
+    <div class="lg-tk"><span>${anim?`${TRK_TAIL} min ago`:'earlier'}</span><span>${anim?'now ●':'latest fix ●'}</span></div>
+    <div class="st-k">${T.animals} tagged animals · faint white: whole study${anim?' · faint amber: flown so far':''} · click a track for the animal</div>
+    ${trkPlayerHtml(r)}${foot}</div>`;
 }
 // On first add: load the file, and if the slider sits outside the study, park it on the
 // study's first full day and zoom the bar to the study so stepping day by day is practical.
