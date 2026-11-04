@@ -8059,7 +8059,7 @@ const trkMk=r=>r.trk.marker==='bird'?'bird':'bat';
 // sits on a disc coloured by its height now, the legend charts the window's heights, and in
 // 3D the bird floats at TRK_ZX times its height with a line down to the ground.
 const TRK_Z=[[0,'#1e3a8a'],[1000,'#2563eb'],[2000,'#60a5fa'],[3000,'#c4b5fd'],[4000,'#f5f3ff']];
-const TRK_ZX=20;
+const TRK_ZX=10;
 const trkZcss=()=>`linear-gradient(90deg,${TRK_Z.map(([v,c])=>`${c} ${v/40}%`).join(',')})`;
 const trkM=z=>`${(Math.round(z/10)*10).toLocaleString('en-US')} m`;
 // The 2D height label beside each bird: the map style has no glyphs, so each label is a small
