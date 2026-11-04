@@ -392,19 +392,14 @@ html:not([data-embed]) #mmAttr{right:282px}
   overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #mmTop::-webkit-scrollbar{display:none}
 /* MMGIS's 40 px brand cell at the band's left end, which is what its #topBar padding-left:40px
-   reserves room for. MMGIS fills it with the mission's logo, so this fills it with CZDT's: the
-   same gradient wordmark badge as the dashboard header's .logo and how-it-works.html, which
-   makes the console's identity one mark in three places. It was a cyan ◈ before, and a generic
-   glyph in the slot a logo belongs in reads as a logo that failed to load.
-   Drawn in CSS, not shipped as an <img>: the mission config has no logo URL to point at (see
-   data/mission/coastalzone.json), this console keeps no external assets, and a badge built from
-   the theme's own --s1/--s3 follows the light theme where a baked PNG would not. */
+   reserves room for. MMGIS fills it with the mission's logo, so this fills it with the BDDT
+   emblem (web/bddt-logo.png: the project logo cropped to the tree and elephant, because its
+   wordmark is unreadable at 30 px and the title beside the badge already says it). The
+   emblem is drawn on its own cream background, so the badge keeps that tile in both themes. */
 .mm-mark{flex:none;width:var(--mm-cell,var(--mm-bar));display:flex;align-items:center;
   justify-content:center}
 .mm-mark .mk{width:var(--mm-badge,30px);height:var(--mm-badge,30px);border-radius:8px;
-  background:linear-gradient(135deg,var(--s1),var(--s3));display:flex;align-items:center;
-  justify-content:center;color:#fff;font-weight:700;font-size:8px;letter-spacing:.3px;
-  line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  background:#f6f7f1;display:block;object-fit:contain;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .mm-chip{flex:none;display:flex;align-items:center;gap:6px;padding:0 11px;
   color:var(--color-f);font-size:12px;white-space:nowrap;
   border-left:1px solid var(--color-a1)}
@@ -1184,8 +1179,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
                grounds that the title chip beside it said the same thing in text; with that chip
                gone the badge IS the band's identity, so it is labelled rather than hidden — in
                the page has no header, so this and the title beside it are all a screen reader has. -->
-          <div class="mm-mark" title="BDDT · Biodiversity Digital Twin"><span class="mk" role="img"
-               aria-label="BDDT">BDDT</span></div>
+          <div class="mm-mark" title="BDDT · Biodiversity Digital Twin"><img class="mk" src="bddt-logo.png"
+               alt="BDDT" width="30" height="30"></div>
           <h1 class="mm-chip mm-title">Biodiversity Digital Twin</h1>
           <!-- Two chips used to sit here and both are gone, for the same reason.
                TITLE ('CZDT · COASTAL ZONE'): it stood next to a badge that says CZDT, on a page
@@ -1373,7 +1368,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <span id="baseSw"></span>
           <span class="div"></span>
           <button id="btnGlobe" title="Globe view — 3D globe projection with terrain relief, like MMGIS MAP | GLOBE">Globe</button>
-          <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view.">3D</button>
+          <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view. Drag to pan; right-drag or Shift/Ctrl+drag to tilt and rotate; scroll or pinch to zoom.">3D</button>
         </div>
         <div id="exagBox" hidden>
           <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
@@ -1662,7 +1657,7 @@ async function loadReference(){
   if(!j) return;
   for(const [k,v] of Object.entries(j.palettes||{})) if(!MPALETTES[k]) MPALETTES[k]=v;
   for(const m0 of (j.rows||[])){
-    if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz')) continue;
+    if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz'||m0.kind==='track')) continue;
     const m={...m0, ref:1};
     // A yearly xyz template ({year}) gets GIBS-style ranges, so the time bar, the tree's
     // coverage line and the "no data on this date" tag all treat it like a GIBS layer.
@@ -1677,7 +1672,8 @@ async function loadReference(){
                     // Unlike the mission's rows, a time-enabled reference row shapes the timeline
                     // while off: these are the What Then series, and without them the bar has no
                     // domain at all on a fresh load (every other stand-in is one picture).
-                    bbox:[-180,-85.05,180,85.05], mission:1, ...(m.ranges?{}:{nodomain:1}),
+                    bbox:m.kind==='track'?m.bbox:[-180,-85.05,180,85.05], mission:1,
+                    ...(m.ranges||m.kind==='track'?{}:{nodomain:1}),
                     note:m.stands_in?`Stand-in for ${m.stands_in}`:'Reference layer'});
   }
 }
@@ -2206,6 +2202,8 @@ try{
         showStation(hit.lid,hit.sid);
         return;
       }
+      const tk=trackAt(e.point);
+      if(tk){ showTrackAnimal(tk.lid,tk.aid,e.lngLat); return; }
       const em=emgAt(e.point);
       if(em){ showEmg(em,e.lngLat); return; }
       const cty=countyAt(e.point);
@@ -3536,6 +3534,7 @@ function refreshPmt(r){
 }
 
 function buildSource(r){
+  if(r.trk) return buildTrackSource(r);
   if(r.st) return buildStationSource(r);
   if(r.vec) return buildCountySource(r);
   if(r.emg) return buildEmgSource(r);
@@ -3554,6 +3553,7 @@ function buildSource(r){
     paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
 }
 function rebuildSource(r){
+  if(r.trk) return refreshTracks(r);    // re-cut the window's fixes
   if(r.st) return refreshStations(r);   // recolour for the playhead's window
   if(r.vec) return;                     // one storm-window summary; nothing changes per day
   if(r.emg) return;                     // live: shows now, refreshed on its own timer
@@ -3575,6 +3575,8 @@ function restack(){ // walk bottom → top, each move parks the layer directly u
   // Alert areas and gauges ride above every raster (radar included), like the counties.
   for(const id of stack){ const r=active.get(id); if(!(r&&r.emg&&r.emg.type==='geo')) continue;
     for(const l of [r.lyrId,r.lyrId+'-ln']) if(map.getLayer(l)) map.moveLayer(l,'foot-fill'); }
+  for(const id of stack){ const r=active.get(id); if(!(r&&r.trk)) continue;
+    for(const l of trkLayerIds(r)) if(map.getLayer(l)) map.moveLayer(l,'foot-fill'); }
   for(const id of stack){ const r=active.get(id); if(r&&r.st&&map.getLayer(r.lyrId)) map.moveLayer(r.lyrId,'foot-fill'); }
   sync3dLayers();   // every build, rebuild and time step ends here
 }
@@ -3652,6 +3654,21 @@ function addLayer(d,opts={}){
     buildSource(r); restack(); syncFootprints();
     if(opts.zoom!==false) zoomTo(d.id);
     renderTree(); renderLegends(); postMapState();
+    return;
+  }
+  // Animal tracks: a reference row of kind 'track'; the study file loads after the add.
+  const mt=MISSION.get(d.id);
+  if(mt&&mt.kind==='track'){
+    const r={d, srcId:lid(d.id), lyrId:lid(d.id), cmap:null, resc:null, scale:'linear', resc0:null, scale0:'linear',
+             opacity:0.9, visible:true, deg:null, unit:null, label:mt.label, maxzoom:null, trk:{...mt.track},
+             trkData:null, trkSel:'', trkErr:null, trkBaseStale:false, enc:null, frame:null,
+             span:[Date.parse(mt.t0+'T00:00:00Z'),Date.parse(mt.t1+'T00:00:00Z')+DAY]};
+    active.set(d.id,r); stack.push(d.id);
+    const [ga,gb]=groupOf(d.id); closed.delete(ga); closed.delete(`${ga}/${gb}`);
+    buildSource(r); restack(); syncFootprints();
+    if(opts.zoom!==false) zoomTo(d.id);
+    renderTree(); renderLegends(); postMapState();
+    trkActivate(r);
     return;
   }
   // County exposure: polygons with their own attributes; nothing to probe, nothing per day.
@@ -3767,6 +3784,7 @@ function setVisible(id,on){
   if(r.windOverlay) r.windOverlay.setVisible(on);
   else if(map.getLayer(r.lyrId)) map.setLayoutProperty(r.lyrId,'visibility',on?'visible':'none');
   if((r.vec||r.emg)&&map.getLayer(r.lyrId+'-ln')) map.setLayoutProperty(r.lyrId+'-ln','visibility',on?'visible':'none');
+  if(r.trk) for(const l of trkLayerIds(r)) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility',on?'visible':'none');
   syncFootprints(); renderLegends(); postMapState(); sync3dLayers();
 }
 function setOpacity(id,v){
@@ -3774,6 +3792,7 @@ function setOpacity(id,v){
   if(s){ serState(id).opacity=v; for(const p of s.parts) if(active.has(p)) setOpacity(p,v); return; }
   const r=active.get(id); if(!r) return;
   r.opacity=v; vizChanged('layers');
+  if(r.trk){ trkSetOpacity(r,v); sync3dLayers(); return; }
   if(r.st){
     if(map.getLayer(r.lyrId)){ map.setPaintProperty(r.lyrId,'circle-opacity',v); map.setPaintProperty(r.lyrId,'circle-stroke-opacity',v); }
     sync3dLayers(); return;
@@ -3809,6 +3828,12 @@ function dropLayer(id){
   if(r.windOverlay){ r.windOverlay.destroy(); r.windOverlay=null; }
   if(r.timer){ clearInterval(r.timer); r.timer=0; }
   if(map.getLayer(r.lyrId+'-ln')) map.removeLayer(r.lyrId+'-ln');
+  if(r.trk){
+    if(trkOpen&&trkOpen.lid===id&&trkPop) trkPop.remove();
+    for(const l of trkLayerIds(r)) if(l!==r.lyrId&&map.getLayer(l)) map.removeLayer(l);
+    if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
+    if(map.getSource(r.srcId+'-b')) map.removeSource(r.srcId+'-b');
+  }
   if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId);
   if(map.getSource(r.srcId)) map.removeSource(r.srcId);
   active.delete(id);
@@ -3873,6 +3898,7 @@ function labelUnitFor(r){
   return {label, unit, kShift:0};
 }
 function legendHtml(r){
+  if(r.trk) return trkLegendHtml(r);
   if(r.st) return stLegendHtml(r);
   if(r.vec) return countyLegendHtml(r);
   if(r.emg) return emgLegendHtml(r);
@@ -4479,7 +4505,7 @@ function seriesSvg(pts,r,kShift,unit,daily){
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
 function showPixelValues(lngLat){
-  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec&&!r.emg;}).reverse(); // topmost first
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec&&!r.emg&&!r.trk;}).reverse(); // topmost first
   if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
   const lon=+lngLat.lng.toFixed(5), lat=+lngLat.lat.toFixed(5);
   const seq=++pxSeq;   // a second click while the first is in flight wins
@@ -5579,6 +5605,17 @@ async function buildViewer(){
     requestRenderMode:false
   });
   try{
+    // Camera controls as in the 2D map: left-drag pans, right-drag (or Ctrl/Shift/⌘ + drag)
+    // tilts and rotates, wheel or pinch zooms. Cesium's defaults put tilt on the middle button
+    // or Ctrl+drag and zoom on right-drag, and a Mac trackpad has no middle button while
+    // Ctrl+click is a right-click there, so the perspective couldn't be changed at all.
+    const ssc=v.scene.screenSpaceCameraController, CE=Cesium.CameraEventType, KM=Cesium.KeyboardEventModifier;
+    ssc.tiltEventTypes=[CE.RIGHT_DRAG, CE.MIDDLE_DRAG, CE.PINCH,
+      {eventType:CE.LEFT_DRAG,modifier:KM.CTRL}, {eventType:CE.LEFT_DRAG,modifier:KM.SHIFT},
+      {eventType:CE.LEFT_DRAG,modifier:KM.META}, {eventType:CE.RIGHT_DRAG,modifier:KM.CTRL}];
+    ssc.zoomEventTypes=[CE.WHEEL, CE.PINCH];
+    ssc.lookEventTypes=[];   // Shift+drag tilts now; free-look only confused the orbit
+    v.canvas.addEventListener('contextmenu',e=>e.preventDefault());
     // Google's tiles are the whole scene — terrain, imagery and buildings in one mesh — so the
     // WGS84 globe underneath would only z-fight with them.
     v.scene.globe.show=false;
@@ -5767,6 +5804,7 @@ function apply3dLayers(){
     const r=active.get(id); if(!r||!r.visible) continue;
     if(r.st) continue;                                  // drawn as entities by syncStations3d
     if(r.vec){ skipped.push(nameOf(r.d)); continue; }   // county polygons: 2D only for now
+    if(r.trk){ if(r.trk.mode==='density') skipped.push(nameOf(r.d)); continue; }   // trails: entities (syncTracks3d); no heatmap in 3D yet
     if(r.emg){ skipped.push(nameOf(r.d)); continue; }   // live feeds: 2D only for now
     if(r.wind){ skipped.push(nameOf(r.d)); continue; }
     if(r.wms||(r.xyz&&/\{bbox/.test(r.xyz.tiles))){ skipped.push(nameOf(r.d)); continue; }   // a WMS bbox template is 2D-only
@@ -5787,6 +5825,7 @@ function apply3dLayers(){
   // New layers were appended on top; reorder only if that (or a 2D reorder) left it wrong.
   if(order.some((l,i)=>coll.indexOf(l)!==i)) for(const l of order) coll.raiseToTop(l);
   syncStations3d();
+  syncTracks3d();
   const sk=skipped.join(', ');
   if(sk&&sk!==skipped3d) show3dMsg(`Shown in 2D only: ${esc(sk)}`,6000);
   skipped3d=sk;
@@ -6854,6 +6893,7 @@ let hudPt=null, hudLL=null, hudSeq=0, hudAbort=null, hudTimer=0, hudRaf=0;
 // A pre-coloured picture (a GIBS palette that is not categorical, a PMTiles archive) has no value
 // in its pixels, so the HUD passes over it to the layer underneath, or says nothing at all.
 const hudPicture=r=>{
+  if(r.trk) return true;             // tracks: click one for the animal, nothing to read under the cursor
   const rd=(r.gibs||r.xyz||{}).read;
   if(rd) return !!rd.none;
   return !!(r.pmt||(r.xyz&&!r.xyz.dem&&!r.xyz.derive&&!xyzReadable(r))
@@ -7844,6 +7884,255 @@ function syncStations3d(){
   }
 }
 
+// Photoreal 3D: the trails as Cesium entities draped on the Google mesh (classified onto
+// terrain and 3D tiles), in the same colours as 2D. Cesium has no line-progress gradient, so
+// each run in the window is cut into TRK3D_STEPS pieces whose alpha rises toward the latest
+// fix. Rebuilt only when the window, the selection, the opacity or the layer set changes,
+// because draped polylines are built asynchronously and are not cheap.
+// Drawn on the ground, not at the fixes' GPS height: e-obs vertical error is tens of metres
+// (heights above the ellipsoid run from -126 m to 931 m, the middle 90% over 160 m), too coarse to show flight height.
+const TRK3D_STEPS=4;
+let trk3d=null, trk3dBase=null, trk3dKey='', trk3dBaseKey='';
+function syncTracks3d(){
+  if(!is3d||!viewer) return;
+  if(!trk3d){
+    trk3dBase=new Cesium.CustomDataSource('tracks-base'); trk3d=new Cesium.CustomDataSource('tracks');
+    viewer.dataSources.add(trk3dBase); viewer.dataSources.add(trk3d);
+  }
+  const rs=stack.map(id=>active.get(id)).filter(r=>r&&r.trk&&r.trk.mode!=='density'&&r.visible&&r.trkData);
+  const bkey=rs.map(r=>r.d.id+':'+r.opacity).join('|');
+  const key=bkey+'|'+(tWin?tWin.a+'-'+tWin.b:'all')+'|'+rs.map(r=>r.trkSel).join(',');
+  const cls=Cesium.ClassificationType.BOTH, hr=Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND;
+  const col=(c,a)=>Cesium.Color.fromCssColorString(c).withAlpha(a);
+  const line=(ds,coords,c,w)=>ds.entities.add({polyline:{positions:Cesium.Cartesian3.fromDegreesArray(coords.flat()),
+    width:w,clampToGround:true,classificationType:cls,material:c}});
+  if(bkey!==trk3dBaseKey){
+    trk3dBaseKey=bkey; trk3dBase.entities.suspendEvents(); trk3dBase.entities.removeAll();
+    for(const r of rs) for(const f of trkFeatures(r).base.features) line(trk3dBase,f.geometry.coordinates,col('#ffffff',0.25*r.opacity),1);
+    trk3dBase.entities.resumeEvents();
+  }
+  if(key===trk3dKey) return;
+  trk3dKey=key; trk3d.entities.suspendEvents(); trk3d.entities.removeAll();
+  for(const r of rs){
+    for(const f of trkFeatures(r).win.features){
+      const sel=f.properties.aid===r.trkSel, c=f.geometry.coordinates;
+      if(f.geometry.type==='Point'){
+        trk3d.entities.add({position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
+          point:{pixelSize:sel?11:8,color:col(sel?TRK_SEL:TRK_COL,r.opacity),outlineColor:col('#111111',r.opacity),outlineWidth:1.5,
+                 heightReference:hr,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+        continue;
+      }
+      if(sel){ line(trk3d,c,col(TRK_SEL,r.opacity),4); continue; }
+      const n=c.length, k=Math.min(TRK3D_STEPS,n-1);
+      for(let i=0;i<k;i++){
+        const a=Math.floor(i*(n-1)/k), b=Math.floor((i+1)*(n-1)/k);
+        line(trk3d,c.slice(a,b+1),col(TRK_COL,r.opacity*(0.15+0.85*(i+1)/k)),2.5);
+      }
+    }
+  }
+  trk3d.entities.resumeEvents();
+}
+
+// ---------- Animal tracks (sync/tracking_sync.py → data/tracking/*.json) ----------
+// Two renderings of one study file, picked by the reference row's track.mode:
+//  · trails: every path faint, the slider's window bright and fading toward its start
+//    (direction of travel), a dot on each animal's last fix. Click a trail or a dot for the
+//    animal. Scrubbing the day replays the nights one by one.
+//  · density: a heatmap of the window's fixes, i.e. where the animals spent time. Put it over
+//    land cover or TMF to see what they use.
+// A one-day window starts at track.day_start_utc_h, not midnight: bats move at night, and a
+// UTC day would cut every night in two. Exact positions are fine here because the data are
+// CC0. Restricted studies (elephants) have to arrive already generalized (BDDT-ADAPTATION F9).
+const TRK_GAP=60;            // minutes; a longer silence breaks the line instead of bridging it
+const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
+const TRK_HEAT=['rgba(0,0,0,0)','#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'];
+const TRK_CACHE=new Map();
+function trkLoad(url){
+  if(!TRK_CACHE.has(url)) TRK_CACHE.set(url,(async()=>{
+    for(const u of [url,'../'+url]){
+      try{ const r=await withTimeout(fetch(u),20000); if(r.ok) return await r.json(); }catch(_){ /* try the next base */ }
+    }
+    TRK_CACHE.delete(url); throw new Error('track file not found: '+url);
+  })());
+  return TRK_CACHE.get(url);
+}
+// The window in epoch ms, or null for "all time".
+function trkWin(r){
+  if(!tWin) return null;
+  const sh=tWin.b-tWin.a<DAY?(r.trk.day_start_utc_h||0)*3.6e6:0;
+  return [tWin.a+sh,tWin.b+sh];
+}
+function trkWinLabel(r){
+  const w=trkWin(r); if(!w) return 'all fixes';
+  const f=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
+  return tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)} (${f(w[0])} → ${f(w[1]+1)} UTC)`:`${f(w[0])} → ${f(w[1]+1)} UTC`;
+}
+// Runs of fixes with no gap over TRK_GAP, as [lon,lat] arrays, kept to the window.
+function trkRuns(a,base,w){
+  const runs=[]; let cur=[], prev=null;
+  for(let k=0;k<a.t.length;k++){
+    const ms=(base+a.t[k]*60)*1000;
+    if(w&&(ms<w[0]||ms>w[1])) continue;
+    if(prev!=null&&a.t[k]-prev>TRK_GAP){ if(cur.length>1) runs.push(cur); cur=[]; }
+    cur.push([a.c[2*k],a.c[2*k+1]]); prev=a.t[k];
+  }
+  if(cur.length>1) runs.push(cur);
+  return runs;
+}
+function trkFeatures(r){
+  const J=r.trkData, empty={type:'FeatureCollection',features:[]};
+  if(!J) return {win:empty, base:empty};
+  const w=trkWin(r), win=[], base=[];
+  for(const a of J.animals){
+    if(r.trk.mode==='density'){
+      for(let k=0;k<a.t.length;k++){
+        const ms=(J.base+a.t[k]*60)*1000; if(w&&(ms<w[0]||ms>w[1])) continue;
+        win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'Point',coordinates:[a.c[2*k],a.c[2*k+1]]}});
+      }
+      continue;
+    }
+    for(const run of trkRuns(a,J.base,null)) base.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
+    const runs=trkRuns(a,J.base,w);
+    for(const run of runs) win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
+    if(runs.length){ const last=runs[runs.length-1]; win.push({type:'Feature',properties:{aid:a.id,hd:1},geometry:{type:'Point',coordinates:last[last.length-1]}}); }
+  }
+  return {win:{type:'FeatureCollection',features:win}, base:{type:'FeatureCollection',features:base}};
+}
+// Each fix's heatmap weight, so a night (~1,500 fixes) and the whole study (32,000) both
+// fill the ramp instead of the long window saturating.
+const trkHeatW=n=>Math.max(0.02,Math.min(1,1500/Math.max(1,n)));
+function trkLayerIds(r){
+  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId,r.lyrId+'-sel',r.lyrId+'-hd'];
+}
+function buildTrackSource(r){
+  const fc=trkFeatures(r), vis=r.visible?'visible':'none', o=r.opacity;
+  if(r.trk.mode==='density'){
+    map.addSource(r.srcId,{type:'geojson',data:fc.win});
+    map.addLayer({id:r.lyrId,type:'heatmap',source:r.srcId,layout:{visibility:vis},
+      paint:{'heatmap-weight':trkHeatW(fc.win.features.length),
+        'heatmap-intensity':['interpolate',['linear'],['zoom'],8,0.6,14,2],
+        'heatmap-radius':['interpolate',['linear'],['zoom'],8,3,11,10,14,28],
+        'heatmap-color':['interpolate',['linear'],['heatmap-density'],...TRK_HEAT.flatMap((c,k)=>[k/(TRK_HEAT.length-1),c])],
+        'heatmap-opacity':o}},'foot-fill');
+    return;
+  }
+  map.addSource(r.srcId+'-b',{type:'geojson',data:fc.base});
+  map.addSource(r.srcId,{type:'geojson',data:fc.win,lineMetrics:true});
+  const line=['==',['geometry-type'],'LineString'], sel=r.trkSel||'';
+  map.addLayer({id:r.lyrId+'-b',type:'line',source:r.srcId+'-b',layout:{visibility:vis,'line-join':'round'},
+    paint:{'line-color':'#ffffff','line-width':0.8,'line-opacity':0.18*o}},'foot-fill');
+  map.addLayer({id:r.lyrId,type:'line',source:r.srcId,filter:line,layout:{visibility:vis,'line-join':'round','line-cap':'round'},
+    paint:{'line-width':['interpolate',['linear'],['zoom'],9,1.2,14,2.6],'line-opacity':o,
+      'line-gradient':['interpolate',['linear'],['line-progress'],0,'rgba(255,176,0,0.05)',0.7,'rgba(255,176,0,0.7)',1,TRK_COL]}},'foot-fill');
+  map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
+    layout:{visibility:vis,'line-join':'round','line-cap':'round'},
+    paint:{'line-color':TRK_SEL,'line-width':['interpolate',['linear'],['zoom'],9,2.2,14,4],'line-opacity':o}},'foot-fill');
+  map.addLayer({id:r.lyrId+'-hd',type:'circle',source:r.srcId,filter:['==',['geometry-type'],'Point'],layout:{visibility:vis},
+    paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,2.5,14,5],
+      'circle-color':['case',['==',['get','aid'],sel],TRK_SEL,TRK_COL],
+      'circle-stroke-color':'#111','circle-stroke-width':1,'circle-opacity':o,'circle-stroke-opacity':o}},'foot-fill');
+  for(const l of [r.lyrId,r.lyrId+'-hd']) if(!stHover.has(l)){
+    stHover.add(l);
+    map.on('mouseenter',l,()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave',l,()=>{ map.getCanvas().style.cursor=''; });
+  }
+}
+function refreshTracks(r){
+  const fc=trkFeatures(r), s=map.getSource(r.srcId), b=map.getSource(r.srcId+'-b');
+  if(s) s.setData(fc.win);
+  if(r.trk.mode==='density'&&map.getLayer(r.lyrId)) map.setPaintProperty(r.lyrId,'heatmap-weight',trkHeatW(fc.win.features.length));
+  if(b&&r.trkBaseStale){ b.setData(fc.base); r.trkBaseStale=false; }
+  if(trkPop&&trkPop.isOpen()&&trkOpen&&trkOpen.lid===r.d.id) showTrackAnimal(trkOpen.lid,trkOpen.aid,null,true);
+  renderLegends(); sync3dLayers();
+}
+function trkSetOpacity(r,o){
+  const set=(l,p,v)=>{ if(map.getLayer(l)) map.setPaintProperty(l,p,v); };
+  if(r.trk.mode==='density') return set(r.lyrId,'heatmap-opacity',o);
+  set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
+  set(r.lyrId+'-hd','circle-opacity',o); set(r.lyrId+'-hd','circle-stroke-opacity',o);
+}
+function trkSelect(r,aid){
+  r.trkSel=aid||'';
+  const line=['==',['geometry-type'],'LineString'];
+  if(map.getLayer(r.lyrId+'-sel')) map.setFilter(r.lyrId+'-sel',['all',line,['==',['get','aid'],r.trkSel]]);
+  if(map.getLayer(r.lyrId+'-hd')) map.setPaintProperty(r.lyrId+'-hd','circle-color',['case',['==',['get','aid'],r.trkSel],TRK_SEL,TRK_COL]);
+  sync3dLayers();
+}
+function trackAt(point){
+  const ls=[];
+  for(const id of stack){ const r=active.get(id); if(r&&r.trk&&r.trk.mode!=='density'&&r.visible) ls.push(r.lyrId+'-hd',r.lyrId); }
+  const have=ls.filter(l=>map.getLayer(l)); if(!have.length) return null;
+  const f=map.queryRenderedFeatures([[point.x-5,point.y-5],[point.x+5,point.y+5]],{layers:have})[0];
+  if(!f) return null;
+  const lid0=f.layer.id.replace(/-hd$/,'');
+  const id=stack.find(i=>active.get(i)?.lyrId===lid0);
+  return id?{lid:id,aid:f.properties.aid}:null;
+}
+let trkPop=null, trkOpen=null;
+function trkKm(a,base,w){
+  let km=0, n=0, t0=null, t1=null, prev=null;
+  for(let k=0;k<a.t.length;k++){
+    const ms=(base+a.t[k]*60)*1000; if(w&&(ms<w[0]||ms>w[1])) continue;
+    const p=[a.c[2*k],a.c[2*k+1]]; n++; if(t0==null) t0=ms; t1=ms;
+    if(prev&&a.t[k]-prev.t<=TRK_GAP){
+      const R=6371, rad=Math.PI/180, dl=(p[0]-prev.p[0])*rad*Math.cos(p[1]*rad), dp=(p[1]-prev.p[1])*rad;
+      km+=R*Math.hypot(dl,dp);
+    }
+    prev={p,t:a.t[k]};
+  }
+  return {km,n,t0,t1};
+}
+function showTrackAnimal(lid,aid,lngLat,refresh=false){
+  const r=active.get(lid); if(!r||!r.trkData) return;
+  const J=r.trkData, a=J.animals.find(x=>x.id===aid); if(!a) return;
+  if(!refresh) trkSelect(r,aid);
+  trkOpen={lid,aid};
+  const s=trkKm(a,J.base,trkWin(r)), hm=ms=>new Date(ms).toISOString().slice(0,16).replace('T',' ');
+  const sex={m:'male',f:'female'}[a.sex]||a.sex||'sex not recorded';
+  const html=`<div class="px-h">${esc(J.taxon)} · ${esc(a.id)}</div>
+    <div class="st-id">${esc(sex)}${a.mass_g?` · ${esc(a.mass_g)} g`:''}${a.stage?` · ${esc(a.stage.toLowerCase())}`:''} · ${esc(J.site||'')}</div>
+    <div class="st-f">${esc(trkWinLabel(r))}</div>
+    ${s.n?`<div class="st-f"><b>${s.n.toLocaleString()}</b> fixes · <b>${s.km.toFixed(1)}</b> km travelled
+      <span class="dim">${esc(hm(s.t0))} → ${esc(hm(s.t1))} UTC</span></div>`
+      :'<div class="st-f"><span class="dim">no fixes in this window</span></div>'}
+    <div class="st-k">${a.n.toLocaleString()} fixes over the whole study · <a href="${esc(J.doi)}" target="_blank" rel="noopener">data (${esc(J.license)})</a></div>`;
+  if(!trkPop){
+    trkPop=new maplibregl.Popup({className:'pxpop stpop',closeButton:true,closeOnClick:false,offset:10,maxWidth:'420px'});
+    trkPop.on('close',()=>{ const o=trkOpen&&active.get(trkOpen.lid); if(o&&o.trk) trkSelect(o,''); trkOpen=null; });
+  }
+  trkPop.setHTML(html);
+  if(lngLat) trkPop.setLngLat(lngLat);
+  if(!trkPop.isOpen()&&lngLat) trkPop.addTo(map);
+}
+function trkLegendHtml(r){
+  const T=r.trk, J=r.trkData;
+  const head=`<div class="lg-t">${esc(r.label||nameOf(r.d))}</div>`;
+  const when=!tWin?'all fixes':(tWin.b-tWin.a<DAY?`night of ${fmtDay(tWin.a)}`:stWindowLabel());
+  const foot=`<div class="lg-f"><span>${esc(when)}</span><span>Movebank · ${esc(J?J.license:'')}</span></div>`;
+  if(r.trkErr) return `<div>${head}<div class="st-k st-qc">${esc(r.trkErr)}</div></div>`;
+  if(!J) return `<div>${head}<div class="st-k">loading ${esc(T.fixes.toLocaleString())} fixes…</div></div>`;
+  if(T.mode==='density') return `<div>${head}
+    <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_HEAT.slice(1).join(',')})"></div>
+    <div class="lg-tk"><span>few fixes</span><span>many fixes</span></div>
+    <div class="st-k">${T.animals} tagged animals, time spent per place</div>${foot}</div>`;
+  return `<div>${head}
+    <div class="lg-bar" style="background:linear-gradient(90deg,rgba(255,176,0,.05),${TRK_COL})"></div>
+    <div class="lg-tk"><span>earlier</span><span>latest fix ●</span></div>
+    <div class="st-k">${T.animals} tagged animals · faint white: whole study · click a track for the animal</div>${foot}</div>`;
+}
+// On first add: load the file, and if the slider sits outside the study, park it on the
+// study's first full day and zoom the bar to the study so stepping day by day is practical.
+function trkActivate(r){
+  trkLoad(r.trk.url).then(J=>{
+    if(active.get(r.d.id)!==r) return;
+    r.trkData=J; r.trkBaseStale=true;
+    const a=Date.parse(J.t0+'T00:00:00Z'), b=Date.parse(J.t1+'T00:00:00Z')+DAY;
+    if(tWin&&(tWin.b<a||tWin.a>=b)){
+      fitView(a-2*DAY,b+2*DAY);
+      gotoDay(fmtDay(a));
+    }else refreshTracks(r);
+  }).catch(e=>{ r.trkErr=String(e.message||e); renderLegends(); });
+}
 // ---------- County exposure (noreaster-impact.py) ----------
 // Fill = the county's mean storm rain on the rain layer's own ramp; outline = the NOAA flood
 // category any gauge in the county reached. The popup gives people and livestock, labelled as
