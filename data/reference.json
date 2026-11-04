@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-11-04T19:55:10Z",
+ "generated": "2026-11-04T22:05:10Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -4184,6 +4184,42 @@
    "nodomain": true,
    "id": "trk_cuckoo_nigeria",
    "label": "African cuckoos, Nigeria to Central Africa (2013-2017): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank Data Repository (CC0 1.0)",
+   "attribution": "Meier CM, Liechti F et al. 2020, Movebank Data Repository: Alpine swift colony studies Pirasali (doi:10.5441/001/1.34k562m5), Sofia (1.7kd62k00), Baden (1.d6n476k0), Luzern (1.21nq5932), Lenzburg (1.31v444sc)",
+   "t0": "2014-09-16",
+   "t1": "2017-05-08",
+   "bbox": [
+    -10.67,
+    -6.3,
+    48.987,
+    47.25
+   ],
+   "track": {
+    "url": "data/tracking/swifts_height.json",
+    "taxon": "Apus melba",
+    "utc_offset_h": 0,
+    "tz": "UTC",
+    "day_start_local_h": 0,
+    "site": "Baden, Switzerland; Lenzburg, Switzerland; Luzern, Switzerland; Pirasali Island, Turkey; Sofia, Bulgaria",
+    "doi": "https://doi.org/10.5441/001/1.34k562m5",
+    "marker": "bird",
+    "window_days": 7,
+    "animals": 58,
+    "fixes": 25065,
+    "mode": "trails"
+   },
+   "nodomain": true,
+   "id": "trk_swifts_height",
+   "label": "Alpine swifts in Africa: flight height (2014-2017): tracks"
   }
  ],
  "notes": [

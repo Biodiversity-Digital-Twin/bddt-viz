@@ -228,7 +228,7 @@ XYZ_ROWS = [
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
 # is missing is left out with a note.
 TRACK_GROUP = ["Biodiversity", "Animal movement"]
-TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria"]
+TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria", "swifts_height"]
 TRACK_DENSITY = {"hypsignathus_congo_2020"}          # migrants are too sparse for a heatmap
 TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon, local time
 

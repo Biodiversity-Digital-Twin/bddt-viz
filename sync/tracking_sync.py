@@ -97,6 +97,37 @@ STUDIES = [
      # They breed at the tagging site in the rains and move east into Cameroon and the CAR
      # from October to March; open on that move rather than on the tagging site.
      "focus_day": "2013-12-01"},
+    # Real flight height: Alpine swifts carrying light-level geolocators with a pressure
+    # sensor (Swiss Ornithological Institute GDL3pam). Five colony packages, merged; only the
+    # birds that log pressure inside the AOI. Positions are the FLightR twilight estimates
+    # (two a day, ~100 km uncertain, and still for weeks on the wintering grounds); the height
+    # is the pressure altitude every 15-30 min, averaged per hour. See convert_geobaro.
+    {"id": "swifts_height", "kind": "geobaro",
+     "label": "Alpine swifts in Africa: flight height (2014-2017)",
+     "taxon": "Apus melba",
+     "doi": "https://doi.org/10.5441/001/1.34k562m5",
+     "citation": "Meier CM, Liechti F et al. 2020, Movebank Data Repository: Alpine swift colony "
+                 "studies Pirasali (doi:10.5441/001/1.34k562m5), Sofia (1.7kd62k00), Baden "
+                 "(1.d6n476k0), Luzern (1.21nq5932), Lenzburg (1.31v444sc)",
+     "license": "CC0 1.0",
+     "utc_offset_h": 0, "tz": "UTC",
+     # name: (tracks, barometer, reference) bitstreams; cached in .cache/movebank/swifts/<name>/
+     "packages": {
+         "turkey_pirasali": ("79b8c8e7-a6a2-4d4c-8c49-d508ef4df11a", "080b5500-381c-492c-8249-a53d6fdfe8d5",
+                             "aea4daa2-f5d3-45f8-be43-ce697229a953"),
+         "bulgaria_sofia": ("a3eadd36-0892-4125-affe-d0484ae1ee09", "9e25ceb7-21ce-4158-8229-09c376736ff9",
+                            "dfccf127-f917-40fd-b983-72700c3b75cc"),
+         "swiss_baden": ("5e02071e-6dcb-4c61-bda4-ffda8fc23a7a", "6706c47d-478b-4029-b7b2-479b31621208",
+                         "13c5ce6a-012b-407d-a31c-960ce5fafb12"),
+         "swiss_luzern": ("c9d3504c-c043-4fc3-8687-cc7a9edc505d", "93eed385-a91a-4e13-9ba8-f9eb14282ad1",
+                          "7ef49443-c8b7-4817-89cf-fc567d98fe93"),
+         "swiss_lenzburg": ("6fd5e466-2172-451e-8a45-cdb370e223a6", "4108e374-f713-483e-aa80-bdd3e5790896",
+                            "c853cfb4-9a29-44ee-a504-d4342ad3056b")},
+     # Twilight fixes ~12 h apart: 3 days of silence breaks the line. A slider day shows the
+     # 7 days up to it, short enough to see the daily climbs at dusk and dawn.
+     "gap_min": 3 * 1440, "tail_min": 2 * 1440, "window_days": 7,
+     "speeds": [[3600, "1 h/s"], [10800, "3 h/s"], [21600, "6 h/s"], [86400, "1 day/s"]],
+     "marker": "bird", "decimals": 2},
 ]
 
 
@@ -118,6 +149,15 @@ def km(p, q):
 
 def in_aoi(lon, lat):
     return AOI[0] <= lon <= AOI[2] and AOI[1] <= lat <= AOI[3]
+
+
+def fetch_id(sub, key, bid):
+    p = CACHE / sub / f"{key}.csv"
+    if not p.exists():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        ms.log(f"  fetch {sub} {key}")
+        p.write_bytes(ms.get(f"{BITS}/{bid}/content", binary=True, timeout=900))
+    return p
 
 
 def ts(s):
@@ -190,6 +230,116 @@ def convert(study):
         "base": int(base.timestamp()), "animals": animals}
 
 
+def isa_m(hpa):
+    """Pressure altitude in the ICAO standard atmosphere (m above sea level). Weather moves
+    sea-level pressure by roughly +-15 hPa, i.e. +-150 m on this number."""
+    return 44330.77 * (1 - (hpa / 1013.25) ** 0.190263)
+
+
+HEIGHT_BOX = (AOI[0] - 2, AOI[1] - 2, AOI[2] + 2, AOI[3] + 2)   # the AOI plus ~200 km
+
+
+def convert_geobaro(study):
+    """Geolocator tracks plus hourly pressure altitude, merged across colony packages.
+
+    Each animal keeps its whole track (both migrations, for the flyway), and an `h` list of
+    hourly height runs [[t0_min, [m, m, ...]], ...] (a run breaks at a missing hour) for the
+    hours its position (interpolated between twilight fixes) is inside HEIGHT_BOX.
+    Only animals with at least one such hour are kept.
+    """
+    import bisect
+    meta, fixes, hours = {}, {}, {}
+    for pk, (tid, bid, rid) in study["packages"].items():
+        sub = f"swifts/{pk}"
+        with open(fetch_id(sub, "ref", rid), newline="") as f:
+            for r in csv.DictReader(f):
+                mass = r.get("animal-mass") or ""
+                meta[r["animal-id"]] = {"sex": (r.get("animal-sex") or "").replace("u", "") or None,
+                                        "mass_g": float(mass) if mass else None,
+                                        "stage": r.get("animal-life-stage") or None,
+                                        "site": r.get("study-site") or None}
+        with open(fetch_id(sub, "tracks", tid), newline="") as f:
+            for r in csv.DictReader(f):
+                if r["visible"] != "true" or not r["location-lat"]:
+                    continue
+                fixes.setdefault(r["individual-local-identifier"], []).append(
+                    (ts(r["timestamp"]), float(r["location-long"]), float(r["location-lat"])))
+        with open(fetch_id(sub, "baro", bid), newline="") as f:
+            for r in csv.DictReader(f):
+                p = r["bar:barometric-pressure"]
+                if r["visible"] != "true" or not p:
+                    continue
+                h = int(ts(r["timestamp"]).timestamp() // 3600)
+                hours.setdefault(r["individual-local-identifier"], {}).setdefault(h, []).append(float(p))
+    animals_h = {}
+    for aid, pts in fixes.items():
+        pts.sort()
+        T = [p[0].timestamp() for p in pts]
+        runs, cur, prev = [], [], None
+        for h in sorted(hours.get(aid, {})):
+            t = h * 3600 + 1800                  # the middle of the hour
+            k = bisect.bisect_right(T, t) - 1
+            if k < 0 or k + 1 >= len(pts):
+                continue
+            f = (t - T[k]) / (T[k + 1] - T[k])
+            lon = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f
+            lat = pts[k][2] + (pts[k + 1][2] - pts[k][2]) * f
+            if not (HEIGHT_BOX[0] <= lon <= HEIGHT_BOX[2] and HEIGHT_BOX[1] <= lat <= HEIGHT_BOX[3]):
+                continue
+            hp = hours[aid][h]
+            z = int(round(isa_m(sum(hp) / len(hp)) / 10) * 10)
+            if prev is None or h != prev + 1:
+                if cur:
+                    runs.append(cur)
+                cur = [h, []]
+            cur[1].append(z)
+            prev = h
+        if cur:
+            runs.append(cur)
+        if runs:
+            animals_h[aid] = runs
+    keep = sorted(animals_h)
+    allt = [p[0] for a in keep for p in fixes[a]]
+    base = min(allt).replace(hour=0, minute=0, second=0)
+    b0 = base.timestamp()
+    nd = study["decimals"]
+    animals, zs, per_day = [], [], {}
+    for aid in keep:
+        pts, m = fixes[aid], meta.get(aid, {})
+        h = [[round((r[0] * 3600 - b0) / 60), r[1]] for r in animals_h[aid]]
+        for r in animals_h[aid]:
+            zs += r[1]
+            for i in range(len(r[1])):
+                d = dt.datetime.fromtimestamp((r[0] + i) * 3600, dt.timezone.utc).date().isoformat()
+                per_day.setdefault(d, set()).add(aid)
+        animals.append({"id": aid, "sex": m.get("sex"), "mass_g": m.get("mass_g"),
+                        "stage": m.get("stage"), "n": len(pts),
+                        "t": [round((p[0] - base).total_seconds() / 60) for p in pts],
+                        "c": [v for p in pts for v in (round(p[1], nd), round(p[2], nd))],
+                        "site": m.get("site"),       # its own colony (the study merges five)
+                        "h": h})
+    zs.sort()
+    q = lambda f: zs[int(f * (len(zs) - 1))]
+    sites = sorted({meta[a]["site"] for a in keep if meta.get(a, {}).get("site")})
+    lo = [p[1] for a in keep for p in fixes[a]]
+    la = [p[2] for a in keep for p in fixes[a]]
+    return {k: study[k] for k in ("id", "label", "taxon", "doi", "citation", "license",
+                                  "utc_offset_h", "tz", "gap_min", "tail_min",
+                                  "window_days", "speeds", "marker")} | {
+        "site": "; ".join(sites),
+        "focus_day": max(sorted(per_day), key=lambda d: len(per_day[d])),
+        "height": {"kind": "pressure altitude (ICAO standard atmosphere)", "unit": "m",
+                   "step_min": 60, "hours": len(zs),
+                   "p10": q(0.1), "p50": q(0.5), "p90": q(0.9), "max": zs[-1],
+                   "note": "hourly mean of the tag's 15-30 min pressure readings; weather "
+                           "adds roughly +-150 m. Heights are kept only while the bird is "
+                           "inside the AOI (+-2 deg). Positions are light-level estimates, "
+                           "~100 km uncertain."},
+        "bbox": [round(min(lo), 3), round(min(la), 3), round(max(lo), 3), round(max(la), 3)],
+        "t0": min(allt).date().isoformat(), "t1": max(allt).date().isoformat(),
+        "base": int(b0), "animals": animals}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--dry-run", action="store_true")
@@ -199,7 +349,7 @@ def main(argv=None):
     for s in STUDIES:
         if only and s["id"] not in only:
             continue
-        out = convert(s)
+        out = convert_geobaro(s) if s.get("kind") == "geobaro" else convert(s)
         n = sum(x["n"] for x in out["animals"])
         ms.log(f"  {s['id']}: {len(out['animals'])} animals, {n:,} fixes, "
                f"{out['t0']} → {out['t1']}, bbox {out['bbox']}")

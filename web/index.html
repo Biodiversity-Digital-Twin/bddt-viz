@@ -7931,7 +7931,7 @@ function syncTracks3d(){
     // The static night: playback does not change it, so it is cut without the animation.
     for(const f of trkFeatures(r,true).win.features){
       const sel=f.properties.aid===r.trkSel, c=f.geometry.coordinates;
-      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(r,c,sel,r.opacity,f.properties.br)); continue; }
+      if(f.geometry.type==='Point'){ if(!r.trkAnim) trk3d.entities.add(trkPoint3d(r,c,sel,r.opacity,f.properties.br,f.properties.z)); continue; }
       if(sel){ line(trk3d,c,col(TRK_SEL,r.opacity),4); continue; }
       const n=c.length, k=Math.min(TRK3D_STEPS,n-1), dim=r.trkAnim?0.45:1;
       for(let i=0;i<k;i++){
@@ -7947,20 +7947,32 @@ function syncTracks3d(){
 // The image is a data URL, not the canvas: the billboard atlas caches by URL, so every bat
 // shares one texture instead of each loading its own copy.
 const trkIconUrl=(mk,fill)=>{ const cv=trkIconCanvas(mk,fill); return cv._url||(cv._url=cv.toDataURL()); };
-function trkPoint3d(r,c,sel,o,br=0){
-  return {position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),
+// With a height z (m), the bird floats at z×TRK_ZX with a line down to the ground.
+function trkPoint3d(r,c,sel,o,br=0,z=null){
+  const up=z!=null;
+  const e={position:Cesium.Cartesian3.fromDegrees(c[0],c[1],up?z*TRK_ZX:0),
     billboard:{image:trkIconUrl(trkMk(r),sel?TRK_SEL:TRK_COL),width:sel?36:28,height:sel?22:17,
            rotation:-br*Math.PI/180,alignedAxis:Cesium.Cartesian3.UNIT_Z,
            color:Cesium.Color.WHITE.withAlpha(o),
-           heightReference:Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND,
+           heightReference:up?Cesium.HeightReference.NONE:(Cesium.HeightReference.CLAMP_TO_3D_TILE??Cesium.HeightReference.CLAMP_TO_GROUND),
            disableDepthTestDistance:Number.POSITIVE_INFINITY}};
+  if(up) e.polyline={positions:[Cesium.Cartesian3.fromDegrees(c[0],c[1],0),e.position],width:1.5,
+    material:Cesium.Color.fromCssColorString(trkZColor(z)).withAlpha(0.9*o)};
+  return e;
+}
+// TRK_Z at z, as a CSS colour (for the 3D drop lines).
+function trkZColor(z){
+  for(let i=1;i<TRK_Z.length;i++){ const [b]=TRK_Z[i], [a]=TRK_Z[i-1]; if(z<=b||i===TRK_Z.length-1){
+    const f=Math.max(0,Math.min(1,(z-a)/(b-a))), h=x=>[1,3,5].map(o=>parseInt(x.substr(o,2),16)), p=h(TRK_Z[i-1][1]), q=h(TRK_Z[i][1]);
+    return `rgb(${p.map((v,n)=>Math.round(v+(q[n]-v)*f)).join(',')})`; } }
+  return TRK_Z[0][1];
 }
 // The playing night's bats in 3D. One entity per animal, made once per play session and
 // moved by CallbackProperties that read trk3dPos, which trkHeads3d refreshes each frame.
 // Re-creating the entities per frame does not work: a new billboard's image loads
 // asynchronously and the entity is gone again before it is drawn.
 let trk3dHeadKey='';
-const trk3dPos=new Map();       // 'layerId|animalId' → {c: Cartesian3, br, sel, o, mk, on}
+const trk3dPos=new Map();       // 'layerId|animalId' → {c: Cartesian3, g: ground below c or null, z, br, sel, o, mk, on}
 function trkHeads3d(){
   if(!is3d||!trk3dHeads) return;
   const live=[];
@@ -7969,7 +7981,9 @@ function trkHeads3d(){
     for(const a of r.trkData.animals){
       const k=id+'|'+a.id, p=trkPosAt(a,r.trkAnim.t), cur=trk3dPos.get(k);
       live.push(k);
-      if(p) trk3dPos.set(k,{c:Cesium.Cartesian3.fromDegrees(p[0],p[1]),br:trkBearingAt(a,r.trkAnim.t,p),sel:a.id===r.trkSel,o:r.opacity,mk:trkMk(r),on:true});
+      const z=p&&a.hT?trkZAt(a,r.trkAnim.t):null;
+      if(p) trk3dPos.set(k,{c:Cesium.Cartesian3.fromDegrees(p[0],p[1],z!=null?z*TRK_ZX:0),g:z!=null?Cesium.Cartesian3.fromDegrees(p[0],p[1],0):null,
+        z,br:trkBearingAt(a,r.trkAnim.t,p),sel:a.id===r.trkSel,o:r.opacity,mk:trkMk(r),on:true});
       else if(cur) cur.on=false;     // silent: hide it where it was, keep a position to return
     }
   }
@@ -7989,7 +8003,10 @@ function trkHeads3d(){
         width:cb(()=>st(k)&&st(k).sel?36:28), height:cb(()=>st(k)&&st(k).sel?22:17),
         rotation:cb(()=>-((st(k)||{}).br||0)*Math.PI/180), alignedAxis:Cesium.Cartesian3.UNIT_Z,
         color:cb(()=>Cesium.Color.WHITE.withAlpha((st(k)||{}).o??1)),
-        heightReference:hr, disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+        heightReference:cb(()=>st(k)&&st(k).z!=null?Cesium.HeightReference.NONE:hr), disableDepthTestDistance:Number.POSITIVE_INFINITY},
+      // Flying at a recorded height: a line from the ground up to the bird.
+      polyline:{show:cb(()=>!!(st(k)&&st(k).on&&st(k).g)),positions:cb(()=>{ const q=st(k); return q&&q.g?[q.g,q.c]:[]; }),
+        width:1.5,material:new Cesium.ColorMaterialProperty(cb(()=>{ const q=st(k)||{}; return Cesium.Color.fromCssColorString(trkZColor(q.z||0)).withAlpha(0.9*(q.o??1)); }))}});
   }
 }
 // ---------- Animal tracks (sync/tracking_sync.py → data/tracking/*.json) ----------
@@ -8028,6 +8045,13 @@ const trkSpeeds=r=>(r.trkData&&r.trkData.speeds)||TRK_SPEEDS;
 const trkSpeed0=r=>trkSpeeds(r)[Math.min(2,trkSpeeds(r).length-1)][0];   // 15 min/s, 1 day/s
 const trkTailMin=r=>(r.trkData&&r.trkData.tail_min)||TRK_TAIL;
 const trkMk=r=>r.trk.marker==='bird'?'bird':'bat';
+// Flight height (studies whose animals carry `h`, hourly pressure altitude in m): the bird
+// sits on a disc coloured by its height now, the legend charts the window's heights, and in
+// 3D the bird floats at TRK_ZX times its height with a line down to the ground.
+const TRK_Z=[[0,'#1e3a8a'],[1000,'#2563eb'],[2000,'#60a5fa'],[3000,'#c4b5fd'],[4000,'#f5f3ff']];
+const TRK_ZX=10;
+const trkZcss=()=>`linear-gradient(90deg,${TRK_Z.map(([v,c])=>`${c} ${v/40}%`).join(',')})`;
+const trkM=z=>`${(Math.round(z/10)*10).toLocaleString('en-US')} m`;
 // '30 min', '6 h', '3 days'
 const trkDur=m=>m<120?`${m} min`:m<2880?`${Math.round(m/60)} h`:`${Math.round(m/1440)} days`;
 // The bat marker: an original wings-spread silhouette, head toward the top of the image, so
@@ -8081,6 +8105,11 @@ function trkLoad(url){
         for(const a of J.animals){
           a.ms=Float64Array.from(a.t,m=>(J.base+m*60)*1000);   // fix times, epoch ms
           a.gap=gap;                                            // ms of silence that breaks the line
+          if(a.h){                                              // hourly heights: sample times (mid-hour) and m
+            const T=[], Z=[];
+            for(const [t0,zs] of a.h) zs.forEach((z,i)=>{ T.push((J.base+(t0+60*i+30)*60)*1000); Z.push(z); });
+            a.hT=Float64Array.from(T); a.hZ=Float32Array.from(Z);
+          }
         }
         return J;
       }catch(_){ /* try the next base */ }
@@ -8116,10 +8145,21 @@ function trkWinLabel(r){
   return tWin.b-tWin.a<DAY&&r.trk.day_start_local_h?`night of ${fmtDay(tWin.a)} (${span})`:span;
 }
 // Index of the last fix at or before ms, or -1.
-function trkIdx(a,ms){
-  let lo=0, hi=a.ms.length-1, k=-1;
-  while(lo<=hi){ const m=(lo+hi)>>1; if(a.ms[m]<=ms){ k=m; lo=m+1; } else hi=m-1; }
+function trkIdx(a,ms){ return trkBs(a.ms,ms); }
+function trkBs(arr,ms){
+  let lo=0, hi=arr.length-1, k=-1;
+  while(lo<=hi){ const m=(lo+hi)>>1; if(arr[m]<=ms){ k=m; lo=m+1; } else hi=m-1; }
   return k;
+}
+// Height (m) at ms: between two hourly samples, interpolated; within 30 min of one, that
+// one; else null (no reading, or the bird is outside the box the heights were kept for).
+function trkZAt(a,ms){
+  if(!a.hT||!a.hT.length) return null;
+  const T=a.hT, Z=a.hZ, k=trkBs(T,ms);
+  if(k>=0&&k+1<T.length&&T[k+1]-T[k]<=3.7e6) return Z[k]+(Z[k+1]-Z[k])*(ms-T[k])/(T[k+1]-T[k]);
+  if(k>=0&&ms-T[k]<=1.8e6) return Z[k];
+  if(k+1<T.length&&T[k+1]-ms<=1.8e6) return Z[k+1];
+  return null;
 }
 // Where the animal is at ms: between two fixes no more than a.gap apart, linearly
 // interpolated; null while it is silent (roosting, or the tag missed fixes).
@@ -8166,7 +8206,8 @@ function trkAnimFeatures(r,a,w,t,out){
   }
   tail.push(p);
   if(tail.length>1) out.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:tail}});
-  out.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBearingAt(a,t,p)},geometry:{type:'Point',coordinates:p}});
+  const z=trkZAt(a,t);
+  out.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBearingAt(a,t,p),...(z!=null?{z}:{})},geometry:{type:'Point',coordinates:p}});
 }
 // still: ignore playback (the 3D trails are the static night under the moving dots).
 function trkFeatures(r,still=false){
@@ -8187,7 +8228,8 @@ function trkFeatures(r,still=false){
     for(const run of runs) win.push({type:'Feature',properties:{aid:a.id},geometry:{type:'LineString',coordinates:run}});
     if(runs.length){
       const last=runs[runs.length-1], q=last[last.length-1];
-      win.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBr(last[last.length-2],q)},geometry:{type:'Point',coordinates:q}});
+      const z=a.hT?trkZAt(a,a.ms[trkIdx(a,w?w[1]:Infinity)]):null;
+      win.push({type:'Feature',properties:{aid:a.id,hd:1,br:trkBr(last[last.length-2],q),...(z!=null?{z}:{})},geometry:{type:'Point',coordinates:q}});
     }
   }
   return {win:{type:'FeatureCollection',features:win}, base:{type:'FeatureCollection',features:base}};
@@ -8196,7 +8238,7 @@ function trkFeatures(r,still=false){
 // fill the ramp instead of the long window saturating.
 const trkHeatW=n=>Math.max(0.02,Math.min(1,1500/Math.max(1,n)));
 function trkLayerIds(r){
-  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId+'-past',r.lyrId,r.lyrId+'-sel',r.lyrId+'-hd'];
+  return r.trk.mode==='density'?[r.lyrId]:[r.lyrId+'-b',r.lyrId+'-past',r.lyrId,r.lyrId+'-sel',r.lyrId+'-z',r.lyrId+'-hd'];
 }
 function buildTrackSource(r){
   const fc=trkFeatures(r), vis=r.visible?'visible':'none', o=r.opacity;
@@ -8223,6 +8265,12 @@ function buildTrackSource(r){
   map.addLayer({id:r.lyrId+'-sel',type:'line',source:r.srcId,filter:['all',line,['==',['get','aid'],sel]],
     layout:{visibility:vis,'line-join':'round','line-cap':'round'},
     paint:{'line-color':TRK_SEL,'line-width':['interpolate',['linear'],['zoom'],9,2.2,14,4],'line-opacity':o}},'foot-fill');
+  map.addLayer({id:r.lyrId+'-z',type:'circle',source:r.srcId,filter:['all',['==',['geometry-type'],'Point'],['has','z']],
+    layout:{visibility:vis},
+    paint:{'circle-radius':['interpolate',['linear'],['zoom'],2,7.5,6,10,10,13],   // a ring showing round the icon
+      'circle-color':['interpolate',['linear'],['get','z'],...TRK_Z.flat()],
+      'circle-stroke-color':'rgba(17,17,17,0.85)','circle-stroke-width':1,
+      'circle-opacity':0.9*o,'circle-stroke-opacity':o}},'foot-fill');
   trkIconImages();
   map.addLayer({id:r.lyrId+'-hd',type:'symbol',source:r.srcId,filter:['==',['geometry-type'],'Point'],
     layout:{visibility:vis,'icon-image':trkIconExpr(r),
@@ -8254,12 +8302,14 @@ function trkSetOpacity(r,o){
   set(r.lyrId+'-b','line-opacity',0.18*o); set(r.lyrId+'-past','line-opacity',0.35*o);
   set(r.lyrId,'line-opacity',o); set(r.lyrId+'-sel','line-opacity',o);
   set(r.lyrId+'-hd','icon-opacity',o);
+  set(r.lyrId+'-z','circle-opacity',0.9*o); set(r.lyrId+'-z','circle-stroke-opacity',o);
 }
 function trkSelect(r,aid){
   r.trkSel=aid||'';
   const line=['==',['geometry-type'],'LineString'];
   if(map.getLayer(r.lyrId+'-sel')) map.setFilter(r.lyrId+'-sel',['all',line,['==',['get','aid'],r.trkSel]]);
   if(map.getLayer(r.lyrId+'-hd')) map.setLayoutProperty(r.lyrId+'-hd','icon-image',trkIconExpr(r));
+  if(r.trkData&&r.trkData.height) renderLegends();      // the height chart draws the selected bird
   sync3dLayers();
 }
 
@@ -8312,6 +8362,8 @@ function trkPaint(r){
     const clk=el.querySelector('.trk-clk'), rng=el.querySelector('input[type=range]');
     if(clk) clk.textContent=trkClk(r,A.t);
     if(rng) rng.value=String(Math.round(1000*(A.t-A.w[0])/Math.max(1,A.w[1]-A.w[0])));
+    const ph=el.parentNode&&el.parentNode.querySelector('.trk-zph'), cw=r.trkZc&&r.trkZc.w;
+    if(ph&&cw){ const x=(240*(A.t-cw[0])/Math.max(1,cw[1]-cw[0])).toFixed(1); ph.setAttribute('x1',x); ph.setAttribute('x2',x); ph.style.display=''; }
   }
   trkHeads3d();
 }
@@ -8393,11 +8445,12 @@ function showTrackAnimal(lid,aid,lngLat,refresh=false){
   const s=trkKm(a,trkWin(r)), hm=ms=>trkLocal(r,ms);
   const sex={m:'male',f:'female'}[a.sex]||a.sex||'sex not recorded';
   const html=`<div class="px-h">${esc(J.taxon)} · ${esc(a.id)}</div>
-    <div class="st-id">${esc(sex)}${a.mass_g?` · ${esc(a.mass_g)} g`:''}${a.stage?` · ${esc(a.stage.toLowerCase())}`:''} · ${esc(J.site||'')}</div>
+    <div class="st-id">${esc(sex)}${a.mass_g?` · ${esc(a.mass_g)} g`:''}${a.stage?` · ${esc(a.stage.toLowerCase())}`:''} · ${esc(a.site||J.site||'')}</div>
     <div class="st-f">${esc(trkWinLabel(r))}</div>
     ${s.n?`<div class="st-f"><b>${s.n.toLocaleString()}</b> fixes · <b>${s.km.toFixed(1)}</b> km travelled
       <span class="dim">${esc(hm(s.t0))} → ${esc(hm(s.t1))} ${esc(trkTz(r))}</span></div>`
       :'<div class="st-f"><span class="dim">no fixes in this window</span></div>'}
+    ${a.hT?trkZPop(r,a):''}
     <div class="st-k">${a.n.toLocaleString()} fixes over the whole study · <a href="${esc(J.doi)}" target="_blank" rel="noopener">data (${esc(J.license)})</a></div>`;
   if(!trkPop){
     trkPop=new maplibregl.Popup({className:'pxpop stpop',closeButton:true,closeOnClick:false,offset:10,maxWidth:'420px'});
@@ -8406,6 +8459,64 @@ function showTrackAnimal(lid,aid,lngLat,refresh=false){
   trkPop.setHTML(html);
   if(lngLat) trkPop.setLngLat(lngLat);
   if(!trkPop.isOpen()&&lngLat) trkPop.addTo(map);
+}
+// The animal's height in the popup: now (during playback), and median / max in the window.
+function trkZPop(r,a){
+  const w=trkWin(r), i=w?trkBs(a.hT,w[0]-1)+1:0, j=w?trkBs(a.hT,w[1]):a.hT.length-1;
+  if(i>j) return '<div class="st-f"><span class="dim">no height readings in this window (heights are kept inside the AOI)</span></div>';
+  const z=Array.from(a.hZ.subarray(i,j+1)).sort((x,y)=>x-y);
+  const now=r.trkAnim?trkZAt(a,r.trkAnim.t):null;
+  return `<div class="st-f">flight height ${now!=null?`<b>${trkM(now)}</b> now · `:''}median <b>${trkM(z[z.length>>1])}</b> · max <b>${trkM(z[z.length-1])}</b>
+    <span class="dim">${z.length} hourly readings</span></div>`;
+}
+// The window's flight heights as a chart: median line and 10-90 % band across the birds,
+// in up to 240 time buckets, the selected bird in cyan, and a playhead during playback.
+// Cached per window and selection (r.trkZc).
+function trkZChart(r){
+  const J=r.trkData; if(!J||!J.height) return '';
+  const key=trkWinKey(r)+'|'+(r.trkSel||'');
+  if(!(r.trkZc&&r.trkZc.key===key)){
+    let w=trkWin(r);
+    if(!w){ let a=Infinity,b=-Infinity; for(const x of J.animals) if(x.hT&&x.hT.length){ a=Math.min(a,x.hT[0]); b=Math.max(b,x.hT[x.hT.length-1]); } w=[a,b]; }
+    const N=Math.max(1,Math.min(240,Math.round((w[1]-w[0])/3.6e6))), bw=(w[1]-w[0])/N;
+    const B=Array.from({length:N},()=>[]), S=new Array(N).fill(null), birds=new Set();
+    for(const x of J.animals){
+      if(!x.hT) continue;
+      const sel=x.id===r.trkSel, ss=sel?Array.from({length:N},()=>[]):null;
+      for(let k=trkBs(x.hT,w[0]-1)+1;k<x.hT.length&&x.hT[k]<=w[1];k++){
+        const b=Math.min(N-1,Math.floor((x.hT[k]-w[0])/bw)); B[b].push(x.hZ[k]); birds.add(x.id); if(ss) ss[b].push(x.hZ[k]);
+      }
+      if(ss) ss.forEach((v,b)=>{ if(v.length) S[b]=v.reduce((p,q)=>p+q,0)/v.length; });
+    }
+    const st=B.map(v=>{ if(!v.length) return null; v.sort((p,q)=>p-q); const q=f=>v[Math.floor(f*(v.length-1))]; return [q(0.1),q(0.5),q(0.9)]; });
+    r.trkZc={key,w,N,st,S,birds:birds.size};
+  }
+  const {w,N,st,S,birds}=r.trkZc;
+  if(!birds) return `<div class="st-k">no flight-height readings in this window · heights are kept while the birds are inside the AOI</div>`;
+  let top=2000; for(const v of st) if(v) top=Math.max(top,v[2]); for(const v of S) if(v!=null) top=Math.max(top,v);
+  top=Math.ceil(top/1000)*1000;
+  const X=b=>(240*(b+0.5)/N).toFixed(1), Y=z=>(60-56*z/top).toFixed(1);
+  // Paths broken where a bucket has no reading.
+  const runs=f=>{ const out=[]; let cur=[]; st.forEach((v,b)=>{ const z=f(v,b); if(z==null){ if(cur.length) out.push(cur); cur=[]; } else cur.push([X(b),Y(z)]); }); if(cur.length) out.push(cur); return out; };
+  const band=[]; let cur=[];
+  st.forEach((v,b)=>{ if(!v){ if(cur.length) band.push(cur); cur=[]; } else cur.push(b); }); if(cur.length) band.push(cur);
+  const bandD=band.map(bs=>'M'+bs.map(b=>`${X(b)},${Y(st[b][2])}`).join('L')+'L'+bs.slice().reverse().map(b=>`${X(b)},${Y(st[b][0])}`).join('L')+'Z').join('');
+  const line=(rs)=>rs.map(p=>p.length>1?'M'+p.map(q=>q.join(',')).join('L'):`M${p[0][0]-1},${p[0][1]}L${+p[0][0]+1},${p[0][1]}`).join('');
+  const med=line(runs(v=>v&&v[1])), sel=r.trkSel?line(runs((v,b)=>S[b])):'';
+  const grid=[]; for(let z=1000;z<top;z+=1000) grid.push(`<line x1="0" x2="240" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity="0.12"/>`);
+  const A=r.trkAnim, ph=A?(240*(A.t-w[0])/Math.max(1,w[1]-w[0])).toFixed(1):0;
+  const day=ms=>trkLocal(r,ms).slice(5,10);
+  return `<div class="trk-z">
+    <svg viewBox="0 0 240 62" preserveAspectRatio="none" style="width:100%;height:62px;display:block;color:var(--muted)" aria-label="Flight height over the window">
+      ${grid.join('')}
+      <path d="${bandD}" fill="#60a5fa" fill-opacity="0.22"/>
+      <path d="${med}" fill="none" stroke="#60a5fa" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+      ${sel?`<path d="${sel}" fill="none" stroke="${TRK_SEL}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`:''}
+      <line class="trk-zph" x1="${ph}" x2="${ph}" y1="0" y2="62" stroke="#ffffff" stroke-opacity="0.8" vector-effect="non-scaling-stroke" style="${A?'':'display:none'}"/>
+    </svg>
+    <div class="lg-tk"><span>${day(w[0])}</span><span>0–${top/1000} km a.s.l.</span><span>${day(w[1])}</span></div>
+    <div class="st-k">flight height, ${birds} birds: median${r.trkSel?' · <span style="color:'+TRK_SEL+'">selected bird</span>':''} · band 10–90 %</div>
+  </div>`;
 }
 function trkLegendHtml(r){
   const T=r.trk, J=r.trkData;
@@ -8423,6 +8534,10 @@ function trkLegendHtml(r){
     <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_RAMP.map(([f,c])=>`${c} ${f*100}%`).join(',')})"></div>
     <div class="lg-tk"><span>${anim?`${trkDur(trkTailMin(r))} ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkIconSvg(trkMk(r))}</span></div>
     <div class="st-k">${T.animals} tagged animals · white: whole study${anim?' · amber: flown so far':''} · click a track for the animal</div>
+    ${J.height?`<div class="lg-bar" style="background:${trkZcss()}"></div>
+    <div class="lg-tk"><span>disc: height 0</span><span>2 km</span><span>4 km</span></div>
+    ${trkZChart(r)}
+    <div class="st-k">pressure altitude (standard atmosphere), hourly; weather adds ±150 m. Positions from light levels, ~100 km. 3D: height ×${TRK_ZX}</div>`:''}
     ${trkPlayerHtml(r)}${foot}</div>`;
 }
 // On first add: load the file, and if the slider sits outside the study, park it on the
