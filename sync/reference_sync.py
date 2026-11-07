@@ -24,6 +24,10 @@ Two kinds of row, the same shape as the mission mirror (sync/mission_sync.py):
 * `track` — animal tracks from sync/tracking_sync.py (data/tracking/*.json), drawn
   as vectors by index.html: `trails` or `density` per row.
 
+Every row carries `source_url`, the page to go to to find where the data came from
+(the product's DOI where it has one), which the layer panel links. A GIBS row's comes
+from GIBS's layer metadata → the CMR collection → its DOI; the others are written here.
+
 Each row names the deliverable it stands in for, so the tree can say what the
 real ESDT product will replace. Standard library plus defusedxml, like mission_sync.
 """
@@ -73,7 +77,9 @@ GIBS_ROWS = [
     ("VIIRS_Black_Marble",
      "Night lights 2016 (VIIRS Black Marble)", ["Land cover", "Drivers"],
      "what-now", None, "D3 driver stack: night lights", {"period": "2016", "time": "2016-01-01",
-     "read": {"none": "true-colour picture, no radiance values"}}),
+     "read": {"none": "true-colour picture, no radiance values"},
+     # GIBS's metadata names no CMR collection for the Earth Observatory composite.
+     "source_url": "https://blackmarble.gsfc.nasa.gov/"}),
     ("Landsat_Human_Built-up_And_Settlement_Extent",
      "Built-up and settlement extent (HBASE, Landsat 2010)", ["Land cover", "Drivers"],
      "what-then", None, "D3 driver stack: urban", {"period": "2010"}),
@@ -88,10 +94,12 @@ GIBS_ROWS = [
     # which blacks out the whole map. Past z9 MapLibre upscales the z9 tiles.
     ("Reference_Features",
      "Roads, rivers and borders (OSM)", ["Reference", "Reference layers"],
-     "what-now", None, "D3 driver stack: roads, hydrology", {"read": {"none": "map overlay"}}),
+     "what-now", None, "D3 driver stack: roads, hydrology", {"read": {"none": "map overlay"},
+     "source_url": "https://www.openstreetmap.org/copyright"}),
     ("Reference_Labels",
      "Place names (OSM)", ["Reference", "Reference layers"],
-     "what-now", None, None, {"read": {"none": "map overlay"}}),
+     "what-now", None, None, {"read": {"none": "map overlay"},
+     "source_url": "https://www.openstreetmap.org/copyright"}),
 ]
 
 WDPA = ("https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/"
@@ -171,7 +179,8 @@ TMF_ROWS = [
                 "color": "#ff2bd6"}},
 ]
 TMF_ROWS = [{**r, "group": TMF_GROUP, "cat": "what-then", "maxzoom": 14, "years": TMF_YEARS,
-             "src": TMF_SRC, "attribution": TMF_ATTR} for r in TMF_ROWS]
+             "src": TMF_SRC, "attribution": TMF_ATTR,
+             "source_url": "https://forobs.jrc.ec.europa.eu/TMF"} for r in TMF_ROWS]
 
 # Measured 2026-10-27: the GFC tiles stop at z12 (z13 is 404); the WDPA cache answers
 # to z12 at least and is drawn coarser past it; the TMF WMS renders any bbox.
@@ -181,6 +190,7 @@ XYZ_ROWS = [
      "stands_in": "D3 driver stack: protected areas",
      "tiles": f"{WDPA}/tile/{{z}}/{{y}}/{{x}}", "maxzoom": 12,
      "src": "UNEP-WCMC & IUCN, Protected Planet",
+     "source_url": "https://www.protectedplanet.net/en/thematic-areas/wdpa",
      "attribution": "UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on "
                     "Protected and Conserved Areas, protectedplanet.net",
      "legend": {"classes": [["#38a700", "Terrestrial"], ["#004da7", "Marine and coastal"]]},
@@ -195,6 +205,7 @@ XYZ_ROWS = [
      "tiles": "https://storage.googleapis.com/earthenginepartners-hansen/tiles/gfc_v1.12/"
               "loss_alpha/{z}/{x}/{y}.png", "maxzoom": 12,
      "src": "Hansen et al. 2013, UMD / Google / USGS / NASA",
+     "source_url": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/download.html",
      "attribution": "Hansen/UMD/Google/USGS/NASA, Global Forest Change 2000–2024 v1.12",
      "period": "2001 → 2024",
      "legend": {"classes": [["#ff0000", "Loss 2001–2024 (stronger red = more of the 30 m pixels lost)"]]},
@@ -214,6 +225,7 @@ XYZ_ROWS = [
      "stands_in": "D3 driver stack: topography",
      "tiles": MAPTERHORN, "maxzoom": 12, "tile_size": 512,
      "src": "Copernicus DEM GLO-30 (ESA), tiled by Mapterhorn",
+     "source_url": "https://doi.org/10.5270/ESA-c5d3d65",
      "attribution": "Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space "
                     "GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; "
                     "tiles © Mapterhorn",
@@ -246,6 +258,7 @@ def track_rows(notes):
                   "stands_in": "D5 habitat and corridors: observed movement",
                   "src": f"Movebank Data Repository ({j['license']})",
                   "attribution": j["citation"],   # no `period`: the tree prints t0 → t1 itself
+                  "source_url": j["doi"],
                   "t0": j["t0"], "t1": j["t1"], "bbox": j["bbox"],
                   # A one-day slider window is the night that starts that evening, local
                   # noon to noon; the viewer shows every time in the study's local zone.
@@ -275,6 +288,34 @@ def gibs_rows():
                      "group": group, "cat": cat, "unit": unit, "stands_in": stands_in,
                      "wmts_layer": layer, "src": "NASA GIBS (WMTS)", **extra})
     return rows
+
+
+GIBS_META = "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0"
+CMR = "https://cmr.earthdata.nasa.gov/search"
+
+
+def gibs_sources(rows, notes):
+    """`source_url` for each GIBS row without one: GIBS's layer metadata names the CMR
+    collection(s) behind the layer, and the collection's DOI is the product's own page.
+    With no DOI the CMR collection page is the link; with no collection, a note."""
+    for r in rows:
+        if r.get("source_url") or r["kind"] != "gibs":
+            continue
+        try:
+            cids = ms.get_json(f"{GIBS_META}/{r['wmts_layer']}.json").get("conceptIds") or []
+        except Exception as e:  # noqa: BLE001 — a missing link is a note, not a failed sync
+            notes.append(f"NO SOURCE {r['id']}: layer metadata unreadable ({e})")
+            continue
+        for c in cids:
+            try:
+                items = ms.get_json(f"{CMR}/collections.umm_json?concept_id={c['value']}")["items"]
+                doi = (items[0]["umm"].get("DOI") or {}).get("DOI")
+            except Exception:  # noqa: BLE001
+                doi = None
+            r["source_url"] = f"https://doi.org/{doi}" if doi else f"{CMR}/concepts/{c['value']}.html"
+            break
+        if not r.get("source_url"):
+            notes.append(f"NO SOURCE {r['id']}: GIBS names no CMR collection; add source_url by hand")
 
 
 def finish_gibs(rows, notes):
@@ -356,11 +397,14 @@ def main(argv=None):
     notes: list[str] = []
     rows = gibs_rows()
     finish_gibs(rows, notes)
+    gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
     rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS]
     rows += track_rows(notes)
     for r in rows:
+        if r["kind"] != "gibs" and not r.get("source_url"):
+            notes.append(f"NO SOURCE {r['id']}")
         if r["kind"] == "dead":
             notes.append(f"DEAD  {r['id']} — {r.get('why')}")
 

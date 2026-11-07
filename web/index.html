@@ -831,6 +831,13 @@ html[data-embed] .lsc .lsc-h{display:none}
   line-height:1;padding:0 2px;flex-shrink:0;display:flex;align-items:center}
 .ltime .lt-f .ic{width:14px;height:14px}
 .ltime .lt-f:hover{color:var(--color-c)}
+/* The data source: same drawer shape as .ltime, the URL in full and linked. */
+.lsrc{display:flex;align-items:baseline;gap:6px;margin:0 5px 5px 27px;min-width:0}
+.lsrc .ls-h{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;
+  color:var(--color-h);flex-shrink:0}
+.lsrc a{font-size:9.5px;color:var(--s1);text-decoration:none;min-width:0;overflow-wrap:anywhere}
+.lsrc a:hover{color:var(--color-c);text-decoration:underline}
+.lrow .lic a.zb{color:var(--color-c)}
 /* Layer series (see SERIES_SPEC). The run/variant picker sits under the name; the sources list
    names every part with its window and marks the ones drawn on the current day. */
 .lpick{display:block;width:calc(100% - 32px);margin:0 5px 5px 27px;height:20px;padding:0 3px;font:inherit;
@@ -1158,6 +1165,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-bbox" viewBox="0 0 24 24"><path d="M2,2H5V4H4V5H2V2M7,2H10V4H7V2M12,2H15V4H12V2M17,2H20V5H18V4H17V2M2,7H4V10H2V7M18,7H20V10H18V7M2,12H4V15H2V12M2,17H4V18H5V20H2V17M7,18H10V20H7V18M12,13H22V22H12V13M14,15V20H20V15H14Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
   <symbol id="i-brightness-6" viewBox="0 0 24 24"><path d="M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"/></symbol>
+  <symbol id="i-open-in-new" viewBox="0 0 24 24"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/></symbol>
   <symbol id="i-information-outline" viewBox="0 0 24 24"><path d="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"/></symbol>
 </svg>
 <div class="wrap">
@@ -1693,6 +1701,27 @@ const missionKind=id=>{const m=MISSION.get(id);return m?m.kind:null;};
 // True for a mirrored row that is NOT a pgSTAC collection. Every guard that has to
 // distinguish "this id can be asked of TiTiler" from "this id cannot" tests this.
 const missionNonStac=id=>{const k=missionKind(id);return !!k&&k!=='stac';};
+// The page to go to to find where a layer's data came from — its DOI where it has one.
+// Reference rows carry source_url (sync/reference_sync.py); a pgSTAC collection gives its
+// citation link or, failing that, itself; a mission GIBS row gets its Worldview page, which
+// names the product. Null when nothing better than the tile server is known.
+function srcUrlOf(id){
+  const m=MISSION.get(id);
+  if(m&&m.source_url) return m.source_url;
+  if(m&&m.kind==='track'&&m.track&&m.track.doi) return m.track.doi;
+  const s=STACMETA.get(id);
+  if(s) return s.source||s.href||null;
+  if(m&&m.kind==='gibs'&&m.wmts_layer) return `https://worldview.earthdata.nasa.gov/?l=${encodeURIComponent(m.wmts_layer)}`;
+  return null;
+}
+const srcShort=u=>String(u).replace(/^https?:\/\//,'').replace(/\/$/,'');
+// The row's "Source" line: the URL in full (so it can be read, copied and cited), linked.
+function srcRowHtml(u){
+  return u?`<div class="lsrc"><span class="ls-h">Source</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(srcShort(u))}</a></div>`:'';
+}
+function srcBtnHtml(u){
+  return u?`<a class="zb" href="${esc(u)}" target="_blank" rel="noopener" title="Data source: ${esc(u)}"><svg class="ic"><use href="#i-open-in-new"/></svg></a>`:'';
+}
 
 // Freshness first, then the model's reading of it. The two are deliberately
 // separated: how old the data is, is a fact off the manifest; what it means is
@@ -1758,6 +1787,10 @@ function stacMeta(c){
           unit:band.unit||null, classes:band['classification:classes']||(ia[asset]||{})['classification:classes']||null,
           esdt, sens:esdt.sensitivity||null, time, dims,
           providers:c.providers||[], license:c.license||null, keywords:c.keywords||[],
+          // Where the data came from, if the collection says: a sci:doi, else a cite-as /
+          // about / describedby link. srcUrlOf falls back to the collection itself.
+          source:c['sci:doi']?`https://doi.org/${c['sci:doi']}`
+                 :((c.links||[]).find(l=>['cite-as','about','describedby'].includes(l.rel))||{}).href||null,
           href:((c.links||[]).find(l=>l.rel==='self')||{}).href||`${STAC}/collections/${encodeURIComponent(c.id)}`};
 }
 // The query a render spec adds to a TiTiler tile or point URL. rescale and colormap_name are
@@ -4113,6 +4146,7 @@ function renderProv(id){
     ${m.description?`<div class="pv-d">${esc(m.description.length>220?m.description.slice(0,217)+'…':m.description)}</div>`:''}
     <dl class="pv-dl">
       <dt>Collection</dt><dd><a href="${esc(m.href)}" target="_blank" rel="noopener">${esc(id)}</a></dd>
+      ${m.source?`<dt>Source</dt><dd><a href="${esc(m.source)}" target="_blank" rel="noopener">${esc(srcShort(m.source))}</a></dd>`:''}
       <dt>Product</dt><dd>${v(e.product)}${e.domain?` · ${esc(e.domain)}`:''}</dd>
       <dt>Model</dt><dd>${v(e.model)}${e.version?` · v${esc(e.version)}`:''}</dd>
       <dt>Run</dt><dd>${runs.length?runs.map(esc).join('<br>'):nil}</dd>
@@ -5135,8 +5169,9 @@ function rowHtml(d){
     </div>`:'';
   // A planned collection has no pgSTAC items and no tiles — say so instead of
   // offering a checkbox that would switch on an empty layer.
+  const srcU=srcUrlOf(d.id);
   if(d.pend) return `<div class="lwrap pend" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}&#10;${esc(d.why||'Planned; not yet ingested.')}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${srcU?'&#10;'+esc(srcU):''}&#10;${esc(d.why||'Planned; not yet ingested.')}">
       <input type="checkbox" disabled>
       <div class="lbl">
         <div class="ln">${esc(nameOf(d))}</div>
@@ -5150,17 +5185,18 @@ function rowHtml(d){
   const clk=timed?`<span class="lclk${miss?' miss':''}" title="Time-enabled${
       miss?' · no data on the selected date':' · has data on the selected date'}"><svg class="ic"><use href="#i-calendar-clock"/></svg></span>`:'';
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${d.note?'&#10;'+esc(d.note):''}">
+    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${srcU?'&#10;'+esc(srcU):''}${d.note?'&#10;'+esc(d.note):''}">
       <input type="checkbox" data-act="tog" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
         <div class="ln">${esc(nameOf(d))}${sensBadge(d.id)}</div>
         <div class="lm">${esc(meta)}${outTag}</div>
       </div>
-      <span class="lic">${clk}${STACMETA.has(d.id)?`<button class="zb" data-act="prov" title="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:''}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+      <span class="lic">${clk}${srcBtnHtml(srcU)}${STACMETA.has(d.id)?`<button class="zb" data-act="prov" title="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:''}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
     <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
     ${on?scaleRowHtml(r):''}
     ${timeRow}
+    ${on?srcRowHtml(srcU):''}
   </div>`;
 }
 // A series row: the layer row's shape, plus a run/variant picker (pick) or the list of sources
@@ -5185,6 +5221,7 @@ function serRowHtml(d){
       const av=partSpans(s,id), e=av&&av.spans.length?[av.spans[0][0],av.spans[av.spans.length-1][1]-DAY]:null, now=isOnRaw(id);
       return `<div class="lpart${now?' now':''}" title="${esc(id)}${now?' — drawn now':''}"><span>${esc(partLabel(s,id))}</span><span>${
         e?esc(fmtDay(e[0]).slice(0,7)+(e[1]>e[0]?' → '+fmtDay(e[1]).slice(0,7):'')):''}</span></div>`;}).join('')}</div>`:'';
+  const srcU=want.map(srcUrlOf).find(Boolean)||s.parts.map(srcUrlOf).find(Boolean)||null;
   const cur=sp.viz&&(st.cur||serDefault(s));
   const scale=on&&!pick&&cur?lscHtml(cur[0],cur[1],cur[2],sp.unit||'',!!st.cur):'';
   const timeRow=(on&&span&&tDomain)?`<div class="ltime">
@@ -5199,12 +5236,13 @@ function serRowHtml(d){
         <div class="ln">${esc(nameOf(d))}</div>
         <div class="lm">${esc(meta)}${miss?' · <span class="out">no data on this date</span>':''}${fcRowTag(d,span)}</div>
       </div>
-      <span class="lic">${clk}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+      <span class="lic">${clk}${srcBtnHtml(srcU)}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
     ${picker}
     <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(st.opacity*100)}">
     ${scale}${parts}
     ${timeRow}
+    ${on?srcRowHtml(srcU):''}
   </div>`;
 }
 // Min / max / linear-log for the colorbar. Typed in the legend's units (°C for a Kelvin
@@ -5362,6 +5400,7 @@ lyrList.onclick=e=>{
   const tw=e.target.closest('.tourrow');
   if(tw){ const id=tw.dataset.tour; (tour.spec&&tour.spec.id===id)?stopTour():playTourById(id); return; }
   const w=e.target.closest('.lwrap'); if(!w) return;
+  if(e.target.closest('a[href]')) return;                // a source link opens; it is not a toggle
   const act=(e.target.closest('[data-act]')||{dataset:{}}).dataset.act;
   if(act==='op'||act==='pick') return;                   // the slider and the picker handle themselves
   const sr=SER.get(w.dataset.id);

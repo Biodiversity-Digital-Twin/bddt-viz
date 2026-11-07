@@ -1,6 +1,6 @@
 {
  "source": "sync/reference_sync.py",
- "generated": "2026-11-04T22:05:10Z",
+ "generated": "2026-11-07T01:43:59Z",
  "palettes": {
   "GEDI_MU_Color_Index": {
    "url": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
@@ -3054,6 +3054,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_MU_Color_Index.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.3334/ORNLDAAC/2299",
    "palette": "GEDI_MU_Color_Index",
    "categorical": false
   },
@@ -3078,6 +3079,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_SE_Color_Index.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.3334/ORNLDAAC/2299",
    "palette": "GEDI_SE_Color_Index",
    "categorical": false
   },
@@ -3102,6 +3104,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GEDI_RH100_Mean_Color_Index.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.3334/ORNLDAAC/1952",
    "palette": "GEDI_RH100_Mean_Color_Index",
    "categorical": false
   },
@@ -3134,6 +3137,7 @@
    "legend": "https://gibs.earthdata.nasa.gov/legends/MODIS_IGBP_Land_Cover_Type_H.svg",
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_IGBP_Land_Cover_Type.xml",
    "maxzoom": 8,
+   "source_url": "https://doi.org/10.5067/MODIS/MCD12Q1.061",
    "palette": "MODIS_IGBP_Land_Cover_Type",
    "categorical": true
   },
@@ -3158,6 +3162,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GPW_Population_Density_2000.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.7927/H4HX19NJ",
    "palette": "GPW_Population_Density_2000",
    "categorical": false
   },
@@ -3182,6 +3187,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GPW_Population_Density_2020.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.7927/H4HX19NJ",
    "palette": "GPW_Population_Density_2020",
    "categorical": false
   },
@@ -3202,6 +3208,7 @@
    "read": {
     "none": "true-colour picture, no radiance values"
    },
+   "source_url": "https://blackmarble.gsfc.nasa.gov/",
    "matrix_set": "GoogleMapsCompatible_Level8",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
    "format": "image/png",
@@ -3231,6 +3238,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/Landsat_Human_Built-up_And_Settlement_Extent.xml",
    "maxzoom": 12,
    "static": true,
+   "source_url": "https://doi.org/10.7927/H4DN434S",
    "palette": "Landsat_Human_Built-up_And_Settlement_Extent",
    "categorical": true
   },
@@ -3255,6 +3263,7 @@
    "colormap_xml": "https://gibs.earthdata.nasa.gov/colormaps/v1.3/Probabilities_of_Urban_Expansion_2000-2030.xml",
    "maxzoom": 7,
    "static": true,
+   "source_url": "https://doi.org/10.7927/H4Z899CG",
    "palette": "Probabilities_of_Urban_Expansion_2000-2030",
    "categorical": false
   },
@@ -3283,7 +3292,8 @@
    "legend": null,
    "colormap_xml": null,
    "maxzoom": 12,
-   "static": true
+   "static": true,
+   "source_url": "https://doi.org/10.5067/ASTER/ASTGTM.003"
   },
   {
    "id": "gibs_Reference_Features",
@@ -3301,6 +3311,7 @@
    "read": {
     "none": "map overlay"
    },
+   "source_url": "https://www.openstreetmap.org/copyright",
    "matrix_set": "GoogleMapsCompatible_Level9",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Features/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
@@ -3325,6 +3336,7 @@
    "read": {
     "none": "map overlay"
    },
+   "source_url": "https://www.openstreetmap.org/copyright",
    "matrix_set": "GoogleMapsCompatible_Level9",
    "tiles": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Reference_Labels/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
    "format": "image/png",
@@ -3345,6 +3357,7 @@
    "tiles": "https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/The_World_Database_of_Protected_Areas/MapServer/tile/{z}/{y}/{x}",
    "maxzoom": 12,
    "src": "UNEP-WCMC & IUCN, Protected Planet",
+   "source_url": "https://www.protectedplanet.net/en/thematic-areas/wdpa",
    "attribution": "UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas, protectedplanet.net",
    "legend": {
     "classes": [
@@ -3382,6 +3395,7 @@
    "tiles": "https://storage.googleapis.com/earthenginepartners-hansen/tiles/gfc_v1.12/loss_alpha/{z}/{x}/{y}.png",
    "maxzoom": 12,
    "src": "Hansen et al. 2013, UMD / Google / USGS / NASA",
+   "source_url": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/download.html",
    "attribution": "Hansen/UMD/Google/USGS/NASA, Global Forest Change 2000–2024 v1.12",
    "period": "2001 → 2024",
    "legend": {
@@ -3414,6 +3428,7 @@
    "maxzoom": 12,
    "tile_size": 512,
    "src": "Copernicus DEM GLO-30 (ESA), tiled by Mapterhorn",
+   "source_url": "https://doi.org/10.5270/ESA-c5d3d65",
    "attribution": "Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; tiles © Mapterhorn",
    "dem": {
     "encoding": "terrarium",
@@ -3537,6 +3552,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -3637,6 +3653,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -3737,6 +3754,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -3825,6 +3843,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -3934,6 +3953,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -4041,6 +4061,7 @@
    ],
    "src": "EC JRC, Tropical Moist Forest dataset (Vancutsem et al. 2021)",
    "attribution": "EC JRC TMF, Vancutsem et al. 2021",
+   "source_url": "https://forobs.jrc.ec.europa.eu/TMF",
    "kind": "xyz"
   },
   {
@@ -4053,6 +4074,7 @@
    "stands_in": "D5 habitat and corridors: observed movement",
    "src": "Movebank Data Repository (CC0 1.0)",
    "attribution": "Schloesing E et al. 2024, Movebank Data Repository, doi:10.5441/001/1.278; Schloesing et al. 2023, Ecol Evol 13(7):e10240",
+   "source_url": "https://doi.org/10.5441/001/1.278",
    "t0": "2020-01-10",
    "t1": "2020-01-31",
    "bbox": [
@@ -4088,6 +4110,7 @@
    "stands_in": "D5 habitat and corridors: observed movement",
    "src": "Movebank Data Repository (CC0 1.0)",
    "attribution": "Schloesing E et al. 2024, Movebank Data Repository, doi:10.5441/001/1.278; Schloesing et al. 2023, Ecol Evol 13(7):e10240",
+   "source_url": "https://doi.org/10.5441/001/1.278",
    "t0": "2020-01-10",
    "t1": "2020-01-31",
    "bbox": [
@@ -4123,6 +4146,7 @@
    "stands_in": "D5 habitat and corridors: observed movement",
    "src": "Movebank Data Repository (CC0 1.0)",
    "attribution": "Berthold P, Kaatz C, Kaatz M, Querner U, van den Bossche W, Chernetsov N, Fiedler W, Wikelski M 2022, Study \"MPIAB Argos white stork tracking (1991-2017)\", Movebank Data Repository, doi:10.5441/001/1.k29d81dh",
+   "source_url": "https://doi.org/10.5441/001/1.k29d81dh",
    "t0": "1992-08-23",
    "t1": "2015-09-01",
    "bbox": [
@@ -4159,6 +4183,7 @@
    "stands_in": "D5 habitat and corridors: observed movement",
    "src": "Movebank Data Repository (CC0 1.0)",
    "attribution": "Iwajomo SB, Willemoes M, Ottosson U, Strandberg R, Thorup K 2017, Movebank Data Repository, doi:10.5441/001/1.b800b7c3; Iwajomo et al. 2018, Ibis 160:769",
+   "source_url": "https://doi.org/10.5441/001/1.b800b7c3",
    "t0": "2013-05-29",
    "t1": "2017-06-28",
    "bbox": [
@@ -4195,6 +4220,7 @@
    "stands_in": "D5 habitat and corridors: observed movement",
    "src": "Movebank Data Repository (CC0 1.0)",
    "attribution": "Meier CM, Liechti F et al. 2020, Movebank Data Repository: Alpine swift colony studies Pirasali (doi:10.5441/001/1.34k562m5), Sofia (1.7kd62k00), Baden (1.d6n476k0), Luzern (1.21nq5932), Lenzburg (1.31v444sc)",
+   "source_url": "https://doi.org/10.5441/001/1.34k562m5",
    "t0": "2014-09-16",
    "t1": "2017-05-08",
    "bbox": [
