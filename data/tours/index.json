@@ -1,0 +1,11 @@
+{
+  "_note": "Tours the viewer offers in its layer tree. A static server cannot list data/tours/, so add each new tour here too. A tour with no `event` goes in the Guided Tour group at the top of the tree; with `event`, it heads the group whose layer ids start with that prefix.",
+  "tours": [
+    {
+      "id": "connected_forests",
+      "title": "Connected Forests",
+      "shots": 14,
+      "duration_s": 202.0
+    }
+  ]
+}
