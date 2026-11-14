@@ -29,6 +29,7 @@ goes, and the order of work.
 | path | what |
 |---|---|
 | `web/` | the map (`index.html`), a range-capable dev server (`serve-local.py`) and a mock ESDT Record (`mock-record.py`) |
+| `copilot/` | the BDDT Assistant server: `POST /copilot` answered by Claude on Bedrock over this repo's data, plus the static map ([below](#bddt-assistant)) |
 | `adk/` | Google ADK agent that drives ingest and the map through MCP tools (CZDT; pattern for the Assistant Service) ([adk/ADK.md](adk/ADK.md)) |
 | `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools |
 | `sync/` | `reference_sync.py` writes the reference layers; `mission_sync.py` mirrors an MMGIS mission's config; `upstream_watch.py` reports each MMGIS release |
@@ -63,9 +64,31 @@ Where the layers come from, per load (all optional):
 | `layer=<id>[,…]` (+ `t=<day>`) | layers to switch on at load, and the day to show |
 | `ref=0` | leave out the reference layers |
 | `#s=<ViewState>` | the full view: layers, styles, time, camera (see below). Wins over `layer` and `t` |
+| `copilot=<server>` | the BDDT Assistant server, when it is not the page's own origin |
 
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.
+
+## BDDT Assistant
+
+The robot in the left rail opens a chat window. Type, press the mic to say one question, or
+press the voice button for a hands-free conversation (listen, answer, speak, listen; say
+"stop" to end). Voice uses the browser's Web Speech API: Chrome, Edge or Safari, over https or
+localhost.
+
+Without a server it answers from a built-in command router: show or hide layers, fly to a
+place, set the date, 2D/3D, theme and the guided tour. With `copilot/bddt_copilot.py` it asks
+Claude (Opus 5.5 on Amazon Bedrock), which reads `data/reference.json`, the tracking files and
+the tours, and moves the map with its answer:
+
+```bash
+python3 -m venv copilot/.venv && copilot/.venv/bin/pip install "anthropic[bedrock]"
+copilot/.venv/bin/python copilot/bddt_copilot.py      # then open http://localhost:8765/web/index.html
+copilot/.venv/bin/python copilot/bddt_copilot.py --ask "Which animals reach the Congo forests?"
+```
+
+It serves the map too, so the page finds `/copilot` on its own origin. Settings are in the
+module docstring.
 
 ## STAC layers
 
@@ -213,4 +236,5 @@ plugins, and core changes are reserved for existing surfaces such as `QueryURL` 
 
 None are committed. The ADK agent reads `CZDT_MCP_URL` / `CZDT_LITELLM_*` from the
 environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`, which is
-gitignored and written by the host.
+gitignored and written by the host. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
+`.env.bedrock` (gitignored, `.env*`); the token stays on the server.

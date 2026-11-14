@@ -9,3 +9,5 @@ adk/adk_agents/**/.adk/
 web/cesium-token.js
 # Movebank downloads (sync/tracking_sync.py)
 sync/.cache/
+# BDDT Assistant server venv (copilot/bddt_copilot.py)
+copilot/.venv/

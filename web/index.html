@@ -275,6 +275,93 @@ button{font-family:inherit;cursor:pointer}
 @keyframes tourIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes tourText{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tour,.tour.swap .tour-title,.tour.swap .tour-cap{animation:none}}
+/* BDDT Assistant: MMGIS AgentChat's robot launcher and floating chat window (as ported to the CZDT
+   console), plus a voice mode. Bottom-right, clear of the layer panel (left) and the tour card. */
+#mmRail #copBtn{color:var(--color-c-ink)}
+#copBtn.ping .ic{animation:copPing 1.2s ease-out 2}
+#copBtn.talk::after{content:'';position:absolute;inset:3px;border-radius:8px;border:2px solid var(--color-c);animation:copRing 1.6s ease-out infinite;pointer-events:none}
+#mmRail #copBtn{position:relative}
+@keyframes copPing{0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(1)}}
+@keyframes copRing{0%{opacity:.9;transform:scale(.85)}100%{opacity:0;transform:scale(1.25)}}
+.cop{position:absolute;right:12px;bottom:calc(var(--mm-bottom) + 48px);z-index:615;
+  width:360px;height:min(480px,calc(100% - var(--mm-bottom) - 104px));display:flex;flex-direction:column;
+  background:var(--color-a);color:var(--color-f);
+  border:1px solid var(--color-a1);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.45);
+  overflow:hidden;animation:tourIn .35s cubic-bezier(.2,.7,.2,1);font-size:13px}
+.cop[hidden]{display:none}
+#map.cop-on .tour{left:calc((100% - 384px) / 2);width:min(640px,calc(100% - 420px))}
+@media (max-width:900px){#map.cop-on .tour{left:50%;width:min(640px,calc(100% - 32px))}}
+.cop.min{height:auto}
+.cop.min>:not(.cop-hd){display:none}
+.cop-hd{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 10px;cursor:move;user-select:none;
+  background:var(--color-a-5);border-bottom:1px solid var(--color-a1)}
+.cop-av{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--color-a1);color:var(--color-c)}
+.cop-av .ic{width:18px;height:18px}
+.cop-tt{flex:1;min-width:0;line-height:1.15}
+.cop-tt b{display:block;font-size:13px;color:var(--ink)}
+.cop-tt small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cop-hd button{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--color-a1);
+  border-radius:7px;background:transparent;color:var(--color-f);cursor:pointer}
+.cop-hd button:hover{border-color:var(--color-c);color:var(--color-c-ink)}
+.cop-hd button .ic{width:16px;height:16px}
+.cop-hd button[disabled]{opacity:.4;cursor:default}
+.cop-hd .cop-talk.on{background:var(--color-c);border-color:var(--color-c);color:#06131a}
+.cop-tx{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
+.cop-empty{color:var(--muted);font-size:12.5px;line-height:1.5;padding:4px 2px}
+.cop-m{display:flex;gap:7px;align-items:flex-end;max-width:100%}
+.cop-m.u{justify-content:flex-end}
+.cop-m .cop-av{width:22px;height:22px}
+.cop-m .cop-av .ic{width:14px;height:14px}
+.cop-b{max-width:82%;padding:7px 10px;border-radius:10px;line-height:1.45;overflow-wrap:anywhere}
+.cop-m.u .cop-b{background:var(--color-o);color:#fff;border-bottom-right-radius:3px}
+.cop-m.u .cop-b .ic{width:12px;height:12px;vertical-align:-2px;margin-right:4px;opacity:.8}
+.cop-m.a .cop-b{background:var(--color-a1-5);border-bottom-left-radius:3px}
+.cop-m.s .cop-b{background:transparent;border:1px dashed var(--color-a2);color:var(--muted);font-size:12px}
+.cop-b b{color:var(--ink)}
+.cop-b ul{margin:4px 0 0;padding-left:16px}
+.cop-tools{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+.cop-tools i{font:10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;padding:2px 6px;border-radius:4px;
+  background:var(--color-a-5);border:1px solid var(--color-a1);color:var(--color-a5);opacity:.35;transition:opacity .25s,color .25s}
+.cop-tools i.run{opacity:1;color:var(--color-c-ink)}
+.cop-tools i.ok{opacity:1;color:var(--good)}
+.cop-tools i.ok::before{content:'✓ '}
+.cop-tools i.bad{opacity:1;color:var(--serious)}
+.cop-tools i.bad::before{content:'✕ '}
+.cop-think{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.cop-think .spin{width:12px;height:12px}
+/* Voice strip: what the mic hears (interim words) and what state the conversation is in. */
+.cop-vo{display:flex;align-items:center;gap:9px;padding:7px 10px;border-top:1px solid var(--color-a1);background:var(--color-a-5);min-height:34px}
+.cop-vo[hidden]{display:none}
+.cop-vo .bars{flex:none;display:flex;align-items:center;gap:2px;height:16px}
+.cop-vo .bars i{width:3px;height:4px;border-radius:2px;background:var(--color-a5)}
+.cop-vo.listen .bars i{background:var(--color-c);animation:copBar .9s ease-in-out infinite}
+.cop-vo.speak .bars i{background:var(--good);animation:copBar .6s ease-in-out infinite}
+.cop-vo .bars i:nth-child(2){animation-delay:.15s}.cop-vo .bars i:nth-child(3){animation-delay:.3s}
+.cop-vo .bars i:nth-child(4){animation-delay:.45s}.cop-vo .bars i:nth-child(5){animation-delay:.6s}
+@keyframes copBar{0%,100%{height:4px}50%{height:15px}}
+.cop-vo .st{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cop-vo .st em{font-style:normal;color:var(--ink)}
+.cop-vo button{flex:none;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--color-a1);background:transparent;color:var(--color-f);cursor:pointer}
+.cop-vo button:hover{border-color:var(--serious);color:var(--serious)}
+.cop-chips{padding:6px 10px 2px;display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--color-a1)}
+.cop-chips:empty{display:none}
+.cop-chips button{text-align:left;font-size:11.5px;line-height:1.3;padding:4px 8px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--color-a1);background:transparent;color:var(--color-f)}
+.cop-chips button:hover{border-color:var(--color-c);color:var(--color-c-ink)}
+.cop-in{display:flex;gap:6px;padding:8px 10px 10px}
+.cop-in input{flex:1;min-width:0;padding:7px 9px;border-radius:7px;border:1px solid var(--color-a1);
+  background:var(--color-a-5);color:var(--ink);font:inherit}
+.cop-in input:focus{outline:none;border-color:var(--color-c)}
+.cop-in button{display:grid;place-items:center;width:34px;padding:0;border:0;border-radius:7px;
+  background:var(--color-c);color:#06131a;cursor:pointer}
+.cop-in .cop-mic{background:transparent;border:1px solid var(--color-a1);color:var(--color-f)}
+.cop-in .cop-mic:hover{border-color:var(--color-c);color:var(--color-c-ink)}
+.cop-in .cop-mic.on{background:var(--serious);border-color:var(--serious);color:#fff;animation:copPing 1.2s ease-out infinite}
+.cop-in button .ic{width:16px;height:16px}
+.cop-in button[disabled]{opacity:.4;cursor:default}
+@media (max-width:600px){.cop{left:8px;right:8px;width:auto;height:min(400px,58%)}}
+@media (prefers-reduced-motion:reduce){.cop,#copBtn.ping .ic,#copBtn.talk::after,.cop-vo .bars i,.cop-in .cop-mic.on{animation:none}}
 #tSnap .x{margin-left:8px;cursor:pointer;opacity:.7;display:inline-flex;vertical-align:-3px}
 #tSnap .x .ic{width:13px;height:13px}
 #tSnap .x:hover{opacity:1}
@@ -1149,6 +1236,15 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z"/></symbol>
   <symbol id="i-map-legend" viewBox="0 0 24 24"><path d="M9,3L3.36,4.9C3.15,4.97 3,5.15 3,5.38V20.5A0.5,0.5 0 0,0 3.5,21L3.66,20.97L9,18.9L15,21L20.64,19.1C20.85,19.03 21,18.85 21,18.62V3.5A0.5,0.5 0 0,0 20.5,3L20.34,3.03L15,5.1L9,3M8,5.45V17.15L5,18.31V6.46L8,5.45M10,5.47L14,6.87V18.53L10,17.13V5.47M19,5.7V17.54L16,18.55V6.86L19,5.7M7.46,6.3L5.57,6.97V9.12L7.46,8.45V6.3M7.46,9.05L5.57,9.72V11.87L7.46,11.2V9.05M7.46,11.8L5.57,12.47V14.62L7.46,13.95V11.8M7.46,14.55L5.57,15.22V17.37L7.46,16.7V14.55Z"/></symbol>
   <symbol id="i-link-variant" viewBox="0 0 24 24"><path d="M10.59,13.41C11,13.8 11,14.44 10.59,14.83C10.2,15.22 9.56,15.22 9.17,14.83C7.22,12.88 7.22,9.71 9.17,7.76V7.76L12.71,4.22C14.66,2.27 17.83,2.27 19.78,4.22C21.73,6.17 21.73,9.34 19.78,11.29L18.29,12.78C18.3,11.96 18.17,11.14 17.89,10.36L18.36,9.88C19.54,8.71 19.54,6.81 18.36,5.64C17.19,4.46 15.29,4.46 14.12,5.64L10.59,9.17C9.41,10.34 9.41,12.24 10.59,13.41M13.41,9.17C13.8,8.78 14.44,8.78 14.83,9.17C16.78,11.12 16.78,14.29 14.83,16.24V16.24L11.29,19.78C9.34,21.73 6.17,21.73 4.22,19.78C2.27,17.83 2.27,14.66 4.22,12.71L5.71,11.22C5.7,12.04 5.83,12.86 6.11,13.65L5.64,14.12C4.46,15.29 4.46,17.19 5.64,18.36C6.81,19.54 8.71,19.54 9.88,18.36L13.41,14.83C14.59,13.66 14.59,11.76 13.41,10.59C13,10.2 13,9.56 13.41,9.17Z"/></symbol>
+  <!-- BDDT Assistant glyphs (Material Design Icons): mdi-robot-outline is MMGIS AgentChat's launcher and avatar. -->
+  <symbol id="i-robot-outline" viewBox="0 0 24 24"><path d="M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></symbol>
+  <symbol id="i-trash-can-outline" viewBox="0 0 24 24"><path d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"/></symbol>
+  <symbol id="i-window-minimize" viewBox="0 0 24 24"><path d="M20,14H4V10H20"/></symbol>
+  <symbol id="i-microphone" viewBox="0 0 24 24"><path d="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z"/></symbol>
+  <symbol id="i-account-voice" viewBox="0 0 24 24"><path d="M9,5A4,4 0 0,1 13,9A4,4 0 0,1 9,13A4,4 0 0,1 5,9A4,4 0 0,1 9,5M9,15C11.67,15 17,16.34 17,19V21H1V19C1,16.34 6.33,15 9,15M16.76,5.36C18.78,7.56 18.78,10.61 16.76,12.63L15.08,10.94C15.92,9.76 15.92,8.23 15.08,7.05L16.76,5.36M20.07,2C24,6.05 23.97,12.11 20.07,16L18.44,14.37C21.21,11.19 21.21,6.65 18.44,3.63L20.07,2Z"/></symbol>
+  <symbol id="i-volume-high" viewBox="0 0 24 24"><path d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/></symbol>
+  <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M12,4L9.91,6.09L12,8.18M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.46 14,18.7V20.77C15.38,20.45 16.63,19.82 17.68,18.96L19.73,21L21,19.73L12,10.73M19,12C19,12.94 18.8,13.82 18.46,14.64L19.97,16.15C20.62,14.91 21,13.5 21,12C21,7.72 18,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.5,12.43 16.5,12.21 16.5,12Z"/></symbol>
   <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z"/></symbol>
   <symbol id="i-help-rhombus-outline" viewBox="0 0 24 24"><path d="M11 15.5H12.5V17H11V15.5M12 6.95C14.7 7.06 15.87 9.78 14.28 11.81C13.86 12.31 13.19 12.64 12.85 13.07C12.5 13.5 12.5 14 12.5 14.5H11C11 13.65 11 12.94 11.35 12.44C11.68 11.94 12.35 11.64 12.77 11.31C14 10.18 13.68 8.59 12 8.46C11.18 8.46 10.5 9.13 10.5 9.97H9C9 8.3 10.35 6.95 12 6.95M12 2C11.5 2 11 2.19 10.59 2.59L2.59 10.59C1.8 11.37 1.8 12.63 2.59 13.41L10.59 21.41C11.37 22.2 12.63 22.2 13.41 21.41L21.41 13.41C22.2 12.63 22.2 11.37 21.41 10.59L13.41 2.59C13 2.19 12.5 2 12 2M12 4L20 12L12 20L4 12Z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></symbol>
@@ -1231,6 +1327,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
                     data-empty="Legend — nothing to show until a layer is visible"
                     title="Legend"><svg class="ic"><use href="#i-map-legend"/></svg></button>
             <button class="mm-tool" id="mmArea" title="Area — draw a box on the map to find data in it (catalog, NASA CMR)"><svg class="ic"><use href="#i-bbox"/></svg></button>
+            <!-- MMGIS AgentChat's launcher: the robot opens the BDDT Assistant window (chat + voice). -->
+            <button class="mm-tool" id="copBtn" type="button" title="BDDT Assistant — ask about the map by text or voice"
+                    aria-label="Open BDDT Assistant" aria-expanded="false"><svg class="ic"><use href="#i-robot-outline"/></svg></button>
           </div>
           <div class="mm-grp mm-bot">
             <button class="mm-tool" id="mmLink" title="Copy a deep link to this exact view"><svg class="ic"><use href="#i-link-variant"/></svg></button>
@@ -9610,6 +9709,497 @@ vizBooted.then(async()=>{
   vizEmit('ready',{version:VIZ_API_VERSION});
   vizHashSoon();
 });
+
+// ---------- BDDT Assistant ----------
+// MMGIS AgentChat's robot launcher and floating chat window, as ported to the CZDT console
+// (CZDT-agent-demo/mmgis-lite 1aae425), with a voice mode added.
+//  · Answers: with a server that has POST /copilot (copilot/bddt_copilot.py: Claude on Bedrock
+//    over the repo's data; or the CZDT MCP server) — {messages, state, selection, catalog, voice}
+//    in, {reply, tools, cmds} out — the reply's map commands are played through applyCmd. Without one (the static viewer), a built-in
+//    command router answers: layers on/off, fly to a place, dates, 2D/3D, theme, the tour.
+//  · Voice: the mic button dictates one question; the voice button starts a hands-free
+//    conversation — listen, answer, speak the answer, listen again — until "stop" or End.
+//    Web Speech API (Chrome, Edge, Safari); it needs https or localhost.
+const COP_TOUR='connected_forests';
+// Where /copilot lives: ?copilot=<url>, else the agent bridge (?bridge= / ?eph=), else this page's own
+// origin — copilot/bddt_copilot.py serves the viewer and /copilot together. A static host answers
+// GET /copilot with a 404 and the built-in router takes over.
+const COP_EXPLICIT=(()=>{ const u=(new URLSearchParams(location.search).get('copilot')||'').trim().replace(/\/+$/,'').replace(/\/copilot$/,'');
+  return /^https?:\/\//i.test(u)?u:''; })()||MCP_BASE;
+const COP_BASE=COP_EXPLICIT||(/^https?:$/.test(location.protocol)?location.origin:'');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const TTS=window.speechSynthesis||null;
+const cop={el:null,msgs:[],busy:false,gen:0,live:null,sel:null,clickHooked:false,fellBack:false,
+  talk:false,rec:null,recMode:null,heard:'',speaking:false,idle:0,
+  mute:(()=>{ try{ return localStorage.getItem('bddt.copMute')==='1'; }catch(_){ return false; } })()};
+const copSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const copReduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function copMd(t){
+  // Just enough Markdown for an answer: **bold**, "- " bullets, line breaks. Escaped first.
+  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n');
+  let out='', inList=false;
+  for(const l of lines){
+    const m=l.match(/^\s*[-•*]\s+(.*)$/);
+    if(m){ if(!inList){ out+='<ul>'; inList=true; } out+=`<li>${m[1]}</li>`; continue; }
+    if(inList){ out+='</ul>'; inList=false; }
+    out+=l.trim()?l+'<br>':'<br>';
+  }
+  if(inList) out+='</ul>';
+  return out.replace(/(<br>)+$/,'').replace(/(<br>){3,}/g,'<br><br>');
+}
+function copBuild(){
+  if(cop.el) return cop.el;
+  const el=document.createElement('section');
+  el.className='cop'; el.id='copWin'; el.hidden=true;
+  el.setAttribute('role','dialog'); el.setAttribute('aria-label','BDDT Assistant');
+  el.innerHTML=`<header class="cop-hd"><div class="cop-av">${ic('robot-outline')}</div>
+      <div class="cop-tt"><b>BDDT Assistant</b><small></small></div>
+      <button class="cop-talk" title="Voice conversation — talk hands-free; say “stop” to end">${ic('account-voice')}</button>
+      <button class="cop-mute"></button>
+      <button class="cop-clr" title="Clear the conversation">${ic('trash-can-outline')}</button>
+      <button class="cop-min" title="Minimize">${ic('window-minimize')}</button>
+      <button class="cop-x" title="Close">${ic('close')}</button></header>
+    <div class="cop-tx" aria-live="polite"></div>
+    <div class="cop-vo" hidden><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="st"></span><button type="button">End</button></div>
+    <div class="cop-chips"></div>
+    <form class="cop-in"><input type="text" autocomplete="off" maxlength="600" placeholder="Ask the Assistant">
+      <button type="button" class="cop-mic" title="Speak a question">${ic('microphone')}</button>
+      <button type="submit" class="cop-send" title="Send">${ic('send')}</button></form>`;
+  document.getElementById('map').appendChild(el);
+  cop.el=el;
+  el.querySelector('.cop-x').onclick=()=>copShow(false);
+  el.querySelector('.cop-min').onclick=()=>el.classList.toggle('min');
+  el.querySelector('.cop-clr').onclick=()=>{ if(cop.busy) return; cop.msgs=[]; copRender(); };
+  el.querySelector('.cop-talk').onclick=()=>copTalk(!cop.talk);
+  el.querySelector('.cop-mute').onclick=()=>{
+    cop.mute=!cop.mute; try{ localStorage.setItem('bddt.copMute',cop.mute?'1':'0'); }catch(_){}
+    if(cop.mute) copHush(); copRender();
+  };
+  el.querySelector('.cop-mic').onclick=()=>{
+    if(cop.rec&&cop.recMode==='dictate'){ cop.rec.stop(); return; }   // second tap: done talking
+    if(cop.talk) copTalk(false);
+    copHush(); copListen('dictate');
+  };
+  el.querySelector('.cop-vo button').onclick=()=>{ if(cop.talk) copTalk(false); else{ copHush(); copStopListen(); } };
+  el.querySelector('.cop-in').onsubmit=e=>{ e.preventDefault(); const i=el.querySelector('.cop-in input'); const t=i.value; i.value=''; copSend(t); };
+  el.querySelector('.cop-chips').onclick=e=>{ const b=e.target.closest('button[data-q]'); if(b) copSend(b.dataset.q); };
+  el.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(cop.talk||cop.speaking||cop.rec)){ copTalk(false); copHush(); copStopListen(); e.stopPropagation(); } });
+  copDrag(el);
+  return el;
+}
+// Drag by the header, kept inside the map.
+function copDrag(el){
+  const hd=el.querySelector('.cop-hd');
+  hd.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')) return;
+    const host=document.getElementById('map').getBoundingClientRect(), r=el.getBoundingClientRect();
+    const dx=e.clientX-r.left, dy=e.clientY-r.top;
+    hd.setPointerCapture(e.pointerId);
+    const mv=ev=>{
+      const x=Math.max(0,Math.min(host.width-r.width,ev.clientX-host.left-dx));
+      const y=Math.max(40,Math.min(host.height-40,ev.clientY-host.top-dy));
+      Object.assign(el.style,{left:x+'px',top:y+'px',bottom:'auto',right:'auto'});
+    };
+    const up=()=>{ hd.removeEventListener('pointermove',mv); hd.removeEventListener('pointerup',up); };
+    hd.addEventListener('pointermove',mv); hd.addEventListener('pointerup',up);
+  });
+}
+function copShow(on){
+  const el=copBuild();
+  el.hidden=!on; if(on) el.classList.remove('min');
+  document.getElementById('map').classList.toggle('cop-on',on);
+  const b=document.getElementById('copBtn');
+  b.classList.toggle('on',on); b.setAttribute('aria-expanded',String(on));
+  if(on){ copHookClicks(); copProbe(); copRender(); setTimeout(()=>el.querySelector('.cop-in input')?.focus(),50); }
+  else{ copTalk(false); copHush(); copStopListen(); }
+}
+// The last spot clicked, for "what about here?" on the server; a drawn box (Area tool) wins.
+function copHookClicks(){
+  if(cop.clickHooked||!map) return;
+  cop.clickHooked=true;
+  map.on('click',e=>{ cop.sel={lon:+e.lngLat.lng.toFixed(5),lat:+e.lngLat.lat.toFixed(5),t:new Date().toISOString()}; });
+}
+function copSelection(){
+  if(Array.isArray(areaBox)) return {kind:'bbox',bbox:areaBox};
+  return cop.sel;
+}
+async function copProbe(){
+  if(cop.live!==null) return;
+  if(!COP_BASE){ cop.live=false; copRender(); return; }
+  try{ const r=await withTimeout(fetch(`${COP_BASE}/copilot`,{cache:'no-store',mode:'cors'}),5000);
+       const j=r.ok?await r.json():null; cop.live=!!(j&&j.live); cop.model=j&&j.model||''; }catch(_){ cop.live=false; }
+  copRender();
+}
+const COP_CHIPS=['Play the Connected Forests tour','Show the stork tracks','Fly to Central Africa','What layers are on?','Switch to 3D','What can you do?'];
+function copRender(){
+  const el=cop.el; if(!el||el.hidden) return;
+  const mode=cop.live?`Live · ${cop.model?cop.model.replace(/^claude-/,'Claude ').replace(/-(\d)-(\d)$/,' $1.$2').replace(/\b[a-z]/g,c=>c.toUpperCase()):'BDDT server'}`:cop.live===false?'Built-in map commands':'Connecting…';
+  el.querySelector('.cop-tt small').textContent=mode+(SR?' · voice':'');
+  const tx=el.querySelector('.cop-tx');
+  tx.innerHTML=cop.msgs.length?cop.msgs.map(copMsgHtml).join('')
+    :`<div class="cop-empty">Ask about the map, or tell it what to show: <b>“show the stork tracks”</b>, <b>“fly to Gabon”</b>, <b>“go to March 2016”</b>, <b>“play the tour”</b>.${SR?` Press ${ic('microphone')} to say one thing, or ${ic('account-voice')} to talk hands-free.`:''}</div>`;
+  if(cop.busy==='think') tx.insertAdjacentHTML('beforeend',`<div class="cop-think"><span class="spin"></span><span class="cop-el">${cop.live?'Working with the data tools…':'Working…'}</span></div>`);
+  tx.scrollTop=tx.scrollHeight;
+  el.querySelector('.cop-chips').innerHTML=cop.msgs.length?''
+    :COP_CHIPS.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  el.querySelector('.cop-send').disabled=!!cop.busy;
+  const talk=el.querySelector('.cop-talk'), mic=el.querySelector('.cop-mic');
+  talk.classList.toggle('on',cop.talk); talk.setAttribute('aria-pressed',String(cop.talk));
+  talk.disabled=mic.disabled=!SR;
+  if(!SR) talk.title=mic.title='Voice needs speech recognition (Chrome, Edge or Safari, over https or localhost)';
+  mic.classList.toggle('on',!!cop.rec&&cop.recMode==='dictate');
+  const mute=el.querySelector('.cop-mute');
+  mute.innerHTML=ic(cop.mute?'volume-off':'volume-high');
+  mute.title=cop.mute?'Spoken answers are off — turn on':'Spoken answers are on — turn off';
+  mute.disabled=!TTS;
+  copVoiceStrip();
+  document.getElementById('copBtn')?.classList.toggle('talk',cop.talk);
+}
+// The strip under the transcript: listening (with the words as they are heard), speaking, waiting.
+function copVoiceStrip(){
+  const vo=cop.el&&cop.el.querySelector('.cop-vo'); if(!vo) return;
+  const st=cop.rec?'listen':cop.speaking?'speak':cop.talk?'wait':'';
+  vo.hidden=!st; vo.className='cop-vo '+st;
+  const heard=cop.heard?` <em>“${esc(cop.heard)}”</em>`:'';
+  vo.querySelector('.st').innerHTML=st==='listen'?(cop.recMode==='talk'?'Listening…':'Listening — tap the mic when done')+heard
+    :st==='speak'?'Speaking… (Esc to interrupt)':cop.busy?'Thinking…':'Conversation on';
+  vo.querySelector('button').textContent=cop.talk?'End':'Stop';
+}
+function copMsgHtml(m){
+  if(m.role==='system') return `<div class="cop-m s"><div class="cop-b">${esc(m.text)}</div></div>`;
+  if(m.role==='user') return `<div class="cop-m u"><div class="cop-b">${m.voice?ic('microphone'):''}${esc(m.text)}</div></div>`;
+  const tools=(m.tools||[]).length?`<div class="cop-tools">${m.tools.map(t=>`<i class="${t.st||''}">${esc(t.name)}</i>`).join('')}</div>`:'';
+  return `<div class="cop-m a"><div class="cop-av">${ic('robot-outline')}</div><div class="cop-b">${tools}${copMd(m.shown??m.text??'')}</div></div>`;
+}
+// Tick the tool chips one by one, then stream the answer.
+async function copPlayAnswer(m,my){
+  cop.msgs.push(m); copRender();
+  for(const t of m.tools||[]){
+    t.st='run'; copRender(); await copSleep(copReduced()?0:380); if(my!==cop.gen) return;
+    t.st=t.ok===false?'bad':'ok'; copRender();
+  }
+  const full=m.text||''; m.shown='';
+  if(!copReduced()) for(let k=0;k<full.length;k+=6){ if(my!==cop.gen){ m.shown=full; return; } m.shown=full.slice(0,k); copRender(); await copSleep(18); }
+  m.shown=full; copRender();
+}
+// The layers this viewer can draw, for the server's set_map_layers and the built-in router.
+function copRows(){
+  const seen=new Set(), out=[];
+  for(const d of [...CAT,...DATA]){
+    if(!d||seen.has(d.id)||d.pend) continue; seen.add(d.id);
+    let n=d.id; try{ n=nameOf(d)||d.id; }catch(_){}
+    out.push({d,name:n});
+  }
+  return out;
+}
+function copCatalog(){ return copRows().slice(0,400).map(({d,name})=>[d.id,name,d.cat||'',d.t0||'',d.t1||'']); }
+function copState(){
+  let view=null, time=null; try{ view=vizView(); }catch(_){} try{ time=vizTime(); }catch(_){}
+  return {view,time,layers:stack.filter(id=>active.get(id)?.visible).map(id=>({id,name:copName(id)})),
+          tour:tour.spec?{id:tour.spec.id,shot:tour.i,paused:tour.paused}:null};
+}
+const copName=id=>{ const r=active.get(id); try{ return r?nameOf(r.d):id; }catch(_){ return id; } };
+
+// --- built-in router (no server) -----------------------------------------------------------
+const COP_PLACES=Object.entries({
+  'central african republic':[14.4,2.2,27.5,11],'democratic republic of the congo':[12.2,-13.5,31.3,5.4],
+  'republic of the congo':[11,-5.1,18.7,3.7],'equatorial guinea':[9.3,0.9,11.4,2.4],
+  'central africa':[8,-13,31,8],'congo basin':[10,-8,31,6],'west africa':[-18,4,16,20],'east africa':[28,-12,52,15],
+  'drc':[12.2,-13.5,31.3,5.4],'congo':[11,-5.1,18.7,3.7],'gabon':[8.7,-4,14.5,2.3],'cameroon':[8.5,1.6,16.2,13.1],
+  'uganda':[29.5,-1.5,35,4.2],'rwanda':[28.8,-2.9,30.9,-1],'kenya':[33.9,-4.7,41.9,5],'tanzania':[29.3,-11.8,40.5,-1],
+  'nigeria':[2.7,4.2,14.7,13.9],'ghana':[-3.3,4.7,1.2,11.2],'ivory coast':[-8.6,4.3,-2.5,10.7],'chad':[13.5,7.4,24,23.5],
+  'sahara':[-15,15,35,30],'sahel':[-17,10,38,18],'south africa':[16.4,-34.9,32.9,-22.1],'africa':[-20,-36,56,38],
+  'europe':[-12,35,35,62],'switzerland':[5.9,45.8,10.5,47.8],'germany':[5.9,47.3,15,55.1],'bulgaria':[22.3,41.2,28.6,44.2],
+  'turkey':[26,36,45,42],'spain':[-9.4,36,3.3,43.8],'france':[-4.8,42.3,8.2,51.1],'mediterranean':[-6,30,36,46],
+  'world':[-180,-60,180,75],'globe':[-180,-60,180,75],'earth':[-180,-60,180,75]
+}).sort((a,b)=>b[0].length-a[0].length);
+const COP_STOPW=new Set(('the a an of on in to for and me please can you could would will show display add turn switch put '+
+  'layer layers map data dataset hide remove off only just with my some is are was what which where let see i want '+
+  'go fly zoom take move pan over now also too onto enable disable load open drop toggle bring up up back').split(' '));
+const copNorm=t=>String(t||'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9.\-\s']/g,' ').replace(/\s+/g,' ').trim();
+const copStem=w=>w.length>4?w.replace(/(ies)$/,'y').replace(/(es|s)$/,''):w;
+function copFindLayers(q,pool){
+  const qt=copNorm(q).split(' ').filter(w=>w.length>1&&!COP_STOPW.has(w)).map(copStem);
+  if(!qt.length) return [];
+  let best=0, hits=[];
+  for(const row of pool||copRows()){
+    const hay=copNorm(row.name+' '+row.d.id.replace(/[_-]/g,' ')+' '+(row.d.cat||'')).split(' ').map(copStem);
+    const hs=new Set(hay); let sc=0, exact=0;
+    for(const w of qt){
+      if(hs.has(w)){ sc+=2; exact++; }
+      else if(w.length>=4&&hay.some(h=>h.startsWith(w)||(h.length>=4&&w.startsWith(h)))) sc+=1;
+    }
+    if(!exact||sc<qt.length) continue;
+    sc=sc/qt.length;
+    if(sc>best){ best=sc; hits=[row]; } else if(sc===best) hits.push(row);
+  }
+  return hits.slice(0,4);
+}
+const copPlace=t=>{ const n=' '+copNorm(t)+' '; return COP_PLACES.find(([k])=>n.includes(' '+k+' ')); };
+const COP_MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+function copDate(t){
+  const n=copNorm(t);
+  let m=n.match(/\b((?:19|20)\d\d)-(\d\d)-(\d\d)\b/); if(m) return m[0];
+  m=n.match(/\b(\d{1,2})?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})?(?:st|nd|rd|th)?,?\s*((?:19|20)\d\d)\b/);
+  if(m){ const d=+(m[1]||m[3]||1); return `${m[4]}-${String(COP_MON.indexOf(m[2])+1).padStart(2,'0')}-${String(Math.min(28,d)).padStart(2,'0')}`; }
+  m=n.match(/\b((?:19|20)\d\d)\b/); if(m) return `${m[1]}-06-15`;
+  return null;
+}
+const copList=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const copR=(reply,tools=[],act=null)=>({reply,tools,act});
+function copLocal(text){
+  const n=copNorm(text);
+  const has=re=>re.test(n);
+  if(has(/^(hi|hello|hey|good (morning|afternoon|evening))\b/)) return copR('Hello! I can change the map for you: show or hide layers, fly to a place, set the date, switch to 3D, or play the Connected Forests tour. What would you like to see?');
+  if(has(/\b(help|what can you do|what can i (say|ask)|commands|how do i)\b/)) return copR(
+    'Things you can say or type:\n- **Show** / **hide** a layer — “show the stork tracks”, “hide tree cover”\n- **Only show** a layer, or **clear all layers**\n'+
+    '- **Fly to** a place — “fly to Gabon”, “zoom to Central Africa”, “zoom in”\n- **Go to** a date — “go to March 2016”\n'+
+    '- **3D** / **2D**, **dark** / **light theme**\n- **Play**, **pause**, **next** or **stop** the tour\n- “What layers are on?”, “What data do you have?”'
+    +(SR?'\n\nIn a voice conversation, say **stop** to end it.':''));
+  if(has(/\bthank/)) return copR('You’re welcome.');
+  // Tour
+  const tourOn=!!tour.spec;
+  if(has(/\btour\b/)||(tourOn&&has(/^(next|previous|back|pause|resume|continue|stop|end)\b/))){
+    if(has(/\b(stop|end|exit|quit|close)\b/)) return tourOn?copR('Tour stopped.',['stop_tour'],()=>stopTour()):copR('No tour is playing.');
+    if(has(/\bpause\b|\bhold\b|\bwait\b/)) return tourOn?copR('Paused. Say “resume” to go on.',['pause_tour'],()=>pauseTour(true)):copR('No tour is playing.');
+    if(has(/\b(resume|continue|unpause)\b/)) return tourOn?copR('Resuming the tour.',['play_tour'],()=>pauseTour(false)):copR('No tour is playing. Say “play the tour” to start it.');
+    if(has(/\b(next|skip|forward)\b/)) return tourOn?copR('Next shot.',['tour_next'],()=>goShot(tour.i+1)):copR('No tour is playing.');
+    if(has(/\b(previous|back|last)\b/)) return tourOn?copR('Going back one shot.',['tour_prev'],()=>goShot(tour.i-1)):copR('No tour is playing.');
+    const t=TOURS.find(x=>n.includes(copNorm(x.title)))||TOURS.find(x=>x.id===COP_TOUR)||TOURS[0];
+    if(!t) return copR('No guided tour is available in this viewer.');
+    return copR(`Starting **${t.title}** — ${t.shots} shots, about ${Math.round((t.duration_s||0)/60)} minutes. Say “pause”, “next” or “stop tour” any time.`,
+      ['play_tour'],()=>playTourById(t.id));
+  }
+  // Theme, 2D/3D, zoom
+  if(has(/\b(dark|light)\b/)&&has(/\b(theme|mode|colou?rs?|background)\b|^(dark|light)$/)){
+    const th=has(/\bdark\b/)?'dark':'light';
+    return copR(`Switched to the ${th} theme.`,['set_theme'],()=>document.documentElement.setAttribute('data-theme',th));
+  }
+  if(has(/\b(3d|3 d|three d|three dimensions?|globe view|terrain)\b/)) return copR('Switching to 3D.',['set_view'],async()=>{
+    try{ await vizController.setView({mode:'3d'}); }catch(e){ copSys(e.message||'3D is not available here.'); } });
+  if(has(/\b(2d|2 d|two d|flat map)\b/)) return copR('Back to the 2D map.',['set_view'],()=>vizController.setView({mode:'2d'}).catch(()=>{}));
+  if(has(/\bzoom (in|out)\b|\b(closer|further|farther)\b/)&&!has(/\bzoom (in|out)? ?(to|on)\b [a-z]/)){
+    const out=has(/\bout\b|\bfurther\b|\bfarther\b/), k=has(/\b(lot|way|much)\b/)?3:1.5;
+    return copR(out?'Zooming out.':'Zooming in.',['set_view'],()=>{ const v=vizView(); if(v) return vizController.setView({center:v.center,zoom:Math.max(1,v.zoom+(out?-k:k)),duration:1}); });
+  }
+  // What is on / what is there
+  if(has(/\b(what|which)\b.*\b(on|visible|showing|shown|loaded|active)\b|\bactive layers\b|\bcurrent layers\b/)&&!has(/\bavailable\b/)){
+    const on=stack.filter(id=>active.get(id)?.visible).map(copName);
+    return copR(on.length?`On the map now: ${copList(on.map(x=>'**'+x+'**'))}.`:'No layers are on. Try “show the stork tracks”.',['list_map_layers']);
+  }
+  if(has(/\b(what|which|list|available)\b.*\b(layers|data|datasets|have)\b|\bwhat data\b/)){
+    const rows=copRows(), by=new Map();
+    const LBL={'what-then':'What then (past)','what-now':'What now','what-next':'What next (forecast)','what-if':'What if (scenarios)'};
+    rows.forEach(r=>{ const c=r.d.cat||'other'; if(!by.has(c)) by.set(c,[]); by.get(c).push(r.name); });
+    const top=[...by].sort((a,b)=>b[1].length-a[1].length).map(([c,ns])=>
+      `- **${LBL[c]||c}** (${ns.length}): ${ns.slice(0,2).join('; ')}${ns.length>2?'…':''}`).join('\n');
+    return copR(`This viewer has **${rows.length} layers**:\n${top}\n\nName one and I’ll show it, or open the Layers panel to browse.`,['list_layers']);
+  }
+  // Clear
+  if(has(/\b(clear|hide|remove|turn off|switch off)\b.*\b(all|every|everything)\b|^clear( the)? map$|^clear$/)){
+    const ids=[...stack]; if(!ids.length) return copR('The map has no layers on.');
+    return copR(`Cleared ${ids.length} layer${ids.length>1?'s':''}.`,['set_map_layers'],()=>agentLayers({ids,mode:'remove'},{quiet:true}).then(()=>postMapState()));
+  }
+  // Date
+  const day=has(/\b(go|jump|move|set|change|show|skip|take)\b.*\b(to|date|day|time|year|in|for)\b|^(19|20)\d\d$|\b(date|year)\b/)?copDate(n):null;
+  if(day&&!copPlace(n)) return copR(`Moving the time bar to **${day}**.`,['set_date'],()=>applyCmd({op:'date',args:{day}}));
+  // Hide
+  let m=n.match(/^(?:please )?(?:hide|remove|turn off|switch off|disable|drop|get rid of|take off)\b(.*)$/);
+  if(m){
+    const pool=stack.map(id=>active.get(id)).filter(Boolean).map(r=>({d:r.d,name:copName(r.d.id)}));
+    const hits=copFindLayers(m[1],pool);
+    if(!hits.length) return copR(pool.length?`None of the layers on the map match “${m[1].trim()}”. On now: ${copList(pool.map(p=>p.name))}.`:'The map has no layers on.');
+    return copR(`Hid ${copList(hits.map(h=>'**'+h.name+'**'))}.`,['set_map_layers'],()=>agentLayers({ids:hits.map(h=>h.d.id),mode:'remove'},{quiet:true}).then(()=>postMapState()));
+  }
+  // Fly
+  m=n.match(/\b(?:fly|go|zoom|take me|move|pan|center|centre|head|navigate|jump)\b(?: the map)?(?: in| out)?(?: back)? (?:to|on|over|into|toward|towards)\b(.*)$/);
+  if(m){
+    const pl=copPlace(m[1]);
+    if(pl) return copR(`Flying to ${pl[0].replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/\bDrc\b/,'DRC').replace(/\bOf The\b/,'of the')}.`,['fly_to'],()=>vizController.setView({bbox:pl[1]}).catch(()=>{}));
+    const hits=copFindLayers(m[1]).filter(h=>Array.isArray(h.d.bbox)&&h.d.bbox.length===4);
+    if(hits.length) return copR(`Flying to **${hits[0].name}**.`,['fly_to'],()=>vizController.setView({bbox:hits[0].d.bbox}).catch(()=>{}));
+    return copR(`I don’t know where “${m[1].trim()}” is. I know countries and regions of Africa and Europe — try “fly to Gabon” or “fly to Central Africa”.`);
+  }
+  // Show
+  m=n.match(/^(?:please )?(?:show(?: me)?|display|add|turn on|switch on|enable|load|open|overlay|put|bring up|i want to see|let me see|can you show(?: me)?|could you show(?: me)?|let's see|view)\b(.*)$/);
+  const only=has(/\b(only|just)\b/);
+  if(m||only){
+    const q=(m?m[1]:n).replace(/\b(only|just)\b/g,' ');
+    if(/\blegend\b/.test(q)) return copR('Opening the legend.',['open_panel'],()=>document.querySelector('#mmRail [data-tool="legendStack"]')?.click());
+    if(/\b(layers? panel|layer list|catalog)\b/.test(q)) return copR('Opening the Layers panel.',['open_panel'],()=>{ const p=document.getElementById('layerPanel'); if(p?.classList.contains('closed')) document.querySelector('#mmRail [data-tool="layerPanel"]')?.click(); });
+    const hits=copFindLayers(q);
+    if(hits.length){
+      const ids=hits.map(h=>h.d.id);
+      return copR(`${only?'Showing only':'Showing'} ${copList(hits.map(h=>'**'+h.name+'**'))}.`,['set_map_layers'],
+        ()=>agentLayers({ids,mode:only?'replace':'add'},{quiet:true}).then(()=>{ const bb=hits.find(h=>Array.isArray(h.d.bbox)&&h.d.bbox.length===4); if(bb) vizController.setView({bbox:bb.d.bbox}).catch(()=>{}); postMapState(); }));
+    }
+    const pl=copPlace(q);
+    if(pl) return copR(`Flying to ${pl[0].replace(/\b[a-z]/g,c=>c.toUpperCase())}.`,['fly_to'],()=>vizController.setView({bbox:pl[1]}).catch(()=>{}));
+    return copR(`I couldn’t find a layer matching “${q.trim()}”. Say “what data do you have?” for the list, or open the Layers panel.`);
+  }
+  // A bare name: a place flies there, a layer turns on.
+  const pl=copPlace(n);
+  if(pl&&n.split(' ').length<=4) return copR(`Flying to ${pl[0].replace(/\b[a-z]/g,c=>c.toUpperCase())}.`,['fly_to'],()=>vizController.setView({bbox:pl[1]}).catch(()=>{}));
+  const hits=n.split(' ').length<=5?copFindLayers(n):[];
+  if(hits.length) return copR(`Showing ${copList(hits.map(h=>'**'+h.name+'**'))}.`,['set_map_layers'],()=>agentLayers({ids:hits.map(h=>h.d.id),mode:'add'},{quiet:true}).then(()=>postMapState()));
+  return null;
+}
+function copSys(text){ cop.msgs.push({role:'system',text}); copRender(); }
+async function copSend(raw,{voice=false}={}){
+  const text=String(raw||'').trim();
+  if(!text||cop.busy) return;
+  copBuild(); if(cop.el.hidden) copShow(true);
+  // In a conversation, "stop" / "goodbye" ends it rather than going to the model.
+  if(voice&&cop.talk&&/^(stop|stop listening|end|end conversation|that's all|that is all|goodbye|bye|good bye|quit|exit|cancel)[.!]?$/i.test(text)){
+    cop.msgs.push({role:'user',text,voice:true}); copRender(); copTalk(false,true); return;
+  }
+  cop.msgs.push({role:'user',text,voice}); cop.busy='think'; copRender();
+  const my=++cop.gen, t0=Date.now();
+  const tick=setInterval(()=>{ const e=cop.el.querySelector('.cop-el'); if(e) e.textContent=`${cop.live?'Working with the data tools…':'Working…'} ${Math.round((Date.now()-t0)/1000)} s`; },1000);
+  let j=null, err='';
+  if(cop.live===null) await copProbe();
+  if(COP_BASE&&cop.live){
+    try{
+      const r=await withTimeout(fetch(`${COP_BASE}/copilot`,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({messages:cop.msgs.filter(m=>m.role!=='system').slice(-12).map(m=>({role:m.role,text:m.text})),
+                             state:copState(),selection:copSelection(),catalog:copCatalog(),voice:!!(voice||cop.talk)})}),150000);
+      j=await r.json().catch(()=>null);
+      if(r.status===404||r.status===503){ cop.live=false; j=null; }
+      else if(!r.ok){ err=(j&&j.error)||`The Assistant server answered ${r.status}.`; j=null; }
+    }catch(e){
+      err=Date.now()-t0>=149000?'The Assistant did not answer in time. Try a simpler question.'
+        :'Could not reach the Assistant server. Answering with the built-in map commands instead.';
+    }
+  }
+  clearInterval(tick);
+  if(my!==cop.gen) return;
+  let reply, tools, act=null;
+  if(j){
+    // The map moves land with the tool chips, before the words.
+    for(const c of j.cmds||[]){ try{ await applyCmd(c); }catch(e){ console.warn('[assistant cmd]',c.op,e); } }
+    reply=j.reply||''; tools=(j.tools||[]).map(t=>({name:t.name,ok:t.ok}));
+  }else{
+    const L=copLocal(text);
+    if(!err&&COP_EXPLICIT&&!cop.fellBack){ cop.fellBack=true; cop.msgs.splice(cop.msgs.length-1,0,{role:'system',text:'No live Assistant on this server — answering with the viewer’s built-in map commands.'}); }
+    if(L){ reply=L.reply; tools=L.tools.map(name=>({name,ok:true})); act=L.act; }
+    else reply=(err?err+' ':'')+`I didn’t catch a map command in “${text}”. Without the BDDT server I can show or hide layers, fly to places, set dates, switch 2D/3D and play the tour. Say “help” for examples.`;
+    if(err&&L) cop.msgs.push({role:'system',text:err});
+  }
+  if(act){ try{ await act(); }catch(e){ console.warn('[assistant]',e); } }
+  cop.busy='answer';
+  await copPlayAnswer({role:'assistant',text:reply,tools},my);
+  if(my!==cop.gen) return;
+  cop.busy=false; copRender();
+  // Spoken answers: always in a conversation, and after a dictated question unless muted.
+  if((voice||cop.talk)&&!cop.mute) await copSpeak(reply,my);
+  if(my===cop.gen&&cop.talk) copListen('talk');
+}
+
+// --- voice ---------------------------------------------------------------------------------
+function copListen(mode){
+  if(!SR){ copSys('Voice input needs speech recognition — Chrome, Edge or Safari, opened over https or localhost.'); return; }
+  copStopListen();
+  let r;
+  try{ r=new SR(); }catch(e){ copSys('Could not start the microphone: '+e.message); return; }
+  r.lang=document.documentElement.lang&&document.documentElement.lang.length>=2?document.documentElement.lang:(navigator.language||'en-US');
+  r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+  cop.rec=r; cop.recMode=mode; cop.heard='';
+  let final='', error='';
+  const input=cop.el.querySelector('.cop-in input');
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) final+=t; else interim+=t; }
+    cop.heard=(final+interim).trim();
+    if(mode==='dictate') input.value=cop.heard;
+    copVoiceStrip();
+  };
+  r.onerror=e=>{ error=e.error||'error'; };
+  r.onend=()=>{
+    if(cop.rec!==r) return;            // replaced or stopped on purpose
+    cop.rec=null; cop.heard='';
+    const text=final.trim();
+    if(error==='not-allowed'||error==='service-not-allowed'){
+      cop.talk=false; copRender();
+      copSys(location.protocol==='https:'||/^(localhost|127\.)/.test(location.hostname)
+        ?'Microphone access was blocked. Allow it in the browser’s site settings and try again.'
+        :'The microphone needs this page over https or localhost.');
+      return;
+    }
+    if(error==='audio-capture'){ cop.talk=false; copRender(); copSys('No microphone was found.'); return; }
+    if(error==='network'){ cop.talk=false; copRender(); copSys('Speech recognition needs a network connection (the browser sends audio to its speech service).'); return; }
+    if(text){ cop.idle=0; if(mode==='dictate') input.value=''; copRender(); copSend(text,{voice:true}); return; }
+    // Silence: keep the conversation open a little, then let it rest.
+    if(cop.talk&&!cop.busy&&!cop.speaking){
+      if(++cop.idle<=3){ setTimeout(()=>{ if(cop.talk&&!cop.rec&&!cop.busy&&!cop.speaking) copListen('talk'); },250); }
+      else{ copTalk(false); copSys('No speech for a while, so the conversation ended. Press the voice button to start again.'); }
+    }
+    copRender();
+  };
+  try{ r.start(); }catch(e){ cop.rec=null; copSys('Could not start the microphone: '+e.message); }
+  copRender();
+}
+function copStopListen(){
+  const r=cop.rec; if(!r) return;
+  cop.rec=null; cop.heard='';
+  try{ r.abort(); }catch(_){}
+  copRender();
+}
+// Speak an answer as plain text, a sentence at a time (Chrome cuts off one long utterance).
+let copVoices=[];
+function copPickVoice(){
+  if(!TTS) return null;
+  if(!copVoices.length) copVoices=TTS.getVoices();
+  const lang=(navigator.language||'en-US').toLowerCase(), base=lang.slice(0,2);
+  const pool=copVoices.filter(v=>v.lang.toLowerCase().startsWith(base));
+  return pool.find(v=>/natural|neural|premium|enhanced/i.test(v.name))||pool.find(v=>/google/i.test(v.name)&&v.lang.toLowerCase()===lang)
+    ||pool.find(v=>v.lang.toLowerCase()===lang&&v.localService)||pool[0]||null;
+}
+if(TTS) TTS.addEventListener?.('voiceschanged',()=>{ copVoices=TTS.getVoices(); });
+function copPlain(t){
+  return String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^\s*[-•*]\s+/gm,'').replace(/[“”]/g,'"')
+    .replace(/\bBDDT\b/g,'B D D T').replace(/\bDRC\b/g,'D R C').replace(/(\d{4})-(\d\d)-(\d\d)/g,(m,y,mo,d)=>{
+      const dt=new Date(Date.UTC(+y,+mo-1,+d)); return isNaN(dt)?m:dt.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}); })
+    .replace(/\n+/g,'. ').replace(/\.\s*\./g,'.').trim();
+}
+function copSpeak(text,my){
+  if(!TTS) return Promise.resolve();
+  const parts=copPlain(text).match(/[^.!?]+[.!?]*\s*/g)||[];
+  if(!parts.length) return Promise.resolve();
+  TTS.cancel();
+  cop.speaking=true; copRender();
+  const voice=copPickVoice();
+  return new Promise(res=>{
+    let k=0;
+    const done=()=>{ cop.speaking=false; copRender(); res(); };
+    const next=()=>{
+      if(k>=parts.length||!cop.speaking||(my!=null&&my!==cop.gen)) return done();
+      const u=new SpeechSynthesisUtterance(parts[k++].trim());
+      if(voice){ u.voice=voice; u.lang=voice.lang; }
+      u.rate=1.04; u.onend=next; u.onerror=done;
+      TTS.speak(u);
+    };
+    next();
+  });
+}
+function copHush(){ if(cop.speaking){ cop.speaking=false; try{ TTS&&TTS.cancel(); }catch(_){} copRender(); } }
+// Hands-free conversation: listen → answer → speak → listen, until "stop", End or Esc.
+function copTalk(on,sayBye){
+  if(on===cop.talk) return;
+  if(on&&!SR){ copSys('Voice needs speech recognition — Chrome, Edge or Safari, over https or localhost.'); return; }
+  cop.talk=on; cop.idle=0;
+  if(on){
+    copBuild(); if(cop.el.hidden) copShow(true);
+    copHush(); copStopListen(); cop.gen++; cop.busy=false;
+    copRender();
+    const hi=cop.msgs.some(m=>m.role==='assistant')?'I’m listening.':'Hi! I’m listening — ask about the map, or say “help”.';
+    (cop.mute?Promise.resolve():copSpeak(hi)).then(()=>{ if(cop.talk) copListen('talk'); });
+  }else{
+    copStopListen();
+    if(sayBye&&!cop.mute) copSpeak('Okay, ending the conversation.');
+    copRender();
+  }
+}
+document.getElementById('copBtn')?.addEventListener('click',()=>copShow(!(cop.el&&!cop.el.hidden)));
 </script>
 </body>
 </html>
