@@ -235,6 +235,28 @@ XYZ_ROWS = [
                        [4500, "#f5f5f5"]]}},
 ] + TMF_ROWS
 
+# Canopy-gap density, Product B v1 of the TreeFinder adaptation (BDDT/docs/science/treefinder-
+# adaptation-plan.md). Built on thor01 from the Meta/WRI 1 m canopy height map: a gap is a connected
+# patch with CHM < 5 m of 25-5000 m2, counted per ~1 km forest cell (forest fraction >= 0.5). Each Meta
+# source image (2009-2020) is rescaled so its median is the AOI median (18 gaps/km2), which removes the
+# image-to-image patchwork but also real regional differences: read it as relative hotspots within an
+# image, not absolute density. 0.01 deg, baked to terrarium PNG (z0-7) by gap_tiles.py into
+# data/canopy_gaps/; 0 = non-forest / no data (clear), real zeros stored as 0.1.
+GAP_ROWS = [
+    {"id": "ref_canopy_gaps_v1", "label": "Canopy gap hotspots, relative (Meta 1 m CHM, BDDT)",
+     "group": ["Forest", "Forest structure"], "cat": "what-now", "unit": "gaps/km²",
+     "stands_in": "fine-scale tree mortality (TreeFinder adaptation, Product B)",
+     "tiles": "canopy_gaps/{z}/{x}/{y}.png", "maxzoom": 7, "nearest": True,
+     "bounds": [0, -10, 40, 10], "period": "imagery 2009–2020",
+     "src": "BDDT gap density from Meta/WRI global 1 m canopy height (v6), scene-normalised",
+     "source_url": "https://registry.opendata.aws/dataforgood-fb-forests/",
+     "attribution": "Canopy height © Meta and World Resources Institute (CC BY 4.0); gap analysis BDDT",
+     "dem": {"encoding": "terrarium", "hillshade": 0,
+             "zero_note": "not forest, or no canopy height data",
+             "legend_note": "per ~1 km forest cell · each image scaled to the area median (18) · relative, not absolute",
+             "stops": [[0, "#fff5eb"], [5, "#fee6ce"], [10, "#fdd0a2"], [18, "#fdae6b"], [30, "#fd8d3c"],
+                       [50, "#f16913"], [80, "#d94801"], [120, "#a63603"], [200, "#7f2704"]]}}]
+
 # Animal tracks written by sync/tracking_sync.py. Each study gives two rows over one file:
 # `trails` (all paths faint, the slider's window bright and fading toward its start) and
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
@@ -400,7 +422,7 @@ def main(argv=None):
     gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
-    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS]
+    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + GAP_ROWS]
     rows += track_rows(notes)
     for r in rows:
         if r["kind"] != "gibs" and not r.get("source_url"):
