@@ -21,6 +21,14 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
 class RangeHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Without Cache-Control the browser caches heuristically (10% of the file's age), so
+        # a rebuilt data/reference.json can stay stale for a day. no-cache revalidates every
+        # load (a cheap 304 when unchanged). Responses that set their own header keep it.
+        if not any(h.lower().startswith(b"cache-control:") for h in getattr(self, "_headers_buffer", [])):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def send_head(self):
         rng = self.headers.get("Range")
         path = self.translate_path(self.path)

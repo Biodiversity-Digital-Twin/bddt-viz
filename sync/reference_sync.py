@@ -235,6 +235,50 @@ XYZ_ROWS = [
                        [4500, "#f5f5f5"]]}},
 ] + TMF_ROWS
 
+# CarbonGlobe / DeepED forest carbon, 1982-2100, built on gattaca2 (work/cg_viz/cg_tiles.py from
+# work/cg_cal/cg_agb_cal.nc and work/cg_scen/cg_agb_scen.nc) and copied to data/carbon/. Each pixel is
+# the 0.5-degree cell's above-ground carbon in tropical moist forest per cell area (MgC/ha), terrarium-
+# encoded like the DEM, so demx:// tints it and a click reads the number. 1982-2024: ED v3 (CarbonGlobe)
+# weighted by JRC TMF forest age, calibrated to ESA CCI Biomass v6. 2025-2100: DeepED driven by the
+# 6-model CMIP6 mean change (climate only: CO2 held at 2025, because DeepED's CO2 response above its
+# training range is not physical), drift-corrected. Tile paths are relative to this file's folder.
+CARBON_YEARS = list(range(1982, 2101))
+CARBON_SRC = "CarbonGlobe ED v3 + DeepED emulator, TMF-weighted, CCI-calibrated (BDDT)"
+CARBON_ROWS = [
+    {"id": f"ref_carbon_{k}", "label": f"Forest carbon 1982–2100, {name} (CarbonGlobe emulator)",
+     "tiles": f"carbon/{k}/{{year}}/{{z}}/{{x}}/{{y}}.png"} for k, name in [
+        ("ssp126", "SSP1-2.6 climate"), ("ssp245", "SSP2-4.5 climate"), ("ssp585", "SSP5-8.5 climate"),
+        ("ssp245_bau", "SSP2-4.5 + continued deforestation")]]
+CARBON_ROWS = [{**r, "group": ["Forest", "Biomass and carbon"], "cat": "what-next", "unit": "MgC/ha",
+                "stands_in": "What-Next forest carbon forecast",
+                "years": CARBON_YEARS, "nodomain": True, "maxzoom": 5, "nearest": True,
+                "bounds": [0, -10, 40, 10], "period": "1982 → 2100",
+                "src": CARBON_SRC,
+                "source_url": "https://huggingface.co/datasets/zhwang1/CarbonGlobe",
+                "attribution": "CarbonGlobe (Wang et al., NeurIPS 2025, CC-BY-4.0); JRC TMF; ESA CCI Biomass v6; "
+                               "CMIP6 (GFDL-ESM4, MPI-ESM1-2-LR, MRI-ESM2-0, MIROC6, IPSL-CM6A-LR, UKESM1-0-LL)",
+                "dem": {"encoding": "terrarium", "hillshade": 0,
+                        "zero_note": "no tropical moist forest carbon here (or outside the model area)",
+                        "legend_note": "per 0.5° cell · TMF forest only",
+                        "stops": [[0, "#ffffcc"], [25, "#d9f0a3"], [50, "#addd8e"], [100, "#78c679"],
+                                  [150, "#31a354"], [200, "#006837"], [250, "#00441b"]]}}
+               for r in CARBON_ROWS]
+
+# The same four forecasts as % change from 2025 per 0.5° cell (cg_change_tiles.py, from the carbon tiles):
+# the scenarios agree to ~1 % until mid-century, which the absolute ramp cannot show. Brown = loss.
+# Cells under 5 MgC/ha in 2025 are left out (their ratios are noise). `signed`: 0 and below are values.
+CHANGE_ROWS = [{**r, "id": r["id"].replace("ref_carbon_", "ref_carbon_change_"),
+                "label": r["label"].replace("Forest carbon 1982–2100", "Forest carbon change since 2025"),
+                "tiles": r["tiles"].replace("carbon/", "carbon_change/"), "unit": "%",
+                "years": list(range(2025, 2101)), "period": "2025 → 2100",
+                "dem": {"encoding": "terrarium", "hillshade": 0, "signed": True,
+                        "zero_note": "no forest carbon to compare (under 5 MgC/ha in 2025, or outside the model area)",
+                        "legend_note": "vs 2025, per 0.5° cell · brown = loss",
+                        "stops": [[-50, "#543005"], [-25, "#bf812d"], [-10, "#dfc27d"], [-2, "#f6e8c3"],
+                                  [0, "#f5f5f5"], [2, "#c7eae5"], [10, "#80cdc1"], [25, "#35978f"],
+                                  [50, "#003c30"]]}}
+               for r in CARBON_ROWS]
+
 # Canopy-gap density, Product B v1 of the TreeFinder adaptation (BDDT/docs/science/treefinder-
 # adaptation-plan.md). Built on thor01 from the Meta/WRI 1 m canopy height map: a gap is a connected
 # patch with CHM < 5 m of 25-5000 m2, counted per ~1 km forest cell (forest fraction >= 0.5). Each Meta
@@ -262,8 +306,12 @@ GAP_ROWS = [
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
 # is missing is left out with a note.
 TRACK_GROUP = ["Biodiversity", "Animal movement"]
-TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria", "swifts_height"]
-TRACK_DENSITY = {"hypsignathus_congo_2020"}          # migrants are too sparse for a heatmap
+# The two elephant studies are restricted (owner permission) and git-ignored: they are listed
+# only when their JSON exists locally (sync/elephants_import.py, then tracking_sync.py).
+TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria", "swifts_height",
+                 "elephant_fetp", "elephant_research_collars"]
+TRACK_LOCAL_ONLY = {"elephant_fetp", "elephant_research_collars"}
+TRACK_DENSITY = {"hypsignathus_congo_2020", "elephant_fetp", "elephant_research_collars"}  # migrants are too sparse for a heatmap
 TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon, local time
 
 
@@ -272,13 +320,15 @@ def track_rows(notes):
     for sid in TRACK_STUDIES:
         p = Path("data") / "tracking" / f"{sid}.json"
         if not p.exists():
-            notes.append(f"MISSING   {p}: run sync/tracking_sync.py")
+            if sid not in TRACK_LOCAL_ONLY:
+                notes.append(f"MISSING   {p}: run sync/tracking_sync.py")
             continue
         j = json.loads(p.read_text())
         n = sum(a["n"] for a in j["animals"])
         common = {"kind": "track", "group": TRACK_GROUP, "cat": "what-now",
+                  **({"local_only": True} if sid in TRACK_LOCAL_ONLY else {}),
                   "stands_in": "D5 habitat and corridors: observed movement",
-                  "src": f"Movebank Data Repository ({j['license']})",
+                  "src": j.get("src") or f"Movebank Data Repository ({j['license']})",
                   "attribution": j["citation"],   # no `period`: the tree prints t0 → t1 itself
                   "source_url": j["doi"],
                   "t0": j["t0"], "t1": j["t1"], "bbox": j["bbox"],
@@ -422,7 +472,7 @@ def main(argv=None):
     gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
-    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + GAP_ROWS]
+    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + GAP_ROWS]
     rows += track_rows(notes)
     for r in rows:
         if r["kind"] != "gibs" and not r.get("source_url"):
@@ -440,8 +490,19 @@ def main(argv=None):
     if a.dry_run:
         return 0
     a.out.parent.mkdir(parents=True, exist_ok=True)
+    # Local-only rows (restricted tracks) go to a git-ignored sibling file that the viewer
+    # merges in when it exists, so the published reference.json never lists them.
+    local = [r for r in rows if r.get("local_only")]
+    out["rows"] = [r for r in rows if not r.get("local_only")]
     a.out.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     ms.log(f"wrote {a.out} ({a.out.stat().st_size:,} bytes)")
+    lp = a.out.with_name("reference.local.json")
+    if local:
+        lp.write_text(json.dumps({"source": out["source"], "generated": out["generated"],
+                                  "rows": local}, indent=1, ensure_ascii=False) + "\n")
+        ms.log(f"wrote {lp} ({len(local)} local-only rows)")
+    elif lp.exists():
+        lp.unlink()
     return 0
 
 

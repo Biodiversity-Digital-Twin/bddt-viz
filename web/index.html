@@ -1765,18 +1765,25 @@ async function loadMission(){
 async function loadReference(){
   if(new URLSearchParams(location.search).get('ref')==='0') return;
   // data/ sits next to the page when deployed; ../data/ when the repo root is served.
-  let j=null;
+  let j=null, base='';
   for(const u of ['data/reference.json','../data/reference.json']){
     try{
       const r=await withTimeout(fetch(u),8000);
-      if(r.ok){ j=await r.json(); break; }
+      if(r.ok){ j=await r.json(); base=u.replace(/[^/]*$/,''); break; }
     }catch(_){ /* a bare file:// open: no reference layers, nothing else changes */ }
   }
   if(!j) return;
+  // Local-only rows (restricted tracks, git-ignored, never published) sit next to it.
+  try{
+    const r=await withTimeout(fetch(base+'reference.local.json'),4000);
+    if(r.ok){ const l=await r.json(); j={...j, rows:[...(j.rows||[]), ...(l.rows||[])]}; }
+  }catch(_){ /* none: the public set only */ }
   for(const [k,v] of Object.entries(j.palettes||{})) if(!MPALETTES[k]) MPALETTES[k]=v;
   for(const m0 of (j.rows||[])){
     if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz'||m0.kind==='track')) continue;
     const m={...m0, ref:1};
+    // A tile template without a scheme lives in this repo, next to reference.json (data/carbon/…).
+    if(m.tiles&&!/^[a-z][a-z0-9+.-]*:/i.test(m.tiles)) m.tiles=base+m.tiles;
     // A yearly xyz template ({year}) gets GIBS-style ranges, so the time bar, the tree's
     // coverage line and the "no data on this date" tag all treat it like a GIBS layer.
     if(m.kind==='xyz'&&m.years&&m.years.length){
@@ -1791,7 +1798,9 @@ async function loadReference(){
                     // while off: these are the What Then series, and without them the bar has no
                     // domain at all on a fresh load (every other stand-in is one picture).
                     bbox:m.kind==='track'?m.bbox:[-180,-85.05,180,85.05], mission:1,
-                    ...(m.ranges||m.kind==='track'?{}:{nodomain:1}),
+                    // A row may opt out anyway (`nodomain`): CarbonGlobe's 1982–2100 would otherwise
+                    // stretch the bar to 1982 for everyone, and to 2100 is already only while it is on.
+                    ...((m.ranges&&!m.nodomain)||m.kind==='track'?{}:{nodomain:1}),
                     note:m.stands_in?`Stand-in for ${m.stands_in}`:'Reference layer'});
   }
 }
@@ -2734,11 +2743,15 @@ function xyzYear(r){
   return day?day.slice(0,4):null;
 }
 const xyzTileUrl=(r,year)=>r.xyz.tiles.replace('{year}',year);
+// A relative template made absolute against the page, by hand: new URL() would percent-encode
+// the {z}/{x}/{y} braces and MapLibre would no longer substitute them.
+const absTpl=u=>/^[a-z][a-z0-9+.-]*:/i.test(u)?u
+  :(/^\//.test(u)?location.origin:location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''))+u;
 // A row's `clear` colours (TMF's white "other land cover") are keyed out on the way in, so
 // the basemap shows through them. Exact match: these WMS tiles are paletted, not resampled.
 const xyzSrcUrl=(r,year)=>{
   const u=xyzTileUrl(r,year), cl=r.xyz.clear||[];
-  if(r.xyz.dem) return `demx://${encodeURIComponent(r.d.id)}/${u.replace(/^https?:\/\//,'')}`;
+  if(r.xyz.dem) return `demx://${encodeURIComponent(r.d.id)}/${absTpl(u).replace(/^(https?):\/\//,'$1/')}`;
   if(r.xyz.derive){ const [lo,hi]=xyzWindow(r,year); return `tmfx://${encodeURIComponent(r.d.id)}/${lo}/${hi}/${u.replace(/^https?:\/\//,'')}`; }
   return cl.length?`keyout://${cl.map(c=>c.replace('#','')).join('.')}/${u.replace(/^https?:\/\//,'')}`:u;
 };
@@ -2772,7 +2785,8 @@ function demTile(url,signal){
     const W=bmp.width, H=bmp.height, cv=new OffscreenCanvas(W,H), cx=cv.getContext('2d',{willReadFrequently:true});
     cx.drawImage(bmp,0,0);
     const px=cx.getImageData(0,0,W,H).data, e=new Float32Array(W*H);
-    for(let i=0,j=0;j<e.length;i+=4,j++) e[j]=px[i]*256+px[i+1]+px[i+2]/256-32768;
+    // A clear pixel is no data (NaN), which a `signed` row needs: its 0 and negatives are real values.
+    for(let i=0,j=0;j<e.length;i+=4,j++) e[j]=px[i+3]?px[i]*256+px[i+1]+px[i+2]/256-32768:NaN;
     return {W,H,e};
   })();
   demPx.set(url,p);
@@ -2792,7 +2806,7 @@ function demColor(stops,m){
 const zxyOf=u=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.\w+(?:\?.*)?$/.exec(u); return m?m.slice(1).map(Number):null; };
 if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,ctl)=>{
   const [,id,rest]=/^demx:\/\/([^/]+)\/(.+)$/.exec(params.url);
-  const d=MISSION.get(decodeURIComponent(id)).dem, url='https://'+rest, [z,,ty]=zxyOf(url);
+  const d=MISSION.get(decodeURIComponent(id)).dem, url=rest.replace(/^(https?)\//,'$1://'), [z,,ty]=zxyOf(url);
   const {W,H,e}=await demTile(url,ctl.signal);
   const out=new ImageData(W,H), o=out.data, k=d.hillshade??0.6;
   // Relief at a few km per pixel is too gentle to read, so exaggerate it zoomed out:
@@ -2806,11 +2820,11 @@ if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,c
     const yu=Math.max(0,y-1)*W, yd=Math.min(H-1,y+1)*W;
     for(let x=0;x<W;x++){
       const j=y*W+x, m=e[j], i=j*4;
-      if(!(m>0)) continue;                          // sea, or a hole: clear
+      if(d.signed?m!==m:!(m>0)) continue;           // sea, or a hole: clear (signed: only no-data)
       const gx=(e[y*W+Math.min(W-1,x+1)]-e[y*W+Math.max(0,x-1)])*s;   // rise to the east
       const gy=(e[yu+x]-e[yd+x])*s;                                    // rise to the north
       const sh=(-gx*lx-gy*ly+lz)/Math.sqrt(gx*gx+gy*gy+1);
-      const f=1+k*(sh-lz)*1.4, c=demColor(d.stops,m);   // flat ground keeps its tint
+      const f=k?1+k*(sh-lz)*1.4:1, c=demColor(d.stops,m);   // flat ground keeps its tint; k 0 skips a NaN edge
       o[i]=c[0]*f; o[i+1]=c[1]*f; o[i+2]=c[2]*f; o[i+3]=255;
     }
   }
@@ -2824,19 +2838,20 @@ function tileAt(lon,lat,z){
   return {n, tx:((tx%n)+n)%n, ty, fx:X-tx, fy:Y-ty, ok:ty>=0&&ty<n};
 }
 // The metres at a point from a terrarium pyramid, read at zoom z.
-async function demRead(tpl,z,lon,lat,signal){
+async function demRead(tpl,z,lon,lat,signal,zeroNote='sea level (no bathymetry)',dec=0,signed=false){
   const {tx,ty,fx,fy,ok}=tileAt(lon,lat,z);
   if(!ok) return {note:'outside the DEM'};
   const url=tpl.replace('{z}',z).replace('{x}',tx).replace('{y}',ty);
   let T;
   try{ T=await demTile(url,signal); }catch(err){ return {note:err&&err.name==='AbortError'?'':'no tile here'}; }
   const m=T.e[Math.min(T.H-1,Math.floor(fy*T.H))*T.W+Math.min(T.W-1,Math.floor(fx*T.W))];
-  return m>0?{value:Math.round(m)}:{note:'sea level (no bathymetry)'};
+  return (signed?m===m:m>0)?{value:+m.toFixed(dec)}:{note:zeroNote};
 }
 // The metres at a point, from the tile the map is drawing at this zoom.
 function demPoint(r,lon,lat,signal){
   const t=r.xyz.tile_size||256, z=Math.max(0,Math.min(r.maxzoom??12,Math.floor(map.getZoom()+Math.log2(512/t))));
-  return demRead(r.xyz.tiles,z,lon,lat,signal);
+  if(!r.day) return Promise.resolve({note:'no data on this date'});
+  return demRead(absTpl(xyzTileUrl(r,r.day)),z,lon,lat,signal,r.xyz.dem.zero_note,r.xyz.dem.signed?1:0,!!r.xyz.dem.signed);
 }
 // ---------- JRC TMF change sublayers (a row's `derive`) ----------
 // DeforestationYear / DegradationYear colour each pixel by the year it was first disturbed
@@ -3113,10 +3128,12 @@ function buildXyzSource(r){
   if(!r.day) return;                  // outside its years; the tree row says so
   r.srcUrl=xyzSrcUrl(r,r.day);
   map.addSource(r.srcId,{type:'raster',tiles:[r.srcUrl],tileSize:r.xyz.tile_size||256,
-                         maxzoom:r.maxzoom,attribution:r.xyz.attribution||r.xyz.src||''});
+                         maxzoom:r.maxzoom,attribution:r.xyz.attribution||r.xyz.src||'',
+                         ...(r.xyz.bounds?{bounds:r.xyz.bounds}:{})});
   map.addLayer({id:r.lyrId,type:'raster',source:r.srcId,
     layout:{visibility:r.visible?'visible':'none'},
-    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150}},'foot-fill');
+    paint:{'raster-opacity':r.opacity,'raster-fade-duration':150,
+           ...(r.xyz.nearest?{'raster-resampling':'nearest'}:{})}},'foot-fill');
 }
 function refreshXyz(r){
   const day=xyzYear(r);
@@ -4101,13 +4118,13 @@ function legendHtml(r){
     </div>`;
   }
   if(r.xyz&&r.xyz.dem){
-    const x=r.xyz, st=x.dem.stops, top=st[st.length-1][0];
-    const grad=st.map(([m,c])=>`${c} ${(m/top*100).toFixed(1)}%`).join(', ');
+    const x=r.xyz, st=x.dem.stops, top=st[st.length-1][0], lo=Math.min(0,st[0][0]), sg=lo<0?'+':'';
+    const grad=st.map(([m,c])=>`${c} ${((m-lo)/(top-lo)*100).toFixed(1)}%`).join(', ');
     return `<div>
-      <div class="lg-t">${esc(nameOf(d))} <span style="font-weight:500;color:var(--muted)">(m)</span></div>
+      <div class="lg-t">${esc(nameOf(d))} <span style="font-weight:500;color:var(--muted)">(${esc(x.unit||'m')})</span></div>
       <div class="lg-bar" style="background:linear-gradient(to right, ${grad})"></div>
-      <div class="lg-tk"><span>0</span><span>${(top/2).toLocaleString()}</span><span>${top.toLocaleString()}+</span></div>
-      <div class="lg-f"><span>hillshaded · sea clear</span><span>${esc(x.src||'')}</span></div>
+      <div class="lg-tk"><span>${lo<0?'≤ '+lo.toLocaleString():'0'}</span><span>${((lo+top)/2).toLocaleString()}</span><span>${sg+top.toLocaleString()}+</span></div>
+      <div class="lg-f"><span>${esc((x.years?(r.day||'no year in coverage')+' · ':'')+(x.dem.legend_note||'hillshaded · sea clear'))}</span><span>${esc(x.src||'')}</span></div>
     </div>`;
   }
   if(r.xyz){
@@ -4606,17 +4623,39 @@ async function titilerSeries(r,lon,lat,signal){
   pts.sort((a,b)=>a.t-b.t);
   return {pts,frames:rows.length};
 }
+// A yearly value-encoded tile row (terrarium `dem` with `years`: the CarbonGlobe carbon layers) holds
+// a number per pixel per year, so it plots: one read per year of the range, at the deepest level,
+// dated mid-year. Six at a time; the tiles are small and cached by demTile.
+const demSeriesOk=r=>!!(r.xyz&&r.xyz.dem&&(r.xyz.years||[]).length);
+async function demSeries(r,lon,lat,signal){
+  // The selected range, or every year when the bar shows all time or one day (as classHistory).
+  const rng=tsWanted()&&tWin.b-tWin.a>DAY;
+  const a=rng?new Date(tWin.a).getUTCFullYear():-Infinity, b=rng?new Date(tWin.b-1).getUTCFullYear():Infinity;
+  const ys=r.xyz.years.filter(y=>+y>=a&&+y<=b);
+  if(!ys.length) return {note:'no years in this range'};
+  const z=r.maxzoom??12, out=new Array(ys.length);
+  let i=0;
+  await Promise.all(Array.from({length:Math.min(6,ys.length)},async()=>{
+    while(i<ys.length){ const j=i++;
+      const res=await demRead(absTpl(xyzTileUrl(r,ys[j])),z,lon,lat,signal,'',1,!!r.xyz.dem.signed);   // a trend: keep 0.1
+      if(res.value!=null) out[j]={t:Date.UTC(+ys[j],6,1),v:res.value}; }
+  }));
+  if(signal&&signal.aborted) return {note:''};
+  return {pts:out.filter(Boolean),frames:ys.length,
+          win:{a:Date.UTC(+ys[0],0,1), b:Date.UTC(+ys[ys.length-1],11,31)}};
+}
 function seriesAt(r,lon,lat,signal){
   if(r.baked) return bakedSeries(r,lon,lat);
+  if(demSeriesOk(r)) return demSeries(r,lon,lat,signal);
   if(r.gibs||r.wms||r.xyz||r.wind||r.pmt) return Promise.resolve(null);
   return titilerSeries(r,lon,lat,signal);
 }
 // A compact SVG chart of one series over the selected range. Log y for the log-encoded
 // fields (Kd, chlorophyll, TSM), where a plume spans decades; linear otherwise.
-function seriesSvg(pts,r,kShift,unit,daily){
+function seriesSvg(pts,r,kShift,unit,daily,win=tWin){
   // The plot stops RM px short of the right edge; that margin carries the y labels, so they
   // never sit on the line's newest (rightmost) points.
-  const W=420,H=110,L=2,T=6,RM=58, x0=tWin.a, x1=tWin.b+1, PW=W-RM;
+  const W=420,H=110,L=2,T=6,RM=58, x0=win.a, x1=win.b+1, PW=W-RM;
   const vs=pts.map(p=>p.v+kShift);
   const log=r.scale==='log'&&vs.every(v=>v>0);
   const fy=v=>log?Math.log(v):v;
@@ -4634,7 +4673,7 @@ function seriesSvg(pts,r,kShift,unit,daily){
   const dots=pts.length<=90?pts.map(p=>`<circle class="ts-pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v+kShift).toFixed(1)}" r="${pts.length>40?2:2.8}" fill="${col}"><title>${esc(new Date(p.t).toISOString().slice(0,p.t%DAY?16:10).replace('T',' '))}: ${esc(fmtVal(p.v+kShift))}${unit?' '+esc(unit):''}</title></circle>`).join(''):'';
   const u=unit?` ${unit}`:'';
   const mean=vs.reduce((a,b)=>a+b,0)/vs.length;
-  const midT=(tWin.a+tWin.b)/2, midV=log?Math.exp((ylo+yhi)/2):(lo+hi)/2;
+  const midT=(win.a+win.b)/2, midV=log?Math.exp((ylo+yhi)/2):(lo+hi)/2;
   return `<svg viewBox="0 0 ${W} ${H+16}" role="img" aria-label="time series">
       <line class="ts-grid" x1="${L}" y1="${Y(midV).toFixed(1)}" x2="${PW-L}" y2="${Y(midV).toFixed(1)}"/>
       <line class="ts-grid" x1="${X(midT).toFixed(1)}" y1="${T}" x2="${X(midT).toFixed(1)}" y2="${H-T+2}"/>
@@ -4644,9 +4683,9 @@ function seriesSvg(pts,r,kShift,unit,daily){
       <text x="${PW+4}" y="${T+6}">${esc(fmtVal(hi))}${u?`<tspan dx="3">${esc(u.trim())}</tspan>`:''}</text>
       <text x="${PW+4}" y="${(Y(midV)+3).toFixed(1)}">${esc(fmtVal(midV))}</text>
       <text x="${PW+4}" y="${H-T+2}">${esc(fmtVal(lo))}</text>
-      <text x="${L}" y="${H+13}">${esc(fmtDay(tWin.a))}</text>
+      <text x="${L}" y="${H+13}">${esc(fmtDay(win.a))}</text>
       <text x="${X(midT).toFixed(1)}" y="${H+13}" text-anchor="middle">${esc(fmtDay(midT))}</text>
-      <text x="${PW-L}" y="${H+13}" text-anchor="end">${esc(fmtDay(tWin.b))}</text>
+      <text x="${PW-L}" y="${H+13}" text-anchor="end">${esc(fmtDay(win.b))}</text>
     </svg>
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
@@ -4669,7 +4708,7 @@ function showPixelValues(lngLat){
       <span class="px-sw" style="background:${catHex(r.d.cat)}"></span>
       <span class="px-n">${esc(label)}</span>
       <span class="px-v dim" data-px="${esc(id)}">…</span>
-    </div>${(tsWanted()&&!(r.gibs||r.wms||r.xyz||r.wind||r.pmt||(r.baked&&r.baked.classes)))||classYears(r)
+    </div>${(tsWanted()&&!(r.gibs||r.wms||r.xyz||r.wind||r.pmt||(r.baked&&r.baked.classes)))||classYears(r)||demSeriesOk(r)
       ?`<div class="px-ts" data-ts="${esc(id)}"><button class="ts-btn" data-tsgo="${esc(id)}">Time series</button></div>`:''}</div>`;
   }).join('');
   const html=`<div class="px-h">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>${rows}`;
@@ -4722,13 +4761,13 @@ function showPixelValues(lngLat){
       });
       return;
     }
-    box.textContent=`loading ${fmtDay(tWin.a)} → ${fmtDay(tWin.b)}…`;
+    box.textContent=demSeriesOk(r)&&!tsWanted()?'reading every year…':`loading ${fmtDay(tWin.a)} → ${fmtDay(tWin.b)}…`;
     seriesAt(r,lon,lat,signal).then(res=>{
       if(seq!==pxSeq||!el.isConnected||!box.isConnected) return;
       if(!res){ box.remove(); return; }                       // no per-pixel numbers to plot
       if(res.note!=null){ box.textContent=res.note?`series: ${res.note}`:''; return; }
       if(!res.pts.length){ box.textContent=res.frames?`no values here in ${res.frames} frame${res.frames>1?'s':''} of this range`:'no data in this range'; return; }
-      box.innerHTML=seriesSvg(res.pts,r,kShift,unit,res.daily);
+      box.innerHTML=seriesSvg(res.pts,r,kShift,unit,res.daily,res.win||tWin);
       if(pxPopup) pxPopup._update&&pxPopup._update();   // re-anchor now the popup is taller
     });
   });
@@ -8188,10 +8227,12 @@ function trkHeads3d(){
 // Times are shown in the study's local time (track.utc_offset_h, track.tz). A one-day window
 // starts at track.day_start_local_h, not midnight: bats move at night, and a calendar day
 // would cut every night in two. Exact positions are fine here because the data are CC0.
-// Restricted studies (elephants) have to arrive already generalized (BDDT-ADAPTATION F9).
+// Restricted studies (e.g. the ANPN/WCS forest-elephant collars) have to arrive already
+// generalized (BDDT-ADAPTATION F9). The elephant collar layers are exact but local-only
+// (git-ignored data, never published) until a generalized product is agreed.
 // Each study file carries its own cadence (gap_min, tail_min, speeds): bats are fixed every
 // few minutes, migrating birds a few times a day. Migrants also set window_days: a day on the
-// slider then shows the window_days up to it, and they get a bird marker instead of a bat.
+// slider then shows the window_days up to it. track.marker picks the icon: bat, bird, elephant.
 const TRK_GAP=60;            // minutes, default; a longer silence breaks the line instead of bridging it
 const TRK_TAIL=30;           // minutes, default tail behind a moving dot during playback
 const TRK_COL='#ffb000', TRK_SEL='#22d3ee';
@@ -8212,7 +8253,7 @@ const TRK_SPEEDS=[[60,'1 min/s'],[300,'5 min/s'],[900,'15 min/s'],[3600,'1 h/s']
 const trkSpeeds=r=>(r.trkData&&r.trkData.speeds)||TRK_SPEEDS;
 const trkSpeed0=r=>trkSpeeds(r)[Math.min(2,trkSpeeds(r).length-1)][0];   // 15 min/s, 1 day/s
 const trkTailMin=r=>(r.trkData&&r.trkData.tail_min)||TRK_TAIL;
-const trkMk=r=>r.trk.marker==='bird'?'bird':'bat';
+const trkMk=r=>TRK_PATH[r.trk.marker]?r.trk.marker:'bat';
 // Flight height (studies whose animals carry `h`, hourly pressure altitude in m): the bird
 // sits on a disc coloured by its height now, the legend charts the window's heights, and in
 // 3D the bird floats at TRK_ZX times its height with a line down to the ground.
@@ -8247,7 +8288,11 @@ const TRK_BAT_PATH='M32 10C33 10 34 11 34.5 12L36 8.5L36.5 13C40 13 47 9 56 4C58
 // broad wings and a fanned tail (an original drawing, read as "a bird", not a species).
 const TRK_BIRD_PATH='M32 1C34 1 35.5 3 35.5 6L36 10C44 9.5 54 10.5 63.5 14.5C55 16 46 17 37 18.5L36.5 23L41 30.5'
   +'L32 28.5L23 30.5L27.5 23L27 18.5C18 17 9 16 0.5 14.5C10 10.5 20 9.5 28 10L28.5 6C28.5 3 30 1 32 1Z';
-const TRK_PATH={bat:TRK_BAT_PATH, bird:TRK_BIRD_PATH};
+// The elephant marker, same box and orientation: seen from above, trunk up, ears spread
+// (an original drawing).
+const TRK_ELEPHANT_PATH='M31 0L33 0L33.5 5C36 5 38 6 38.5 8C44 4 52 4 53 8C54 13 49 18 40 16'
+  +'C42 20 42 27 38 30C35 32 29 32 26 30C22 27 22 20 24 16C15 18 10 13 11 8C12 4 20 4 25.5 8C26 6 28 5 30.5 5Z';
+const TRK_PATH={bat:TRK_BAT_PATH, bird:TRK_BIRD_PATH, elephant:TRK_ELEPHANT_PATH};
 const TRK_ICON_CANVAS=new Map();
 function trkIconCanvas(mk,fill){     // 2× pixels with a dark outline, so it reads on imagery and on dark basemaps
   const key=mk+fill;
@@ -8722,7 +8767,7 @@ function trkLegendHtml(r){
   return `<div>${head}
     <div class="lg-bar" style="background:linear-gradient(90deg,${TRK_RAMP.map(([f,c])=>`${c} ${f*100}%`).join(',')})"></div>
     <div class="lg-tk"><span>${anim?`${trkDur(trkTailMin(r))} ago`:'earlier'}</span><span>${anim?'now':'latest fix'} ${trkIconSvg(trkMk(r))}</span></div>
-    <div class="st-k">${T.animals} tagged animals · white: whole study${anim?' · amber: flown so far':''} · click a track for the animal</div>
+    <div class="st-k">${T.animals} tagged animals · white: whole study${anim?` · amber: ${trkMk(r)==='elephant'?'walked':'flown'} so far`:''} · click a track for the animal</div>
     ${J.height?`<div class="lg-bar" style="background:${trkZcss()}"></div>
     <div class="lg-tk"><span>disc: height 0</span><span>2 km</span><span>4 km</span></div>
     ${trkZChart(r)}

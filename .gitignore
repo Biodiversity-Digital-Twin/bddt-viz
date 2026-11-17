@@ -11,3 +11,9 @@ web/cesium-token.js
 sync/.cache/
 # BDDT Assistant server venv (copilot/bddt_copilot.py)
 copilot/.venv/
+# Restricted elephant collars (owner permission, F9/D7): raw Movebank exports and the
+# exact tracks made from them stay local, never committed or published to Pages.
+data/elephants/
+data/tracking/elephant_fetp.json
+data/tracking/elephant_research_collars.json
+data/reference.local.json

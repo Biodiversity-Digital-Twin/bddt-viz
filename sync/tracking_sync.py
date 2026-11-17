@@ -2,7 +2,7 @@
 """
 Animal tracks: Movebank Data Repository packages turned into viewer tracks
 ==========================================================================
-Downloads a published (CC0) Movebank Data Repository package and writes one compact
+Downloads a published (open-licence) Movebank Data Repository package and writes one compact
 JSON per study to `data/tracking/`, which the viewer reads through the `track` rows
 of `data/reference.json` (see sync/reference_sync.py).
 
@@ -45,6 +45,7 @@ BITS = "https://datarepository.movebank.org/server/api/core/bitstreams"
 AOI = (0.0, -10.0, 40.0, 10.0)      # lon0, lat0, lon1, lat1: the BDDT Central Africa box
 BAT_SPEEDS = [[60, "1 min/s"], [300, "5 min/s"], [900, "15 min/s"], [3600, "1 h/s"]]
 MIG_SPEEDS = [[3600, "1 h/s"], [21600, "6 h/s"], [86400, "1 day/s"], [259200, "3 days/s"]]
+WALK_SPEEDS = [[900, "15 min/s"], [3600, "1 h/s"], [10800, "3 h/s"], [21600, "6 h/s"]]
 
 STUDIES = [
     {"id": "hypsignathus_congo_2020",
@@ -128,11 +129,51 @@ STUDIES = [
      "gap_min": 3 * 1440, "tail_min": 2 * 1440, "window_days": 7,
      "speeds": [[3600, "1 h/s"], [10800, "3 h/s"], [21600, "6 h/s"], [86400, "1 day/s"]],
      "marker": "bird", "decimals": 2},
+    # West/Central African elephants from Movebank studies the user downloaded with their own
+    # account (2026-11-16, shapefile exports in data/elephants/). They are not repository
+    # packages: sync/elephants_import.py writes their cache, and "local": True stops fetch()
+    # from going to the repository. RESTRICTED (F9/D7): the zips and the output JSON are
+    # git-ignored and stay local until a generalized public product is agreed with the owners.
+    # (The Kruger NP stand-in was removed 2026-11-16: outside the interest area.)
+    {"id": "elephant_fetp", "local": True,
+     "label": "Forest elephants, Gabon & Congo (1998-2007)",
+     "taxon": "Loxodonta cyclotis",
+     "doi": "https://www.movebank.org",
+     "src": "Movebank study (restricted, owner permission)",
+     "citation": "Movebank study \"Forest Elephant Telemetry Programme\" (downloaded "
+                 "2026-11-16 with owner permission; citation to confirm with the data owner)",
+     "license": "restricted",
+     "utc_offset_h": 1, "tz": "WAT",
+     "files": {"gps": None, "ref": None},
+     # GPS ~hourly (21 fixes a day), thinned to hourly. A slider day shows the week up to it.
+     "thin_min": 60,
+     "gap_min": 6 * 60, "tail_min": 6 * 60, "window_days": 7, "speeds": WALK_SPEEDS,
+     "marker": "elephant", "max_kmh": 10, "spike_km": 10, "aoi_only": False, "decimals": 4},
+    {"id": "elephant_research_collars", "local": True,
+     "label": "Elephant collars, Cameroon, Nigeria & Côte d'Ivoire (1998-2023)",
+     "taxon": "Loxodonta",
+     "doi": "https://www.movebank.org",
+     "src": "Movebank study (restricted, owner permission)",
+     "citation": "Movebank studies \"Elephant Research - <site> - Collar <n>\" (20 collars; "
+                 "downloaded 2026-11-16 with owner permission; citation to confirm)",
+     "license": "restricted",
+     "utc_offset_h": 1, "tz": "WAT",
+     "files": {"gps": None, "ref": None},
+     # Mostly Argos, 1-5 fixes a day, many dated to the day only (00:00). Class B fixes
+     # (errors of several km) are dropped, the best class is kept when one instant has
+     # several fixes, and a 10 km/h cap removes the remaining spikes. The Ivory Coast
+     # collars are GPS, ~10 a day. A slider day shows the 30 days up to it.
+     "drop_lc": {"Z", "B"}, "spike_km": 20,
+     "gap_min": 5 * 1440, "tail_min": 3 * 1440, "window_days": 30, "speeds": MIG_SPEEDS,
+     "marker": "elephant", "max_kmh": 10, "aoi_only": False, "decimals": 3},
 ]
+LC_RANK = {"3": 0, "2": 1, "1": 2, "0": 3, "A": 4, "B": 5, "Z": 6}   # Argos class, best first
 
 
 def fetch(study, key):
     p = CACHE / study["id"] / f"{key}.csv"
+    if not p.exists() and study.get("local"):
+        sys.exit(f"{p} missing: run sync/elephants_import.py first")
     if not p.exists():
         p.parent.mkdir(parents=True, exist_ok=True)
         ms.log(f"  fetch {study['id']} {key}")
@@ -174,25 +215,42 @@ def convert(study):
                                     "stage": r.get("animal-life-stage") or None,
                                     "site": r.get("study-site") or None}
     fixes = {}
+    drop_lc = study.get("drop_lc", {"Z"})
     for key in study["files"]:
         if key == "ref":
             continue
         with open(fetch(study, key), newline="") as f:
             for r in csv.DictReader(f):
-                if r["visible"] != "true" or not r["location-lat"] or r.get("argos:lc") == "Z":
+                lc = r.get("argos:lc") or ""
+                if r["visible"] != "true" or not r["location-lat"] or lc in drop_lc:
                     continue
                 fixes.setdefault(r["individual-local-identifier"], []).append(
-                    (ts(r["timestamp"]), float(r["location-long"]), float(r["location-lat"])))
+                    (ts(r["timestamp"]), LC_RANK.get(lc, 0),
+                     float(r["location-long"]), float(r["location-lat"])))
     for aid in list(fixes):
-        pts, keep = sorted(set(fixes[aid])), []
+        # Sorted by time, then Argos class: the best fix of an instant comes first and the
+        # same-instant rule below keeps it. The class is then dropped from the tuple.
+        pts, keep = [(p[0], p[2], p[3]) for p in sorted(set(fixes[aid]))], []
         for p in pts:
             if keep and p[0] == keep[-1][0]:
                 continue                    # same instant in both files
+            if keep and study.get("thin_min") and (p[0] - keep[-1][0]).total_seconds() < study["thin_min"] * 60 - 300:
+                continue                    # thinned to one fix per thin_min (5 min slack)
             if keep and study["max_kmh"]:
                 h = (p[0] - keep[-1][0]).total_seconds() / 3600
                 if km(keep[-1], p) / max(h, 1 / 60) > study["max_kmh"]:
                     continue
             keep.append(p)
+        if study.get("spike_km"):
+            # Out-and-back spikes: one fix far from both neighbours while the neighbours are
+            # close together. Daily Argos fixes pass the speed cap even 200 km off.
+            s, i = study["spike_km"], 1
+            while i < len(keep) - 1:
+                a, b = km(keep[i - 1], keep[i]), km(keep[i], keep[i + 1])
+                if a > s and b > s and km(keep[i - 1], keep[i + 1]) < 0.3 * min(a, b):
+                    del keep[i]
+                else:
+                    i += 1
         if study["aoi_only"] and not any(in_aoi(p[1], p[2]) for p in keep):
             keep = []
         if len(keep) > 1:
@@ -211,11 +269,16 @@ def convert(study):
                         "stage": m.get("stage"), "n": len(pts),
                         "t": [round((p[0] - base).total_seconds() / 60) for p in pts],
                         "c": [v for p in pts for v in (round(p[1], nd), round(p[2], nd))]})
-    # The day to open on: the one with the most animals inside the AOI.
+    # The day to open on: the one with the most animals inside the AOI (a study outside the
+    # AOI: the most animals anywhere).
     per_day = {}
     for aid, pts in fixes.items():
         for p in pts:
             if in_aoi(p[1], p[2]):
+                per_day.setdefault(p[0].date().isoformat(), set()).add(aid)
+    if not per_day:
+        for aid, pts in fixes.items():
+            for p in pts:
                 per_day.setdefault(p[0].date().isoformat(), set()).add(aid)
     focus = study.get("focus_day") or (
         max(sorted(per_day), key=lambda d: len(per_day[d])) if per_day else None)
@@ -223,6 +286,7 @@ def convert(study):
     return {k: study[k] for k in ("id", "label", "taxon", "doi", "citation", "license",
                                   "utc_offset_h", "tz", "gap_min", "tail_min",
                                   "window_days", "speeds", "marker")} | {
+        "src": study.get("src"),
         "site": "; ".join(sites[:4]) + (f" and {len(sites) - 4} more" if len(sites) > 4 else "") or None,
         "focus_day": focus,
         "bbox": [round(min(lo), 4), round(min(la), 4), round(max(lo), 4), round(max(la), 4)],
