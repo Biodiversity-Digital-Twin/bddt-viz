@@ -279,6 +279,48 @@ CHANGE_ROWS = [{**r, "id": r["id"].replace("ref_carbon_", "ref_carbon_change_"),
                                   [50, "#003c30"]]}}
                for r in CARBON_ROWS]
 
+# ED v3.0 global simulation (Ma et al. 2022, GMD 15:1971; Zenodo 6901510, CC-BY-4.0): the process
+# model CarbonGlobe emulates, as published, 0.5 deg monthly 1981-2016. sync/edv3_tiles.py averages each
+# variable to calendar years, cuts the AOI and bakes terrarium PNG (z0-5) into data/edv3/<var>/<year>/.
+# Values are per whole 0.5 deg cell (natural + secondary land, savanna included), not TMF forest only
+# like the CarbonGlobe rows. Raw download: gattaca2 /scratch/biodiversity-dt/data/edv3/.
+ED3_SRC = "ED v3.0 global simulation (Ma et al. 2022, GMD), 0.5° monthly, annual means (BDDT)"
+ED3_ATTR = ("Ma L, Hurtt G, Ott L et al. 2022, Global evaluation of the Ecosystem Demography model "
+            "(ED v3.0), Geosci. Model Dev. 15:1971-1994; data doi:10.5281/zenodo.6901510 (CC-BY-4.0)")
+ED3_GREENS = [[0, "#ffffcc"], [25, "#d9f0a3"], [50, "#addd8e"], [100, "#78c679"],
+              [150, "#31a354"], [200, "#006837"], [250, "#00441b"]]
+ED3_ROWS = [
+    ("agb", "Aboveground biomass carbon 1981–2016 (ED v3.0)", ["Forest", "Biomass and carbon"],
+     "MgC/ha", "D1 forest structure: biomass (process model)", {"stops": ED3_GREENS}),
+    ("gpp", "Gross primary production 1981–2016 (ED v3.0)", ["Forest", "Carbon fluxes"],
+     "MgC/ha/yr", "ED2.2 / ED emulator outputs (Deliverable 6)",
+     {"dec": 1, "stops": [[0, "#ffffe5"], [5, "#f7fcb9"], [10, "#d9f0a3"], [20, "#addd8e"], [30, "#41ab5d"],
+                [40, "#006837"], [50, "#004529"]]}),
+    ("nbp", "Net biome production 1981–2016 (ED v3.0)", ["Forest", "Carbon fluxes"],
+     "MgC/ha/yr", "ED2.2 / ED emulator outputs (Deliverable 6)",
+     {"signed": True, "dec": 2, "legend_note": "per 0.5° cell · green = land takes up carbon, brown = releases",
+      "zero_note": "no data (sea, or outside the model area)",
+      "stops": [[-3, "#543005"], [-1.5, "#bf812d"], [-0.5, "#dfc27d"], [-0.1, "#f6e8c3"], [0, "#f5f5f5"],
+                [0.1, "#c7eae5"], [0.5, "#80cdc1"], [1.5, "#35978f"], [3, "#003c30"]]}),
+    ("lai", "Leaf area index 1981–2016 (ED v3.0)", ["Forest", "Forest structure"],
+     "m²/m²", "D1 forest structure: LAI (process model)",
+     {"dec": 2, "stops": [[0, "#ffffe5"], [1, "#d9f0a3"], [2, "#addd8e"], [3, "#78c679"], [4, "#31a354"],
+                [5, "#006837"], [6, "#004529"]]}),
+    ("soilc", "Soil carbon 1981–2016 (ED v3.0)", ["Forest", "Biomass and carbon"],
+     "MgC/ha", "ED2.2 / ED emulator outputs (Deliverable 6)",
+     {"stops": [[0, "#fff7ec"], [25, "#fee8c8"], [50, "#fdd49e"], [80, "#fdbb84"], [120, "#ef6548"],
+                [170, "#b30000"], [220, "#7f0000"]]}),
+]
+ED3_ROWS = [{"id": f"ref_edv3_{k}", "label": label, "group": group, "cat": "what-then", "unit": unit,
+             "stands_in": stands, "tiles": f"edv3/{k}/{{year}}/{{z}}/{{x}}/{{y}}.png",
+             "years": list(range(1981, 2017)), "nodomain": True, "maxzoom": 5, "nearest": True,
+             "bounds": [0, -10, 40, 10], "period": "1981 → 2016", "src": ED3_SRC,
+             "source_url": "https://doi.org/10.5281/zenodo.6901510", "attribution": ED3_ATTR,
+             "dem": {"encoding": "terrarium", "hillshade": 0,
+                     "zero_note": "no data (sea, or outside the model area)",
+                     "legend_note": "per 0.5° cell, annual mean · whole cell, not forest only", **dem}}
+            for k, label, group, unit, stands, dem in ED3_ROWS]
+
 # Canopy-gap density, Product B v1 of the TreeFinder adaptation (BDDT/docs/science/treefinder-
 # adaptation-plan.md). Built on thor01 from the Meta/WRI 1 m canopy height map: a gap is a connected
 # patch with CHM < 5 m of 25-5000 m2, counted per ~1 km forest cell (forest fraction >= 0.5). Each Meta
@@ -472,7 +514,7 @@ def main(argv=None):
     gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
-    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + GAP_ROWS]
+    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + ED3_ROWS + GAP_ROWS]
     rows += track_rows(notes)
     for r in rows:
         if r["kind"] != "gibs" and not r.get("source_url"):

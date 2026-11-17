@@ -2851,7 +2851,7 @@ async function demRead(tpl,z,lon,lat,signal,zeroNote='sea level (no bathymetry)'
 function demPoint(r,lon,lat,signal){
   const t=r.xyz.tile_size||256, z=Math.max(0,Math.min(r.maxzoom??12,Math.floor(map.getZoom()+Math.log2(512/t))));
   if(!r.day) return Promise.resolve({note:'no data on this date'});
-  return demRead(absTpl(xyzTileUrl(r,r.day)),z,lon,lat,signal,r.xyz.dem.zero_note,r.xyz.dem.signed?1:0,!!r.xyz.dem.signed);
+  return demRead(absTpl(xyzTileUrl(r,r.day)),z,lon,lat,signal,r.xyz.dem.zero_note,r.xyz.dem.dec??(r.xyz.dem.signed?1:0),!!r.xyz.dem.signed);   // `dec`: decimals for small-valued rows (LAI, NBP)
 }
 // ---------- JRC TMF change sublayers (a row's `derive`) ----------
 // DeforestationYear / DegradationYear colour each pixel by the year it was first disturbed
@@ -4637,7 +4637,7 @@ async function demSeries(r,lon,lat,signal){
   let i=0;
   await Promise.all(Array.from({length:Math.min(6,ys.length)},async()=>{
     while(i<ys.length){ const j=i++;
-      const res=await demRead(absTpl(xyzTileUrl(r,ys[j])),z,lon,lat,signal,'',1,!!r.xyz.dem.signed);   // a trend: keep 0.1
+      const res=await demRead(absTpl(xyzTileUrl(r,ys[j])),z,lon,lat,signal,'',Math.max(1,r.xyz.dem.dec??1),!!r.xyz.dem.signed);   // a trend: keep 0.1 (or the row's `dec`)
       if(res.value!=null) out[j]={t:Date.UTC(+ys[j],6,1),v:res.value}; }
   }));
   if(signal&&signal.aborted) return {note:''};
