@@ -1,0 +1,165 @@
+{
+  "title": "Connected Forests",
+  "subtitle": "The animals that tie Central Africa's forests to the world, and what is happening to those forests",
+  "method": "Animal numbers come from the Movebank studies in data/tracking/ (all CC0 1.0). Forest numbers are pixel shares of JRC TMF v1 AnnualChange, read from the JRC WMS at 1024x1024 over the box drawn on the map. Protected-area checks are WDPA identify queries (UNEP-WCMC, November 2026). The script that reproduces every number is sync/tour_numbers.py.",
+  "shots": [
+    {
+      "title": "Connected Forests",
+      "caption": "Scientists fitted tiny trackers to 135 animals: storks, swifts, cuckoos and bats. Each faint line is one animal's journey. Many lead to the same place: the forests of Central Africa.",
+      "layers": ["trk_stork_mpiab_argos", "trk_cuckoo_nigeria", "trk_swifts_height"],
+      "date": "2016-12-10",
+      "fly": {"bbox": [-20, -36, 56, 58], "pitch": 0, "bearing": 0, "duration": 3},
+      "annotate": [
+        {"label": "Central Africa", "bbox": [8, -13, 31, 8], "color": "#7bd389"}
+      ],
+      "basis": "40 white storks (MPIAB Argos, 1992-2015), 58 Alpine swifts (5 colonies, 2014-2017), 5 African cuckoos (Nigeria, 2013-2017) and 32 hammer-headed bats (Republic of Congo, January 2020), all from Movebank. The faint lines are every fix each animal sent.",
+      "hold": 10
+    },
+    {
+      "title": "Meet Prinzesschen",
+      "caption": "A white stork followed by satellite from 1994 to 2006. Watch her fly home in spring 2002: about 11,000 km in 60 days, from South Africa, through East Africa, to Germany.",
+      "layers": ["trk_stork_mpiab_argos"],
+      "date": "2002-04-21",
+      "tracks": [{"layer": "trk_stork_mpiab_argos", "window_days": 61, "select": "Prinzesschen", "speed": 432000}],
+      "fly": {"bbox": [0, -37, 45, 60], "pitch": 0, "bearing": 0, "duration": 3},
+      "annotate": [
+        {"label": "21 Feb 2002 · South Africa", "lon": 24.2, "lat": -34.0, "color": "#22d3ee", "pulse": false},
+        {"label": "21 Apr · home in Germany", "lon": 12.1, "lat": 52.2, "color": "#22d3ee", "pulse": false}
+      ],
+      "basis": "MPIAB Argos white stork study, animal \"Prinzesschen\". 10,978 km is the path through her daily median positions from 20 Feb to 21 Apr 2002; the straight line is 9,657 km. The map plays her trip at 5 days a second.",
+      "hold": 16
+    },
+    {
+      "title": "Six times around the planet",
+      "caption": "Over 12 years of tracking, Prinzesschen flew more than 230,000 km between Europe and Africa: almost six times around the Earth.",
+      "layers": ["trk_stork_mpiab_argos"],
+      "date": "2006-12-22",
+      "tracks": [{"layer": "trk_stork_mpiab_argos", "window_days": 4600, "select": "Prinzesschen"}],
+      "fly": {"bbox": [-5, -36, 45, 56], "pitch": 0, "bearing": 0, "duration": 2.5},
+      "basis": "234,784 km summed over 7,993 Argos fixes from July 1994 to December 2006, after dropping 54 fixes that imply more than 80 km/h. The record has gaps (no fixes in 1996 or 2000), so she really flew farther. Earth's circumference: 40,075 km.",
+      "hold": 9
+    },
+    {
+      "title": "Swifts arrive for the winter",
+      "caption": "Alpine swifts from Switzerland, Bulgaria and Turkey pour south in autumn. Their tags log air pressure, so we know how high they fly: mostly 700–1,800 m, and once above 5,000 m.",
+      "layers": ["trk_swifts_height"],
+      "date": "2016-12-10",
+      "tracks": [{"layer": "trk_swifts_height", "window_days": 81, "speed": 604800}],
+      "fly": {"bbox": [-5, -8, 45, 48], "pitch": 0, "bearing": 0, "duration": 3},
+      "basis": "Alpine swift colony studies (Meier, Liechti et al.). 30 swifts were tracked in autumn 2016; 28 were south of 10°N by early December. Heights are hourly pressure altitudes, kept only over Central Africa (±2°): 10th–90th percentile 740–1,840 m, maximum 5,030 m (27 Dec 2015). Positions come from light levels and are uncertain by about 100 km. The map plays 20 Sep–10 Dec 2016 at 7 days a second.",
+      "hold": 15
+    },
+    {
+      "title": "Two winter homes in the sky",
+      "caption": "They spend the winter over two regions: the highlands of Cameroon and the Central African Republic, and north-eastern DR Congo. Swifts like these have been recorded flying for 200 days without landing.",
+      "layers": ["trk_swifts_height"],
+      "date": "2017-01-23",
+      "fly": {"bbox": [8, -3, 36, 14], "pitch": 0, "bearing": 0, "duration": 3},
+      "annotate": [
+        {"label": "Cameroon–CAR highlands", "bbox": [13.5, 6.0, 16.5, 8.5], "color": "#c4b5fd"},
+        {"label": "North-eastern DR Congo", "bbox": [29.5, 2.0, 31.5, 5.5], "color": "#c4b5fd"}
+      ],
+      "basis": "Boxes drawn around the median December–February position of each swift: 13 birds (12 from Sofia, 1 from Baden) in the Cameroon–CAR box, 11 (8 from Pirasali, Turkey, 3 from Sofia) in the DR Congo box. The 200-day figure comes from Liechti et al. 2013, Nature Communications 4:2554 (Alpine swifts), not from this dataset.",
+      "hold": 11
+    },
+    {
+      "title": "A cuckoo that never leaves Africa",
+      "caption": "Some migrants stay within Africa. This African cuckoo left Nigeria, spent the dry season in the Central African Republic, about 1,000 km away, and flew back in April.",
+      "layers": ["trk_cuckoo_nigeria"],
+      "date": "2014-04-20",
+      "tracks": [{"layer": "trk_cuckoo_nigeria", "window_days": 202, "select": "126694", "speed": 1296000}],
+      "fly": {"bbox": [5, 2, 21, 12], "pitch": 0, "bearing": 0, "duration": 3},
+      "annotate": [
+        {"label": "Amurum Forest Reserve, Nigeria", "lon": 8.98, "lat": 9.86, "color": "#22d3ee", "pulse": false},
+        {"label": "Dry-season home · CAR", "lon": 17.2, "lat": 6.1, "color": "#22d3ee", "pulse": false}
+      ],
+      "basis": "Iwajomo et al. 2017 (Movebank), cuckoo 126694: at Amurum in June 2013, in the Central African Republic from 1 Dec 2013 (17.2°E 6.1°N) to February 2014, and back at Amurum by 15 Apr 2014. 997 km is the straight-line distance between the two. The map plays 1 Oct 2013–20 Apr 2014 at 15 days a second.",
+      "hold": 16
+    },
+    {
+      "title": "The forest beneath them",
+      "caption": "Below them lies the Congo Basin rainforest, the second-largest on Earth. NASA's GEDI laser on the International Space Station measured how tall its trees are.",
+      "layers": ["gibs_GEDI_ISS_L3_Canopy_Height_Mean_RH100_201904_202303"],
+      "fly": {"bbox": [8, -6, 31, 6], "pitch": 0, "bearing": 0, "duration": 3.5},
+      "basis": "GEDI L3 gridded mean canopy height (RH100), April 2019–March 2023, from NASA GIBS. Click any point for its value.",
+      "hold": 10
+    },
+    {
+      "title": "One night at Lek Njoukou",
+      "caption": "Hammer-headed bats are Africa's largest bats. Each night the males gather here to call for mates, then fly out to feed on fruit. On this night 23 tagged bats flew about 510 km between them, and one flew 57 km.",
+      "layers": ["trk_hypsignathus_congo_2020"],
+      "date": "2020-01-21",
+      "tracks": [{"layer": "trk_hypsignathus_congo_2020", "speed": 2700}],
+      "fly": {"center": [14.18, 0.2], "zoom": 10.4, "pitch": 45, "bearing": -15, "duration": 4},
+      "annotate": [
+        {"label": "Lek Njoukou · Republic of Congo", "lon": 14.179, "lat": 0.207, "color": "#ffb000", "pulse": true}
+      ],
+      "basis": "Schloesing et al. 2024 (Movebank), GPS fixes every few minutes. Night of 21–22 Jan 2020, noon to noon local time (WAT): 23 bats sent fixes. Per-bat distance is the sum between consecutive fixes (median 24.8 km, maximum 57.0 km). The lek is placed where the bats' evening fixes (19:00–24:00 local) are densest. The map plays the night at 45 minutes a second.",
+      "hold": 19
+    },
+    {
+      "title": "Gardeners of the forest",
+      "caption": "Brighter means more time spent. Fruit bats carry seeds as they feed, and that helps the forest regrow. Yet none of the land these bats used is in a protected area.",
+      "layers": ["ref_tmf_annual_change", "ref_wdpa_protected_areas", "trk_hypsignathus_congo_2020_density"],
+      "date": "2020-01-31",
+      "tracks": [{"layer": "trk_hypsignathus_congo_2020_density", "window_days": 22}],
+      "fly": {"bbox": [14.0, 0.06, 14.4, 0.36], "pitch": 0, "bearing": 0, "duration": 3},
+      "basis": "Heat map of all 32,318 fixes from 10–31 Jan 2020, over JRC TMF land cover for 2020. WDPA identify queries on a 5×5 grid across the bats' range (14.03–14.35°E, 0.08–0.34°N) returned no protected area.",
+      "hold": 11
+    },
+    {
+      "title": "Kisangani, 1990",
+      "caption": "Now to Kisangani, a city on the Congo River. In 1990, nine-tenths of the land in this box was untouched rainforest (dark green).",
+      "layers": ["ref_tmf_annual_change"],
+      "date": "1990-07-01",
+      "fly": {"bbox": [24.5, 0.15, 25.7, 1.05], "pitch": 0, "bearing": 0, "duration": 4},
+      "annotate": [
+        {"label": "Untouched forest: 90%", "bbox": [24.7, 0.3, 25.5, 0.9], "color": "#7bd389", "pulse": false}
+      ],
+      "basis": "JRC TMF AnnualChange 1990 over 24.7–25.5°E, 0.3–0.9°N (about 89 × 67 km): undisturbed forest 89.7%, degraded 0.9%, deforested 1.4%, water 2.3%, other land 5.6%.",
+      "hold": 7
+    },
+    {
+      "title": "Kisangani, 2012",
+      "caption": "Farms and roads spread out from the city. By 2012, two-thirds of the forest was still untouched.",
+      "layers": ["ref_tmf_annual_change"],
+      "date": "2012-07-01",
+      "annotate": [
+        {"label": "Untouched forest: 66%", "bbox": [24.7, 0.3, 25.5, 0.9], "color": "#fab219", "pulse": false}
+      ],
+      "basis": "JRC TMF AnnualChange 2012, same box: undisturbed 65.6%, degraded 14.4%, deforested 11.9%.",
+      "hold": 7
+    },
+    {
+      "title": "Kisangani, 2025",
+      "caption": "By 2025, only half. The rest has been cleared (orange), damaged by logging or fire (olive), or is growing back (yellow-green).",
+      "layers": ["ref_tmf_annual_change"],
+      "date": "2025-07-01",
+      "annotate": [
+        {"label": "Untouched forest: 50%", "bbox": [24.7, 0.3, 25.5, 0.9], "color": "#ec835a", "pulse": false}
+      ],
+      "basis": "JRC TMF AnnualChange 2025, same box: undisturbed 49.6%, degraded 21.2%, deforested 16.6%, regrowth 6.0%. TMF's \"degraded\" class covers short-lived disturbances such as selective logging, fire and storms.",
+      "hold": 10
+    },
+    {
+      "title": "Salonga National Park",
+      "caption": "Compare Salonga, Africa's largest rainforest reserve. Here, 98% of the forest is still untouched.",
+      "layers": ["ref_tmf_annual_change", "ref_wdpa_protected_areas"],
+      "date": "2025-07-01",
+      "fly": {"bbox": [19.6, -3.2, 22.4, -1.2], "pitch": 0, "bearing": 0, "duration": 4},
+      "annotate": [
+        {"label": "Untouched forest: 98%", "bbox": [20.5, -2.6, 21.5, -1.8], "color": "#7bd389", "pulse": false}
+      ],
+      "basis": "JRC TMF AnnualChange 2025 over 20.5–21.5°E, 2.6–1.8°S: undisturbed 98.0%, degraded 1.3%, deforested 0.4%. WDPA places the box in Salonga National Park (a World Heritage Site, 35,086 km²).",
+      "hold": 10
+    },
+    {
+      "title": "A digital twin for Central Africa",
+      "caption": "Animals tie these forests to the whole world. The Biodiversity Digital Twin puts their journeys, the forest and its changes in one view, so we can see which connections hold and which may break.",
+      "layers": ["gibs_GEDI_ISS_L3_Canopy_Height_Mean_RH100_201904_202303", "trk_stork_mpiab_argos", "trk_cuckoo_nigeria", "trk_swifts_height"],
+      "date": "2016-12-10",
+      "fly": {"bbox": [-5, -20, 45, 32], "pitch": 0, "bearing": 0, "duration": 4},
+      "hold": 11
+    }
+  ]
+}
