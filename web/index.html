@@ -4082,9 +4082,11 @@ function legendHtml(r){
     const swatch=(pal&&pal.categorical)
       ? `<div class="lg-cls">${Object.entries(pal.classes).map(([code,name])=>
           classSwatch(name,rgbCss(pal,+code))).join('')}</div>`
+      : (pal&&pal.ramp&&pal.ramp.length)?gibsColorbar(pal)
       : (g.legend?`<img class="lg-img" src="${esc(g.legend)}" alt="${esc(g.label||'')} legend" loading="lazy">`:'');
+    const unit=r.unit||(pal&&!pal.categorical&&pal.units)||'';
     return `<div>
-      <div class="lg-t">${esc(nameOf(d))}${r.unit?` <span style="font-weight:500;color:var(--muted)">(${esc(r.unit)})</span>`:''}</div>
+      <div class="lg-t">${esc(nameOf(d))}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>
       ${swatch}
       <div class="lg-f"><span>${esc(g.static?(g.period||'one composite'):(r.day||'no day in coverage'))}</span><span>NASA GIBS</span></div>
     </div>`;
@@ -4421,7 +4423,30 @@ async function bakedPoint(r,lon,lat){
 // past the layer's own matrix set MapLibre magnifies the deepest tile, and an interpolated
 // colour sits between two classes, in no bin at all. So clamp z to maxzoom and read the
 // native pixel.
-const binText=([lo,hi],unit)=>(hi==null?`≥ ${fmtVal(lo)}`:`${fmtVal(lo)}–${fmtVal(hi)}`)+(unit?' '+unit:'');
+// A bin is [lo,hi) with null for an open end; lo===hi is one exact value (MODIS LAI `[0.0]`).
+const binText=([lo,hi],unit)=>(lo==null?`< ${fmtVal(hi)}`:hi==null?`≥ ${fmtVal(lo)}`:lo===hi?`${fmtVal(lo)}`
+  :`${fmtVal(lo)}${lo<0||hi<0?' to ':'–'}${fmtVal(hi)}`)+(unit?' '+unit:'');
+// A continuous GIBS palette as our own colorbar, from the colormap's entries in order
+// (reference_sync's `ramp`: [rgb, lo, hi] each). Bins are drawn equal width, as GIBS' own SVG
+// does, so a non-linear palette (GPW's 0,1,2,5,10… people/km²) is labelled at its real edges:
+// a tick at fraction f is the edge before entry round(f*n). Few bins get hard steps.
+function gibsColorbar(pal){
+  const R=pal.ramp, n=R.length;
+  const grad=n<=40
+    ?R.map(([c],i)=>`rgb(${c}) ${(i/n*100).toFixed(2)}% ${((i+1)/n*100).toFixed(2)}%`).join(', ')
+    :R.map(([c],i)=>`rgb(${c}) ${(i/(n-1)*100).toFixed(2)}%`).join(', ');
+  // Ticks at 3 significant figures, and an edge that is a rounding hair off zero
+  // (NDVI's first bin starts at 0.0001) prints as 0.
+  const ends=R.flatMap(([,a,b])=>[a,b]).filter(v=>v!=null), span=Math.max(...ends)-Math.min(...ends)||1;
+  const f=v=>Math.abs(v)<span*1e-3?'0':fmtVal(+v.toPrecision(3));
+  const edge=i=>{
+    if(i>=n){ const [,lo,hi]=R[n-1]; return hi==null?`≥${f(lo)}`:f(hi); }
+    const [,lo,hi]=R[i]; return lo==null?`<${f(hi)}`:f(lo);
+  };
+  const k=n<4?n:4, ticks=[...new Set(Array.from({length:k+1},(_,j)=>Math.round(j/k*n)))].map(edge);
+  return `<div class="lg-bar" style="background:linear-gradient(to right, ${grad})"></div>
+      <div class="lg-tk">${ticks.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`;
+}
 async function gibsPoint(r,lon,lat,day=r.day){
   const g=r.gibs;
   if(!day) return {note:'no data on this date'};
