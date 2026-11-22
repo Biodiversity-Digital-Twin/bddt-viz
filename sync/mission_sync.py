@@ -463,6 +463,15 @@ def validate_wms(rows, notes):
 # ---------------------------------------------------------------------------
 # 4. the palettes — a table, not a guess
 # ---------------------------------------------------------------------------
+def data_colormap(cms):
+    """The <ColorMap> that holds the data colours: the one with the most OPAQUE entries.
+    Counting all entries picks the wrong one when the "No Data" map lists more transparent
+    colours than the data map has classes (Mangrove_Forest_Distribution_2000: 2 nodata
+    entries vs 1 class)."""
+    return max(cms, key=lambda c: sum(e.get("transparent") != "true"
+                                      for e in c.findall(".//ColorMapEntry")))
+
+
 def build_palettes(rows, notes):
     """Fetch each distinct GIBS colormap XML and keep the ones we can invert.
 
@@ -498,7 +507,7 @@ def build_palettes(rows, notes):
             notes.append(f"WARN  {r['id']} — colormap {url} has no ColorMap element")
             r["palette"] = None
             continue
-        cm = max(cms, key=lambda c: len(c.findall(".//ColorMapEntry")))
+        cm = data_colormap(cms)
         legend = cm.find("Legend")
         categorical = legend is not None and legend.get("type") == "classification"
         entry = {"url": url, "categorical": categorical,
@@ -515,7 +524,7 @@ def build_palettes(rows, notes):
                     continue
                 # One entry can list several codes for one class: MODIS IGBP's water is
                 # sourceValue="0,17". The colour names the class, so the first code stands.
-                code = int(float(code.split(",")[0]))
+                code = int(float(code.strip("[]() ").split(",")[0]))   # "0,17" or "[1]"
                 if rgb in lut and lut[rgb] != code:
                     collide.append(rgb)
                 lut[rgb] = code

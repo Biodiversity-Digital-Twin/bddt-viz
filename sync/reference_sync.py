@@ -551,30 +551,63 @@ def finish_gibs(rows, notes):
     notes[:] = [n for n in notes if "no float equivalent" not in n and not n.startswith("STALE")]
 
 
+# Source unit -> (factor, display unit) for bins and legend ticks.
+UNIT_CONV = {"kg/m²/s": (86400, "mm/day"), "kg m-2 s-1": (86400, "mm/day")}
+
+
 def add_bins(palettes, notes):
     """A continuous GIBS ramp is a table of bins, `[lo,hi)` per colour. With no float
     collection behind these layers yet, the bin is the best reading a click can give,
-    so it is written down (mission_sync deliberately does not: CZDT has the floats)."""
+    so it is written down (mission_sync deliberately does not: CZDT has the floats).
+
+    The physical number is the entry's `value`; `sourceValue` is the stored DN, which differs
+    when the product is scaled (MODIS LAI: sourceValue [61], value [6.1]). Forms seen:
+    `[a,b)`, `[a]` (one exact value), `[-INF,b)`, `[a,+INF)`, with scientific notation
+    (MERRA-2 precip `[2.09e-04,2.10e-04)`). A bin is stored as [lo, hi]; null = open end.
+    `ramp` keeps the colours in legend order, for the viewer's colorbar."""
     import re
     ET = ms.ET  # defusedxml.ElementTree, never the raw stdlib parser
+    num = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+    pat = re.compile(rf"\[\s*(-INF|{num})\s*(?:,\s*(\+?INF|{num})\s*[)\]])?\s*\]?")
     for key, p in palettes.items():
         if p["categorical"]:
             continue
         cms = ET.fromstring(ms.get(p["url"])).findall("ColorMap")
-        cm = max(cms, key=lambda c: len(c.findall(".//ColorMapEntry")))
-        bins = {}
+        cm = ms.data_colormap(cms)
+        bins, ramp = {}, []
         for e in cm.iter("ColorMapEntry"):
-            m = re.fullmatch(r"\[([-\d.]+),([-\d.]+|\+INF)\)", e.get("sourceValue") or "")
-            if not m or e.get("transparent") == "true" or e.get("rgb") in bins:
+            rgb = e.get("rgb")
+            m = pat.fullmatch((e.get("value") or e.get("sourceValue") or "").strip())
+            if not m or e.get("transparent") == "true" or not rgb:
                 continue
-            hi = None if m.group(2) == "+INF" else float(m.group(2))
-            bins[e.get("rgb")] = [float(m.group(1)), hi]
+            lo = None if m.group(1) == "-INF" else float(m.group(1))
+            if m.group(2) is None:
+                hi = lo                                   # `[a]`: one exact value
+            else:
+                hi = None if m.group(2).endswith("INF") else float(m.group(2))
+            ramp.append([rgb, lo, hi])
+            if rgb not in bins:
+                bins[rgb] = [lo, hi]
+            else:                                          # one colour, several bins: say the span
+                a, b = bins[rgb]
+                bins[rgb] = [None if a is None or lo is None else min(a, lo),
+                             None if b is None or hi is None else max(b, hi)]
         # GPW's top bin ends at its nodata sentinel (1e6): it is open-ended, not a range.
-        last = list(bins.values())[-1] if bins else None
-        if last and last[1] is not None and last[1] >= 100 * max(last[0], 1):
-            last[1] = None
-        p["bins"], p["units"] = bins, cm.get("units")
-        notes.append(f"BINS      palette {key}: {len(bins)} bins, a click reads the bin")
+        if ramp and ramp[-1][2] is not None and ramp[-1][1] is not None \
+                and ramp[-1][2] >= 100 * max(abs(ramp[-1][1]), 1):
+            ramp[-1][2] = None
+            bins[ramp[-1][0]] = [ramp[-1][1], None]
+        units = cm.get("units")
+        if units in UNIT_CONV:                             # a flux per second reads badly
+            k, units = UNIT_CONV[units]
+            sc = lambda v: None if v is None else float(f"{v * k:.4g}")
+            ramp = [[c, sc(a), sc(b)] for c, a, b in ramp]
+            bins = {c: [sc(a), sc(b)] for c, (a, b) in bins.items()}
+        p["bins"], p["ramp"], p["units"] = bins, ramp, units
+        if not bins:
+            notes.append(f"WARN      palette {key}: no bins parsed, a click cannot read it")
+        else:
+            notes.append(f"BINS      palette {key}: {len(bins)} bins, a click reads the bin")
     notes[:] = [n for n in notes if "is a continuous ramp" not in n]
 
 
