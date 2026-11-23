@@ -17,6 +17,7 @@
     },
     {
       "title": "Meet Prinzesschen",
+      "image": {"src": "data/tours/img/white-stork.webp", "alt": "A white stork in flight against a blue sky, black flight feathers spread", "caption": "White stork (Ciconia ciconia), the species Prinzesschen belonged to", "credit": "Moroccan spotter · CC0 · via Wikimedia Commons"},
       "caption": "A white stork followed by satellite from 1994 to 2006. Watch her fly home in spring 2002: about 11,000 km in 60 days, from South Africa, through East Africa, to Germany.",
       "layers": ["trk_stork_mpiab_argos"],
       "date": "2002-04-21",
@@ -41,6 +42,7 @@
     },
     {
       "title": "Swifts arrive for the winter",
+      "image": {"src": "data/tours/img/alpine-swift.webp", "alt": "An Alpine swift in flight with long curved wings and a white belly", "caption": "Alpine swift (Tachymarptis melba)", "credit": "Afsarnayakkan · CC BY 4.0 · via Wikimedia Commons"},
       "caption": "Alpine swifts from Switzerland, Bulgaria and Turkey pour south in autumn. Their tags log air pressure, so we know how high they fly: mostly 700–1,800 m, and once above 5,000 m.",
       "layers": ["trk_swifts_height"],
       "date": "2016-12-10",
@@ -64,6 +66,7 @@
     },
     {
       "title": "A cuckoo that never leaves Africa",
+      "image": {"src": "data/tours/img/african-cuckoo.webp", "alt": "A grey African cuckoo with a barred chest and yellow-orange bill perched among leaves", "caption": "African cuckoo (Cuculus gularis), photographed in The Gambia", "credit": "Don Wellmann · CC0 · via iNaturalist"},
       "caption": "Some migrants stay within Africa. This African cuckoo left Nigeria, spent the dry season in the Central African Republic, about 1,000 km away, and flew back in April.",
       "layers": ["trk_cuckoo_nigeria"],
       "date": "2014-04-20",
@@ -94,6 +97,7 @@
       "annotate": [
         {"label": "Lek Njoukou · Republic of Congo", "lon": 14.179, "lat": 0.207, "color": "#ffb000", "pulse": true}
       ],
+      "image": {"src": "data/tours/img/hammerhead-bat-olson2019.webp", "alt": "An adult male hammer-headed bat in profile, held in a gloved hand, with its large moose-like snout and a solar-powered GPS collar", "caption": "Hammer-headed bat (Hypsignathus monstrosus), the \"winged moose\", wearing a GPS collar", "credit": "Olson et al. 2019, PLOS ONE · CC0 · via Wikimedia Commons"},
       "basis": "Schloesing et al. 2024 (Movebank), GPS fixes every few minutes. Night of 21–22 Jan 2020, noon to noon local time (WAT): 23 bats sent fixes. Per-bat distance is the sum between consecutive fixes (median 24.8 km, maximum 57.0 km). The lek is placed where the bats' evening fixes (19:00–24:00 local) are densest. The map plays the night at 45 minutes a second.",
       "hold": 19
     },
