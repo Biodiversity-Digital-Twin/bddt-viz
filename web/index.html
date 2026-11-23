@@ -272,9 +272,17 @@ button{font-family:inherit;cursor:pointer}
 .tour-prog{height:2px;background:var(--color-a1)}
 .tour-prog i{display:block;height:100%;width:0;background:var(--color-c)}
 .tour.swap .tour-title,.tour.swap .tour-cap{animation:tourText .5s ease-out}
+.tour-img{position:absolute;right:16px;top:calc(var(--mm-bar) + 16px);z-index:609;width:220px;margin:0;
+  background:var(--surface-1);border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  box-shadow:0 10px 40px rgba(0,0,0,.55);animation:tourImg .5s ease-out}
+.tour-img img{display:block;width:100%;height:auto}
+.tour-img figcaption{padding:6px 10px 8px;font-size:12px;line-height:1.35;color:var(--ink-2)}
+.tour-img figcaption small{display:block;margin-top:2px;font-size:10.5px;color:var(--muted)}
+@media (max-width:600px){.tour-img{width:128px;right:10px}}
+@keyframes tourImg{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes tourIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes tourText{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.tour,.tour.swap .tour-title,.tour.swap .tour-cap{animation:none}}
+@media (prefers-reduced-motion:reduce){.tour,.tour-img,.tour.swap .tour-title,.tour.swap .tour-cap{animation:none}}
 /* BDDT Assistant: MMGIS AgentChat's robot launcher and floating chat window (as ported to the CZDT
    console), plus a voice mode. Bottom-right, clear of the layer panel (left) and the tour card. */
 #mmRail #copBtn{color:var(--color-c-ink)}
@@ -9279,7 +9287,25 @@ function renderTourCard(s,i){
   const bs=el.querySelector('.tour-basis'); bs.hidden=!s.basis; bs.querySelector('div').textContent=s.basis||'';
   el.querySelectorAll('.tour-dots i').forEach((dot,k)=>{ dot.className=k===i?'on':(k<i?'done':''); });
   el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+  renderTourImg(s);
   syncTourPlay();
+}
+// A shot may carry a photo, s.image = {src, alt, caption?, credit?}, shown top-right beside the map.
+// src is relative to the site root, like the tour files; from web/ it falls back to ../src.
+function renderTourImg(s){
+  const im=s&&s.image;
+  if(tour.img&&(!im||tour.img.dataset.src!==im.src)){ tour.img.remove(); tour.img=null; }
+  if(!im||!im.src||tour.img) return;
+  const f=document.createElement('figure'); f.className='tour-img'; f.dataset.src=im.src;
+  const img=new Image(); img.alt=im.alt||''; img.decoding='async';
+  img.onerror=()=>{ img.onerror=()=>f.remove(); img.src='../'+im.src; };
+  img.src=im.src; f.appendChild(img);
+  if(im.caption||im.credit){
+    const c=document.createElement('figcaption'); if(im.caption) c.append(im.caption);
+    if(im.credit){ const sm=document.createElement('small'); sm.textContent=im.credit; c.appendChild(sm); }
+    f.appendChild(c);
+  }
+  document.getElementById('map').appendChild(f); tour.img=f;
 }
 function syncTourPlay(){
   if(!tour.el) return;
@@ -9300,7 +9326,12 @@ function tourPreload(ids){
   }));
 }
 function startTour(spec){
-  if(!spec||!Array.isArray(spec.shots)||!spec.shots.length) return;
+  if(!spec||!Array.isArray(spec.shots)) return;
+  // A local_only shot shows restricted, git-ignored data (reference.local.json): it plays only
+  // where all its layers are in the catalog, so the published build skips it cleanly.
+  const have=id=>CAT.some(x=>x.id===id)||DATA.some(x=>x.id===id);
+  spec={...spec, shots:spec.shots.filter(s=>!s.local_only||(s.layers||[]).every(have))};
+  if(!spec.shots.length) return;
   stopTour();
   tour.spec=spec; tour.paused=false;
   // The layer panel would cover a third of every shot; it comes back when the tour ends.
@@ -9399,6 +9430,7 @@ function stopTour(){
   clearTimeout(tour.timer); tour.gen++;
   tour.spec=null; tour.i=-1;
   if(tour.el){ tour.el.remove(); tour.el=null; }
+  if(tour.img){ tour.img.remove(); tour.img=null; }
   tourTracksReset();
   clearAnnotations();
   if(tour.panelWasOpen){ document.getElementById('layerPanel')?.classList.remove('closed'); syncRail(); }

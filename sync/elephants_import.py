@@ -18,9 +18,13 @@ Not imported, because they are outside the West/Central Africa interest area: Et
 (Namibia; the open repository copy is in the cache already) and "Elephants Java FZG MPIAB
 DAMN" (Asian elephants, Sumatra).
 
-These are RESTRICTED data (forest elephants, F9/D7 in the architecture review): owner
-permission, not an open licence. data/elephants/ and the JSON that tracking_sync writes
-from them are git-ignored, so they stay local and are never published to Pages.
+Licences (Movebank, checked 2026-11-16): the collar studies are CC0 (PI Michael Loomis),
+the Forest Elephant Telemetry Programme is CC BY (PI Stephen Blake); the citations are in
+tracking_sync.py. Of the skipped ones, Etosha is CC BY-NC (Getz et al. 2025 data DOI;
+Tsalyuk et al. 2019) and Java is custom: do not use without asking the PI (M. Wikelski).
+Forest elephant positions are SENSITIVE (F9/D7 in the architecture review, poaching), so
+data/elephants/ and the JSON that tracking_sync writes from them are git-ignored: they stay
+local and are never published to Pages until a generalized product is agreed.
 Needs pyshp (`pip install pyshp`).
 """
 from __future__ import annotations

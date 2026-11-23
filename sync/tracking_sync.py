@@ -132,17 +132,21 @@ STUDIES = [
     # West/Central African elephants from Movebank studies the user downloaded with their own
     # account (2026-11-16, shapefile exports in data/elephants/). They are not repository
     # packages: sync/elephants_import.py writes their cache, and "local": True stops fetch()
-    # from going to the repository. RESTRICTED (F9/D7): the zips and the output JSON are
-    # git-ignored and stay local until a generalized public product is agreed with the owners.
+    # from going to the repository. Licences (Movebank study pages, checked 2026-11-16): the
+    # "Elephant Research/Study" collars are CC0 (PI Michael Loomis; credit is good practice),
+    # the Forest Elephant Telemetry Programme is CC BY (PI Stephen Blake; Movebank lists no
+    # citation text, so credit study, PI and Movebank). The licences allow reuse, but forest
+    # elephant positions are SENSITIVE (F9/D7, poaching): the zips and the output JSON stay
+    # git-ignored and local until a generalized public product is agreed.
     # (The Kruger NP stand-in was removed 2026-11-16: outside the interest area.)
     {"id": "elephant_fetp", "local": True,
      "label": "Forest elephants, Gabon & Congo (1998-2007)",
      "taxon": "Loxodonta cyclotis",
      "doi": "https://www.movebank.org",
-     "src": "Movebank study (restricted, owner permission)",
-     "citation": "Movebank study \"Forest Elephant Telemetry Programme\" (downloaded "
-                 "2026-11-16 with owner permission; citation to confirm with the data owner)",
-     "license": "restricted",
+     "src": "Movebank (CC BY)",
+     "citation": "Forest Elephant Telemetry Programme (PI: Stephen Blake). Movebank study, "
+                 "www.movebank.org, CC BY; accessed 2026-11-16",
+     "license": "CC BY",
      "utc_offset_h": 1, "tz": "WAT",
      "files": {"gps": None, "ref": None},
      # GPS ~hourly (21 fixes a day), thinned to hourly. A slider day shows the week up to it.
@@ -153,10 +157,11 @@ STUDIES = [
      "label": "Elephant collars, Cameroon, Nigeria & Côte d'Ivoire (1998-2023)",
      "taxon": "Loxodonta",
      "doi": "https://www.movebank.org",
-     "src": "Movebank study (restricted, owner permission)",
-     "citation": "Movebank studies \"Elephant Research - <site> - Collar <n>\" (20 collars; "
-                 "downloaded 2026-11-16 with owner permission; citation to confirm)",
-     "license": "restricted",
+     "src": "Movebank (CC0 1.0)",
+     "citation": "Elephant Research / Elephant Study collars, Cameroon, Nigeria and Côte "
+                 "d'Ivoire (PI: Michael Loomis). Movebank studies, www.movebank.org, CC0 1.0; "
+                 "accessed 2026-11-16",
+     "license": "CC0 1.0",
      "utc_offset_h": 1, "tz": "WAT",
      "files": {"gps": None, "ref": None},
      # Mostly Argos, 1-5 fixes a day, many dated to the day only (00:00). Class B fixes

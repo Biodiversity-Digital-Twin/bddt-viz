@@ -446,7 +446,7 @@ TREEFINDER_ROWS = [
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
 # is missing is left out with a note.
 TRACK_GROUP = ["Biodiversity", "Animal movement"]
-# The two elephant studies are restricted (owner permission) and git-ignored: they are listed
+# The two elephant studies are sensitive (F9: exact forest-elephant positions) and git-ignored: they are listed
 # only when their JSON exists locally (sync/elephants_import.py, then tracking_sync.py).
 TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria", "swifts_height",
                  "elephant_fetp", "elephant_research_collars"]
