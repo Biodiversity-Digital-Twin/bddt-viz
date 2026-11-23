@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Reproduce every number quoted in data/tours/connected_forests.json.
 
-Animal numbers come from data/tracking/*.json (Movebank, CC0). Forest shares are pixel counts
+Animal numbers come from data/tracking/*.json (Movebank; CC0, except the forest-elephant
+collars, CC BY, local-only and git-ignored: their part is skipped when the file is absent). Forest shares are pixel counts
 of JRC TMF v1 AnnualChange over a box, read from the JRC WMS. Protected-area checks are WDPA
 identify queries against UNEP-WCMC's ArcGIS service. Needs Pillow; run from the repo root:
 
@@ -149,5 +150,10 @@ def online():
 
 if __name__ == '__main__':
     tracks()
+    try:                                    # git-ignored: sensitive forest-elephant shots
+        import tour_numbers_local
+        tour_numbers_local.elephants(sys.modules[__name__], '--online' in sys.argv)
+    except ImportError:
+        pass
     if '--online' in sys.argv:
         online()

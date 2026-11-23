@@ -9325,10 +9325,22 @@ function tourPreload(ids){
     return d&&d.baked?loadBakedPng(d.baked.root||'data',d.baked.file).catch(()=>{}):null;
   }));
 }
-function startTour(spec){
+// Sensitive shots live in data/tours/<id>.local.json (git-ignored, never published):
+// {method?, insert_after: <shot title>, shots: [...]}. No file, or a bad one: the public tour.
+async function withLocalShots(spec){
+  if(!spec||!spec.id||spec.localMerged) return spec;
+  let l=null;
+  try{ const r=await tourFetch(`data/tours/${spec.id}.local.json`); if(r.ok) l=await r.json(); }catch(_){}
+  if(!l||!Array.isArray(l.shots)||!Array.isArray(spec.shots)) return {...spec,localMerged:1};
+  const shots=[...spec.shots], k=shots.findIndex(s=>s.title===l.insert_after);
+  shots.splice(k<0?shots.length:k+1,0,...l.shots);
+  return {...spec,shots,method:l.method||spec.method,localMerged:1};
+}
+async function startTour(spec){
+  spec=await withLocalShots(spec);
   if(!spec||!Array.isArray(spec.shots)) return;
   // A local_only shot shows restricted, git-ignored data (reference.local.json): it plays only
-  // where all its layers are in the catalog, so the published build skips it cleanly.
+  // where all its layers are in the catalog.
   const have=id=>CAT.some(x=>x.id===id)||DATA.some(x=>x.id===id);
   spec={...spec, shots:spec.shots.filter(s=>!s.local_only||(s.layers||[]).every(have))};
   if(!spec.shots.length) return;

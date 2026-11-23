@@ -17,3 +17,5 @@ data/elephants/
 data/tracking/elephant_fetp.json
 data/tracking/elephant_research_collars.json
 data/reference.local.json
+data/tours/*.local.json
+sync/tour_numbers_local.py
