@@ -415,9 +415,31 @@ GAP_ROWS = [
      "attribution": "Canopy height © Meta and World Resources Institute (CC BY 4.0); gap analysis BDDT",
      "dem": {"encoding": "terrarium", "hillshade": 0,
              "zero_note": "not forest, or no canopy height data",
-             "legend_note": "per ~1 km forest cell · each image scaled to the area median (18) · relative, not absolute",
+             "legend_note": "per ~1 km forest cell · each image scaled to the area median (18) · relative, not absolute"
+                            " · checked only at Mondah (Gabon) against LVIS lidar: rank correlation ~0.9",
              "stops": [[0, "#fff5eb"], [5, "#fee6ce"], [10, "#fdd0a2"], [18, "#fdae6b"], [30, "#fd8d3c"],
                        [50, "#f16913"], [80, "#d94801"], [120, "#a63603"], [200, "#7f2704"]]}}]
+
+# TreeFinder dead-crown map, Product A pilot of the same adaptation. TreeFinder (Wang et al., NeurIPS
+# 2025 D&B; github.com/ai-spatial/treefinder) DeepLabV3, retrained by BDDT on its US NAIP labels with
+# RGB only (exp105, dead-tree IoU 0.39 on TreeFinder's own test split), applied unchanged to 15
+# deadtrees.earth orthophotos of a 2014-15 DRC aerial survey (Fischer et al. 2017), resampled to 0.6 m.
+# There are no labels in Africa, so this is a plausibility demo: leafless (deciduous) crowns read as dead.
+# Baked by treefinder_tiles.py (thor01) into data/treefinder_drc/: footprints filled at z <= 9, then the
+# outline plus every pixel with probability > 0.5, max-resampled so crowns survive zooming out.
+TREEFINDER_BOUNDS = [18.81, -3.63, 28.66, 2.77]   # the 15 survey footprints, padded 0.05 deg
+TREEFINDER_ROWS = [
+    {"id": "ref_treefinder_drc", "label": "Standing dead trees, TreeFinder pilot (DRC drone sites, 0.6 m)",
+     "group": ["Forest", "Forest structure"], "cat": "what-now",
+     "stands_in": "fine-scale tree mortality (TreeFinder adaptation, Product A)",
+     "tiles": "treefinder_drc/{z}/{x}/{y}.png", "maxzoom": 17,
+     "bounds": TREEFINDER_BOUNDS, "period": "imagery 2014–2015",
+     "src": "BDDT: TreeFinder DeepLabV3 (RGB, trained on US NAIP) on deadtrees.earth DRC orthophotos",
+     "source_url": "https://github.com/ai-spatial/treefinder",
+     "attribution": "Model: TreeFinder (Wang et al., NeurIPS 2025); imagery: deadtrees.earth, DRC aerial "
+                    "survey (Fischer et al. 2017, Sci. Rep., CC BY-NC); predictions BDDT, not validated in Africa",
+     "legend": {"classes": [["#e7298a", "Dead crown (model probability > 0.5); a whole site when zoomed out"],
+                            ["#e6e6e6", "Drone survey footprint"]]}}]
 
 # Animal tracks written by sync/tracking_sync.py. Each study gives two rows over one file:
 # `trails` (all paths faint, the slider's window bright and fading toward its start) and
@@ -623,7 +645,7 @@ def main(argv=None):
     gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
-    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + ED3_ROWS + GAP_ROWS]
+    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + ED3_ROWS + GAP_ROWS + TREEFINDER_ROWS]
     rows += track_rows(notes)
     for r in rows:
         if r["kind"] != "gibs" and not r.get("source_url"):

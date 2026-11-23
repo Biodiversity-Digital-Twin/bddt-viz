@@ -31461,7 +31461,7 @@
     "encoding": "terrarium",
     "hillshade": 0,
     "zero_note": "not forest, or no canopy height data",
-    "legend_note": "per ~1 km forest cell · each image scaled to the area median (18) · relative, not absolute",
+    "legend_note": "per ~1 km forest cell · each image scaled to the area median (18) · relative, not absolute · checked only at Mondah (Gabon) against LVIS lidar: rank correlation ~0.9",
     "stops": [
      [
       0,
@@ -31498,6 +31498,41 @@
      [
       200,
       "#7f2704"
+     ]
+    ]
+   },
+   "kind": "xyz"
+  },
+  {
+   "id": "ref_treefinder_drc",
+   "label": "Standing dead trees, TreeFinder pilot (DRC drone sites, 0.6 m)",
+   "group": [
+    "Forest",
+    "Forest structure"
+   ],
+   "cat": "what-now",
+   "stands_in": "fine-scale tree mortality (TreeFinder adaptation, Product A)",
+   "tiles": "treefinder_drc/{z}/{x}/{y}.png",
+   "maxzoom": 17,
+   "bounds": [
+    18.81,
+    -3.63,
+    28.66,
+    2.77
+   ],
+   "period": "imagery 2014–2015",
+   "src": "BDDT: TreeFinder DeepLabV3 (RGB, trained on US NAIP) on deadtrees.earth DRC orthophotos",
+   "source_url": "https://github.com/ai-spatial/treefinder",
+   "attribution": "Model: TreeFinder (Wang et al., NeurIPS 2025); imagery: deadtrees.earth, DRC aerial survey (Fischer et al. 2017, Sci. Rep., CC BY-NC); predictions BDDT, not validated in Africa",
+   "legend": {
+    "classes": [
+     [
+      "#e7298a",
+      "Dead crown (model probability > 0.5); a whole site when zoomed out"
+     ],
+     [
+      "#e6e6e6",
+      "Drone survey footprint"
      ]
     ]
    },
