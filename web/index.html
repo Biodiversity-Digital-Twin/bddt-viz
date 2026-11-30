@@ -2384,6 +2384,10 @@ try{
       // and it does not need a chat round-trip.
       showPixelValues(e.lngLat);
     });
+    // Globe is the default view. Before the pending layers, so their zoom is not cancelled by
+    // setGlobe's map.stop(); a link that names a view or layer keeps its camera.
+    const q=new URLSearchParams(location.search);
+    setGlobe(true,{keepView:/(?:^#|&)s=/.test(location.hash)||q.has('layer')||q.has('layers')||q.has('tour')});
     while(pending.length){ const [d,o]=pending.shift(); addLayer(d,o); }
     postMapState();   // report the restored layer set once the map is ready
     // …and the camera whenever it settles, so map_status knows where the user is looking.
@@ -5745,7 +5749,7 @@ const btnGlobe=document.getElementById('btnGlobe');
 const exagBox=document.getElementById('exagBox');
 const exagInput=document.getElementById('exag');
 const exagVal=document.getElementById('exagVal');
-function setGlobe(on){
+function setGlobe(on,{keepView=false}={}){
   if(!map||!mapReady) return;
   isGlobe=on;
   // Settle any camera animation already in flight while the terrain it was written against
@@ -5758,7 +5762,7 @@ function setGlobe(on){
     map.setTerrain({source:'terrain-dem',exaggeration:exag});
     // A globe only reads as a globe when you can see its limb; at bay zoom it is
     // indistinguishable from mercator, so pull back — savedView puts it right back.
-    if(map.getZoom()>4) map.easeTo({zoom:2.6,pitch:0,bearing:0,duration:900});
+    if(!keepView&&map.getZoom()>4) map.easeTo({zoom:2.6,pitch:0,bearing:0,duration:900});
   }else{
     // Restore the pre-globe camera, then drop terrain and projection only once the camera has
     // settled: MapLibre reads the terrain while finishing a move and a null one throws in
