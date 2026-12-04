@@ -15,6 +15,10 @@ server it answers from a built-in command router; with this server it asks Claud
 This is the contract CZDT's console uses (CZDT-agent-demo/czdt_copilot.py), so either
 viewer can talk to either server.
 
+The system prompt, tool definitions and limits live in data/copilot/spec.json. The viewer runs
+the same loop in the browser (copByokAnswer) when it has no server but the visitor has given
+their own Anthropic API key, e.g. on GitHub Pages; keep the tool functions here and there alike.
+
 It also serves the repo's static files with byte ranges (web/serve-local.py), so one
 command runs the whole thing and the viewer finds /copilot on its own origin:
 
@@ -76,31 +80,17 @@ FALLBACK = os.environ.get("BDDT_COPILOT_FALLBACK", "anthropic.claude-opus-4-8")
 REGION = os.environ.get("BDDT_COPILOT_REGION", "us-east-1")
 EFFORT = os.environ.get("BDDT_COPILOT_EFFORT", "low")
 
-MAX_ROUNDS = 8          # model turns per question (each may call several tools)
-MAX_MESSAGES = 12       # conversation turns kept from the browser
-MAX_CHARS = 2000        # per browser message
-MAX_RESULT = 12000      # chars of one tool result handed back to the model
 TIMEOUT_S = 120         # one model call
 
-SYSTEM = """You are the BDDT Assistant, the chat window inside the Biodiversity Digital Twin
-viewer (NASA JPL, Earth System Digital Twins). The viewer is a map of forest structure, land
-cover, human pressure and animal-tracking data, focused on Central Africa's forests and the
-animals that migrate to them. Layers are grouped "what then" (past), "what now", "what next"
-(forecasts) and "what if" (scenarios).
-
-The visitor is looking at the map right now:
-- Map tools act on the visitor's map. When you talk about a layer, place or date, show it:
-  set_map_layers / fly_to / set_map_date / annotate_map, then say what is on screen.
-- Only use layer ids that list_layers returns. Check map_status before describing what is on.
-- Every number you state must come from a tool result in this conversation. If no tool gives
-  it, say so; do not estimate. Name the dataset a number comes from.
-- Pixel values of the raster layers (biomass, canopy height, land cover) are not available to
-  you; tell the visitor to click the map, which reads the value under the cursor.
-- Keep answers short: at most about 120 words, plain sentences, **bold** for key figures,
-  "- " bullets only for lists. No headings, no tables.
-- When the request says the visitor is speaking (voice), answer in at most 60 words of plain
-  spoken sentences: no bullets, no bold, no ids, no URLs. Dates as words.
-"""
+# The system prompt, the tool definitions and the limits are shared with the browser (web/index.html
+# runs the same loop with the visitor's own Anthropic API key): data/copilot/spec.json.
+SPEC = json.loads((ROOT / "data" / "copilot" / "spec.json").read_text())
+SYSTEM = SPEC["system"]
+_L = SPEC["limits"]
+MAX_ROUNDS = _L["max_rounds"]      # model turns per question (each may call several tools)
+MAX_MESSAGES = _L["max_messages"]  # conversation turns kept from the browser
+MAX_CHARS = _L["max_chars"]        # per browser message
+MAX_RESULT = _L["max_result"]      # chars of one tool result handed back to the model
 
 # ---------- data ----------
 _cache: dict[str, object] = {}
@@ -131,6 +121,11 @@ def tracking_ids() -> list[str]:
 
 
 def tracking(tid: str) -> dict | None:
+    """A study by file stem or by any layer id drawn from it (trk_<stem>, trk_<stem>_density)."""
+    for r in reference_rows():
+        if r.get("id") == tid and isinstance(r.get("track"), dict) and r["track"].get("url"):
+            tid = pathlib.Path(r["track"]["url"]).stem
+            break
     tid = tid.removeprefix("trk_")
     if tid not in tracking_ids():
         return None
@@ -387,35 +382,15 @@ def t_stop_tour(ctx, _):
     return {"ok": True}
 
 
-BBOX = {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4,
-        "description": "[west, south, east, north] in degrees"}
-TOOLS = [
-    ("map_status", t_map_status, "What the visitor's map shows now: camera, date, visible layers, tour, last click or drawn box.", {}),
-    ("list_layers", t_list_layers, "Layers this viewer can draw, with id, name, group, period and source. Optional query filters by words.",
-     {"query": {"type": "string"}}),
-    ("describe_layer", t_describe_layer, "Details of one layer: source, period, units; for tracking layers the species, study period, animals, fixes and citation.",
-     {"id": {"type": "string"}}, ["id"]),
-    ("tracking_stats", t_tracking_stats,
-     "Counts from an animal-tracking layer (ids start trk_): animals and GPS/Argos fixes, optionally inside a bbox, a date range and/or for one animal; fixes per month; flight-height stats where recorded.",
-     {"layer": {"type": "string"}, "bbox": BBOX, "start": {"type": "string", "description": "YYYY-MM-DD, YYYY-MM or YYYY"},
-      "end": {"type": "string", "description": "inclusive; YYYY-MM-DD, YYYY-MM or YYYY"}, "animal": {"type": "string"}}, ["layer"]),
-    ("set_map_layers", t_set_map_layers, "Show, replace or hide layers on the visitor's map. mode: add (default), replace (only these), remove.",
-     {"ids": {"type": "array", "items": {"type": "string"}}, "mode": {"type": "string", "enum": ["add", "replace", "remove"]}}, ["ids"]),
-    ("fly_to", t_fly_to, "Move the visitor's map camera to a bbox, or to a center [lon, lat] with a zoom (0-18).",
-     {"bbox": BBOX, "center": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "zoom": {"type": "number"}}),
-    ("set_map_date", t_set_map_date, "Move the viewer's time bar to a day (YYYY-MM-DD).", {"day": {"type": "string"}}, ["day"]),
-    ("annotate_map", t_annotate_map, "Draw a labelled callout on the map: a bbox outline or a point. fly=true also frames it.",
-     {"label": {"type": "string"}, "bbox": BBOX, "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-      "color": {"type": "string", "description": "CSS colour, default amber"}, "fly": {"type": "boolean"}}, ["label"]),
-    ("clear_map_annotations", t_clear_map_annotations, "Remove the callouts drawn on the map.", {}),
-    ("list_tours", t_list_tours, "Guided story tours the viewer can play.", {}),
-    ("play_tour", t_play_tour, "Start a guided tour on the visitor's map by id.", {"id": {"type": "string"}}, ["id"]),
-    ("stop_tour", t_stop_tour, "Stop the tour that is playing.", {}),
-]
-TOOL_DEFS = [{"name": n, "description": d,
-              "input_schema": {"type": "object", "properties": p, **({"required": r[0]} if r else {})}}
-             for n, _f, d, p, *r in TOOLS]
-TOOL_FN = {n: f for n, f, *_ in TOOLS}
+TOOL_FN = {
+    "map_status": t_map_status, "list_layers": t_list_layers, "describe_layer": t_describe_layer,
+    "tracking_stats": t_tracking_stats, "set_map_layers": t_set_map_layers, "fly_to": t_fly_to,
+    "set_map_date": t_set_map_date, "annotate_map": t_annotate_map,
+    "clear_map_annotations": t_clear_map_annotations, "list_tours": t_list_tours,
+    "play_tour": t_play_tour, "stop_tour": t_stop_tour,
+}
+TOOL_DEFS = SPEC["tools"]
+assert {t["name"] for t in TOOL_DEFS} == set(TOOL_FN), "data/copilot/spec.json and TOOL_FN list different tools"
 
 
 # ---------- the loop ----------

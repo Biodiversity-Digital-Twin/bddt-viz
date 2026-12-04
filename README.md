@@ -92,6 +92,25 @@ copilot/.venv/bin/python copilot/bddt_copilot.py --ask "Which animals reach the 
 It serves the map too, so the page finds `/copilot` on its own origin. Settings are in the
 module docstring.
 
+### With your own Anthropic API key (GitHub Pages)
+
+A static host such as GitHub Pages has no `/copilot`, so there a visitor can bring their own
+key instead. The page then runs the same loop itself, with the same system prompt, tools and
+limits (`data/copilot/spec.json`, which the server reads too), and calls the Claude API straight
+from the browser:
+
+1. Create a key at [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys).
+   A dedicated key in a workspace with a spend limit is best; delete it when you are done.
+2. Open the Assistant and press the key button in its header. Paste the key, pick a model
+   (Claude Sonnet 5.5 by default; Opus 5.5 and Haiku 5.5 are offered) and press Save. Save checks
+   the key with a free model lookup before keeping it.
+3. Ask away. Answers are billed to the key's Anthropic account.
+
+The key is kept in this tab's `sessionStorage`, or in `localStorage` if "Remember on this
+device" is ticked, and is sent only to `api.anthropic.com`. It is never read from or put in a
+URL. "Forget key" removes it. A BDDT server, when the page has one, answers first. Without a
+key the built-in command router answers, as before.
+
 ## STAC layers
 
 With `?stac=` and `?titiler=` the tree lists the catalog's collections, and each one is drawn
@@ -241,7 +260,9 @@ environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`
 gitignored and written by the host. On GitHub Pages the deploy workflow
 (`.github/workflows/pages.yml`) writes it from the `CESIUM_ION_TOKEN` repo secret; the token is
 then public in the served file, so it is limited in Cesium ion to `assets:read` and this site's URL. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
-`.env.bedrock` (gitignored, `.env*`); the token stays on the server.
+`.env.bedrock` (gitignored, `.env*`); the token stays on the server. The published site holds no
+LLM credential: a visitor's own Anthropic API key stays in their browser
+([above](#with-your-own-anthropic-api-key-github-pages)).
 
 ## Contributing and license
 
