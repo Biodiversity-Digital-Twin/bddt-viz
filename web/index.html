@@ -9,9 +9,10 @@
 <!-- PMTiles: single-file tile archives read by HTTP range requests, used by the
      global PACE Kd(490) layer. Only loads if that manifest is present. -->
 <script src="https://unpkg.com/pmtiles@3.0.6/dist/pmtiles.js"></script>
-<!-- Photoreal 3D: the Cesium ion token. cesium-token.js is gitignored and generated from
-     .env.cesiumion; where it is absent (Pages) the 404 is harmless and the token comes from
-     ?ionToken=… (remembered in localStorage) instead. CesiumJS itself loads on first use. -->
+<!-- Photoreal 3D: the Cesium ion token. cesium-token.js is gitignored: generated from
+     .env.cesiumion locally, and written from the CESIUM_ION_TOKEN secret by the Pages deploy
+     workflow. Where it is absent the 404 is harmless and the token comes from ?ionToken=…
+     (remembered in localStorage) instead. CesiumJS itself loads on first use. -->
 <script src="cesium-token.js"></script>
 <!-- ?embed=1 — set the flag before styles/map build so the console renders
      chrome-free at full iframe size from the first paint (used to embed this

@@ -1,0 +1,40 @@
+# Deploy the site from gh-pages (written by sync/publish_pages.sh), adding web/cesium-token.js
+# from the CESIUM_ION_TOKEN repo secret. The token ends up in a public file: use an ion token
+# limited to assets:read and to this site's URL.
+name: Deploy Pages
+on:
+  push:
+    branches: [gh-pages]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Write the Cesium ion token
+        env:
+          TOKEN: ${{ secrets.CESIUM_ION_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            printf 'window.CESIUM_ION_TOKEN = "%s";\n' "$TOKEN" > web/cesium-token.js
+          else
+            echo "::warning::CESIUM_ION_TOKEN is not set; 3D falls back to ?ionToken="
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -238,7 +238,9 @@ plugins, and core changes are reserved for existing surfaces such as `QueryURL` 
 
 None are committed. The ADK agent reads `CZDT_MCP_URL` / `CZDT_LITELLM_*` from the
 environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`, which is
-gitignored and written by the host. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
+gitignored and written by the host. On GitHub Pages the deploy workflow
+(`.github/workflows/pages.yml`) writes it from the `CESIUM_ION_TOKEN` repo secret; the token is
+then public in the served file, so it is limited in Cesium ion to `assets:read` and this site's URL. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
 `.env.bedrock` (gitignored, `.env*`); the token stays on the server.
 
 ## Contributing and license
