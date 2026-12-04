@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the viewer to GitHub Pages: write the site files from main (index.html, .nojekyll,
-# web/, data/) to the gh-pages branch as one new commit and push it. Pages cannot build from
-# main itself because it cannot clone the okf/czdt-okf submodule.
+# web/, data/) to the gh-pages branch as one new commit and push it. The site is served from
+# gh-pages so it carries only what the page needs, not the whole repo.
 #
 #   sync/publish_pages.sh            # from the repo root, after pushing main
 set -euo pipefail

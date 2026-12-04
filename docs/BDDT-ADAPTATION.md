@@ -5,7 +5,7 @@
 | Status | DRAFT, 2026-10-27 |
 | Starting point | MMGIS-Lite `e7868eb` (history kept), the agent-driven map built for the Coastal Zone Digital Twin |
 | Purpose | The Visualization (VIZ) and Front-End (FE) subsystems of the Earth System Digital Twin for Central Africa Carbon and Biodiversity Corridors: one portal (FE-01) with the map, discovery, workflows, workspace and the Assistant |
-| Drives it | [architecture review](architecture/01-architecture-review.md), [interfaces IF-VF-01..09](architecture/02-vis-fe-interfaces.md), [requirements](architecture/03-vis-fe-requirements.md), the [project website](https://github.jpl.nasa.gov/pages/seungwon/biodiversity-dt-webpages/index.html) |
+| Drives it | [architecture review](architecture/01-architecture-review.md), [interfaces IF-VF-01..09](architecture/02-vis-fe-interfaces.md), [requirements](architecture/03-vis-fe-requirements.md), the [project website](https://biodiversity-digital-twin.github.io/biodiversity-dt-webpages/) |
 
 ## 1. What the viewer is for
 

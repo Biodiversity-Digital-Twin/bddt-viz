@@ -1,18 +1,20 @@
-# Biodiversity Digital Twin — MMGIS-Lite
+# BDDT Viz — Biodiversity Digital Twin viewer
 
 The map viewer for the **Earth System Digital Twin (ESDT) for Central Africa Carbon and
-Biodiversity Corridors** (JPL, PI Seungwon Lee, [project site](https://github.jpl.nasa.gov/pages/seungwon/biodiversity-dt-webpages/index.html)).
+Biodiversity Corridors** (JPL, PI Seungwon Lee, [project site](https://biodiversity-digital-twin.github.io/biodiversity-dt-webpages/)).
 It holds both the Visualization and the Front-End subsystems: one portal with the map,
 discovery, workflows, workspace and the Assistant. It shows What Then, What Now and What Next maps of forest structure, carbon,
 land cover, habitat suitability and corridors across the DRC, Republic of the Congo,
 Cameroon, Gabon and Equatorial Guinea, in support of the PANGEA field campaign.
 
-It starts from [MMGIS-Lite](https://github.jpl.nasa.gov/kyun/MMGIS-Lite), the agent-driven map
-built for the Coastal Zone Digital Twin (CZDT), whose history this repo keeps. The page now opens on the
+It starts from MMGIS-Lite, the agent-driven map built for the Coastal Zone Digital Twin (CZDT) and
+modelled on [NASA-AMMOS/MMGIS](https://github.com/NASA-AMMOS/MMGIS); this repo keeps its history. The page now opens on the
 study area with What Then / Now / Next / If tabs. Until the ESDT Record publishes, its tree holds
 public reference layers that stand in for the project's products (GEDI biomass and canopy height,
 MODIS land cover, JRC TMF, Hansen forest loss, the driver layers, WDPA protected areas). [docs/BDDT-ADAPTATION.md](docs/BDDT-ADAPTATION.md) says what stays, what
 goes, and the order of work.
+
+**Live viewer:** https://biodiversity-digital-twin.github.io/bddt-viz/
 
 ## Documents
 
@@ -31,17 +33,17 @@ goes, and the order of work.
 | `web/` | the map (`index.html`), a range-capable dev server (`serve-local.py`) and a mock ESDT Record (`mock-record.py`) |
 | `copilot/` | the BDDT Assistant server: `POST /copilot` answered by Claude on Bedrock over this repo's data, plus the static map ([below](#bddt-assistant)) |
 | `adk/` | Google ADK agent that drives ingest and the map through MCP tools (CZDT; pattern for the Assistant Service) ([adk/ADK.md](adk/ADK.md)) |
-| `okf/` | [OKF](okf/czdt-okf/README.md) knowledge: `bundle/mmgis-lite/` describes this map for agents; `czdt-okf/` (submodule) holds the OKF tools |
+| `okf/` | OKF knowledge: `bundle/mmgis-lite/` describes this map for agents (layers, interfaces, known failures) |
 | `sync/` | `reference_sync.py` writes the reference layers; `mission_sync.py` mirrors an MMGIS mission's config; `upstream_watch.py` reports each MMGIS release |
 | `contribute/` | features to give back to MMGIS core or MMGIS plugins: [backlog](contribute/BACKLOG.md) and specs |
 | `data/reference.json` | the reference layers (written by `sync/reference_sync.py`) |
 | `data/mission/` | sample mission mirror (CZDT CoastalZone, until an ESDT mission exists) |
 | `docs/` | the documents above |
 
-Clone with the submodule:
+Clone:
 
 ```bash
-git clone --recurse-submodules https://github.jpl.nasa.gov/Biodiversity-Digital-Twin/biodiversity-digital-twin-mmgis-lite.git
+git clone https://github.com/Biodiversity-Digital-Twin/bddt-viz.git
 ```
 
 ## Run the map
@@ -238,3 +240,9 @@ None are committed. The ADK agent reads `CZDT_MCP_URL` / `CZDT_LITELLM_*` from t
 environment, and the 3D view reads a Cesium ion token from `web/cesium-token.js`, which is
 gitignored and written by the host. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
 `.env.bedrock` (gitignored, `.env*`); the token stays on the server.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md). Issues and pull
+requests go to https://github.com/Biodiversity-Digital-Twin/bddt-viz. Licensed under the terms
+in [LICENSE.txt](LICENSE.txt) (Copyright 2026, California Institute of Technology).
