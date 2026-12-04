@@ -316,8 +316,30 @@ button{font-family:inherit;cursor:pointer}
 .cop-hd button .ic{width:16px;height:16px}
 .cop-hd button[disabled]{opacity:.4;cursor:default}
 .cop-hd .cop-talk.on{background:var(--color-c);border-color:var(--color-c);color:#06131a}
+.cop-hd .cop-key.on{color:var(--good);border-color:var(--good)}
+.cop-keyp{flex:none;display:flex;flex-direction:column;gap:7px;padding:10px;max-height:62%;overflow-y:auto;
+  border-bottom:1px solid var(--color-a1);background:var(--color-a-5);font-size:12px;line-height:1.45}
+.cop-keyp[hidden]{display:none}
+.cop-keyp p{margin:0;color:var(--ink-2)}
+.cop-keyp p b{color:var(--ink)}
+.cop-keyp input[type=password],.cop-keyp select{min-width:0;padding:6px 8px;border-radius:6px;border:1px solid var(--color-a1);
+  background:var(--color-a);color:var(--color-f);font:inherit}
+.cop-keyp input[type=password]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cop-keyp input:focus,.cop-keyp select:focus{outline:none;border-color:var(--color-c)}
+.cop-keyr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cop-keyr label{flex:1;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.cop-keyr button{padding:5px 10px;border-radius:6px;border:1px solid var(--color-a1);background:transparent;color:var(--color-f);font:inherit;cursor:pointer}
+.cop-keyr button:hover{border-color:var(--color-c)}
+.cop-keyr button[disabled]{opacity:.4;cursor:default}
+.cop-keyr button.pri{background:var(--color-c);border-color:var(--color-c);color:#06131a}
+.cop-keyp small{color:var(--muted)}
+.cop-keyp a{color:var(--color-c-ink)}
+.cop-keyp .cop-keys:empty{display:none}
+.cop-keyp .cop-keys.bad{color:var(--serious)}
+.cop-keyp .cop-keys.ok{color:var(--good)}
 .cop-tx{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
 .cop-empty{color:var(--muted);font-size:12.5px;line-height:1.5;padding:4px 2px}
+.cop-empty .ic{display:inline-block;width:14px;height:14px;vertical-align:-2px}
 .cop-m{display:flex;gap:7px;align-items:flex-end;max-width:100%}
 .cop-m.u{justify-content:flex-end}
 .cop-m .cop-av{width:22px;height:22px}
@@ -1247,6 +1269,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-link-variant" viewBox="0 0 24 24"><path d="M10.59,13.41C11,13.8 11,14.44 10.59,14.83C10.2,15.22 9.56,15.22 9.17,14.83C7.22,12.88 7.22,9.71 9.17,7.76V7.76L12.71,4.22C14.66,2.27 17.83,2.27 19.78,4.22C21.73,6.17 21.73,9.34 19.78,11.29L18.29,12.78C18.3,11.96 18.17,11.14 17.89,10.36L18.36,9.88C19.54,8.71 19.54,6.81 18.36,5.64C17.19,4.46 15.29,4.46 14.12,5.64L10.59,9.17C9.41,10.34 9.41,12.24 10.59,13.41M13.41,9.17C13.8,8.78 14.44,8.78 14.83,9.17C16.78,11.12 16.78,14.29 14.83,16.24V16.24L11.29,19.78C9.34,21.73 6.17,21.73 4.22,19.78C2.27,17.83 2.27,14.66 4.22,12.71L5.71,11.22C5.7,12.04 5.83,12.86 6.11,13.65L5.64,14.12C4.46,15.29 4.46,17.19 5.64,18.36C6.81,19.54 8.71,19.54 9.88,18.36L13.41,14.83C14.59,13.66 14.59,11.76 13.41,10.59C13,10.2 13,9.56 13.41,9.17Z"/></symbol>
   <!-- BDDT Assistant glyphs (Material Design Icons): mdi-robot-outline is MMGIS AgentChat's launcher and avatar. -->
   <symbol id="i-robot-outline" viewBox="0 0 24 24"><path d="M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z"/></symbol>
+  <symbol id="i-key-variant" viewBox="0 0 24 24"><path d="M22,18V22H18V19H15V16H12L9.74,13.74C9.19,13.91 8.61,14 8,14A6,6 0 0,1 2,8A6,6 0 0,1 8,2A6,6 0 0,1 14,8C14,8.61 13.91,9.19 13.74,9.74L22,18M7,5A2,2 0 0,0 5,7A2,2 0 0,0 7,9A2,2 0 0,0 9,7A2,2 0 0,0 7,5Z"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></symbol>
   <symbol id="i-trash-can-outline" viewBox="0 0 24 24"><path d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"/></symbol>
   <symbol id="i-window-minimize" viewBox="0 0 24 24"><path d="M20,14H4V10H20"/></symbol>
@@ -1771,6 +1794,7 @@ async function loadMission(){
 // path (legend, palette, click read); `xyz` rows are any other pre-coloured tile template.
 // They join MISSION after loadMission, so a mission row with the same id would win.
 // ?ref=0 leaves them out.
+let REF_ROWS=[];   // the rows as written (public + local-only), for the Assistant's describe_layer
 async function loadReference(){
   if(new URLSearchParams(location.search).get('ref')==='0') return;
   // data/ sits next to the page when deployed; ../data/ when the repo root is served.
@@ -1787,6 +1811,7 @@ async function loadReference(){
     const r=await withTimeout(fetch(base+'reference.local.json'),4000);
     if(r.ok){ const l=await r.json(); j={...j, rows:[...(j.rows||[]), ...(l.rows||[])]}; }
   }catch(_){ /* none: the public set only */ }
+  REF_ROWS=j.rows||[];
   for(const [k,v] of Object.entries(j.palettes||{})) if(!MPALETTES[k]) MPALETTES[k]=v;
   for(const m0 of (j.rows||[])){
     if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz'||m0.kind==='track')) continue;
@@ -9834,8 +9859,9 @@ vizBooted.then(async()=>{
 // (CZDT-agent-demo/mmgis-lite 1aae425), with a voice mode added.
 //  · Answers: with a server that has POST /copilot (copilot/bddt_copilot.py: Claude on Bedrock
 //    over the repo's data; or the CZDT MCP server) — {messages, state, selection, catalog, voice}
-//    in, {reply, tools, cmds} out — the reply's map commands are played through applyCmd. Without one (the static viewer), a built-in
-//    command router answers: layers on/off, fly to a place, dates, 2D/3D, theme, the tour.
+//    in, {reply, tools, cmds} out — the reply's map commands are played through applyCmd. Without one (the static viewer),
+//    the visitor's own Anthropic API key runs the same loop in the browser (copByokAnswer, data/copilot/spec.json);
+//    without a key either, a built-in command router answers: layers on/off, fly to a place, dates, 2D/3D, theme, the tour.
 //  · Voice: the mic button dictates one question; the voice button starts a hands-free
 //    conversation — listen, answer, speak the answer, listen again — until "stop" or End.
 //    Web Speech API (Chrome, Edge, Safari); it needs https or localhost.
@@ -9873,11 +9899,25 @@ function copBuild(){
   el.setAttribute('role','dialog'); el.setAttribute('aria-label','BDDT Assistant');
   el.innerHTML=`<header class="cop-hd"><div class="cop-av">${ic('robot-outline')}</div>
       <div class="cop-tt"><b>BDDT Assistant</b><small></small></div>
+      <button class="cop-key" title="Use your own Anthropic API key" aria-expanded="false">${ic('key-variant')}</button>
       <button class="cop-talk" title="Voice conversation — talk hands-free; say “stop” to end">${ic('account-voice')}</button>
       <button class="cop-mute"></button>
       <button class="cop-clr" title="Clear the conversation">${ic('trash-can-outline')}</button>
       <button class="cop-min" title="Minimize">${ic('window-minimize')}</button>
       <button class="cop-x" title="Close">${ic('close')}</button></header>
+    <form class="cop-keyp" hidden autocomplete="off">
+      <p><b>Full answers with your own Anthropic API key</b><br>Without a BDDT server the Assistant knows only built-in map
+        commands. With a key, Claude answers from the viewer’s data, billed to your Anthropic account.</p>
+      <input type="password" name="key" spellcheck="false" autocomplete="off" aria-label="Anthropic API key">
+      <div class="cop-keyr"><label><input type="checkbox" name="keep"> Remember on this device</label>
+        <select name="model" aria-label="Model">${COP_MODELS.map(([id,n])=>`<option value="${id}">${n}${id===COP_MODEL0?' (default)':''}</option>`).join('')}</select></div>
+      <div class="cop-keyr"><button type="submit" class="pri">Save</button><button type="button" class="cop-keyf">Forget key</button>
+        <button type="button" class="cop-keyc">Close</button></div>
+      <small class="cop-keys" aria-live="polite"></small>
+      <small>The key stays in this browser and is sent only to api.anthropic.com. Make a dedicated key with a spend limit at
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a>
+        and delete it when you are done. Unless you tick “Remember”, it is gone when you close this tab.</small>
+    </form>
     <div class="cop-tx" aria-live="polite"></div>
     <div class="cop-vo" hidden><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="st"></span><button type="button">End</button></div>
     <div class="cop-chips"></div>
@@ -9890,6 +9930,10 @@ function copBuild(){
   el.querySelector('.cop-min').onclick=()=>el.classList.toggle('min');
   el.querySelector('.cop-clr').onclick=()=>{ if(cop.busy) return; cop.msgs=[]; copRender(); };
   el.querySelector('.cop-talk').onclick=()=>copTalk(!cop.talk);
+  el.querySelector('.cop-key').onclick=()=>copKeyPanel();
+  el.querySelector('.cop-keyp').onsubmit=copKeySave;
+  el.querySelector('.cop-keyc').onclick=()=>copKeyPanel(false);
+  el.querySelector('.cop-keyf').onclick=()=>{ copKeySet(''); copKeyPanel(true); copKeyStatus('Key removed from this browser.','ok'); copRender(); };
   el.querySelector('.cop-mute').onclick=()=>{
     cop.mute=!cop.mute; try{ localStorage.setItem('bddt.copMute',cop.mute?'1':'0'); }catch(_){}
     if(cop.mute) copHush(); copRender();
@@ -9952,12 +9996,16 @@ async function copProbe(){
 const COP_CHIPS=['Play the Connected Forests tour','Show the stork tracks','Fly to Central Africa','What layers are on?','Switch to 3D','What can you do?'];
 function copRender(){
   const el=cop.el; if(!el||el.hidden) return;
-  const mode=cop.live?`Live · ${cop.model?cop.model.replace(/^claude-/,'Claude ').replace(/-(\d)-(\d)$/,' $1.$2').replace(/\b[a-z]/g,c=>c.toUpperCase()):'BDDT server'}`:cop.live===false?'Built-in map commands':'Connecting…';
-  el.querySelector('.cop-tt small').textContent=mode+(SR?' · voice':'');
+  const key=!cop.live&&!!copKey();
+  const mode=cop.live?`Live · ${cop.model?copModelName(cop.model):'BDDT server'}`:key?`Live · ${copModelName(copModel())} · your key`
+    :cop.live===false?'Built-in map commands':'Connecting…';
+  const kb=el.querySelector('.cop-key'); kb.classList.toggle('on',!!copKey());
+  kb.title=copKey()?'Your Anthropic API key is set — change or forget it':'Use your own Anthropic API key for full answers';
+  const sm=el.querySelector('.cop-tt small'); sm.textContent=sm.title=mode+(SR?' · voice':'');
   const tx=el.querySelector('.cop-tx');
   tx.innerHTML=cop.msgs.length?cop.msgs.map(copMsgHtml).join('')
-    :`<div class="cop-empty">Ask about the map, or tell it what to show: <b>“show the stork tracks”</b>, <b>“fly to Gabon”</b>, <b>“go to March 2016”</b>, <b>“play the tour”</b>.${SR?` Press ${ic('microphone')} to say one thing, or ${ic('account-voice')} to talk hands-free.`:''}</div>`;
-  if(cop.busy==='think') tx.insertAdjacentHTML('beforeend',`<div class="cop-think"><span class="spin"></span><span class="cop-el">${cop.live?'Working with the data tools…':'Working…'}</span></div>`);
+    :`<div class="cop-empty">Ask about the map, or tell it what to show: <b>“show the stork tracks”</b>, <b>“fly to Gabon”</b>, <b>“go to March 2016”</b>, <b>“play the tour”</b>.${SR?` Press ${ic('microphone')} to say one thing, or ${ic('account-voice')} to talk hands-free.`:''}${cop.live===false&&!key?` For full answers about the data, add your Anthropic API key with ${ic('key-variant')}.`:''}</div>`;
+  if(cop.busy==='think') tx.insertAdjacentHTML('beforeend',`<div class="cop-think"><span class="spin"></span><span class="cop-el">${cop.live||key?'Working with the data tools…':'Working…'}</span></div>`);
   tx.scrollTop=tx.scrollHeight;
   el.querySelector('.cop-chips').innerHTML=cop.msgs.length?''
     :COP_CHIPS.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
@@ -10163,6 +10211,314 @@ function copLocal(text){
   if(hits.length) return copR(`Showing ${copList(hits.map(h=>'**'+h.name+'**'))}.`,['set_map_layers'],()=>agentLayers({ids:hits.map(h=>h.d.id),mode:'add'},{quiet:true}).then(()=>postMapState()));
   return null;
 }
+// --- the visitor's own Anthropic API key (static hosts such as GitHub Pages) -----------------
+// With no BDDT server, a visitor can paste their own Anthropic API key and the page runs the
+// server's tool-use loop itself: the same system prompt, tools and limits (data/copilot/spec.json)
+// and the same {reply, tools, cmds} result, calling api.anthropic.com straight from the browser.
+// The key lives in sessionStorage (this tab), or in localStorage (this browser) if the visitor
+// ticks "Remember"; it is sent to api.anthropic.com only, and never read from or put in a URL.
+// Answers are billed to that key's Anthropic account.
+const COP_API='https://api.anthropic.com/v1';
+const COP_API_VERSION='2026-10-21';
+const COP_MODELS=[['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-opus-5-5','Claude Opus 5.5'],['claude-haiku-5-5','Claude Haiku 5.5']];
+const COP_MODEL0='claude-sonnet-5-5';
+const COP_FALLBACK=new Set(['claude-sonnet-5-5','claude-opus-5-5']);   // models with server-side refusal fallback
+const COP_KEY='bddt.anthropicKey', COP_MODEL_KEY='bddt.copModel';
+function copKey(){ try{ return sessionStorage.getItem(COP_KEY)||localStorage.getItem(COP_KEY)||''; }catch(_){ return ''; } }
+function copKeyKept(){ try{ return !!localStorage.getItem(COP_KEY); }catch(_){ return false; } }
+function copKeySet(k,keep){
+  try{ sessionStorage.removeItem(COP_KEY); localStorage.removeItem(COP_KEY);
+       if(k) (keep?localStorage:sessionStorage).setItem(COP_KEY,k); }catch(_){}
+}
+function copModel(){ let m=''; try{ m=localStorage.getItem(COP_MODEL_KEY)||''; }catch(_){} return COP_MODELS.some(x=>x[0]===m)?m:COP_MODEL0; }
+const copModelName=id=>(COP_MODELS.find(x=>x[0]===id)||[0,String(id||'').replace(/^anthropic\./,'').replace(/^claude-/,'Claude ')
+  .replace(/-(\d)-(\d)$/,' $1.$2').replace(/-(\d)$/,' $1').replace(/\b[a-z]/g,c=>c.toUpperCase())])[1];
+class CopApiError extends Error{ constructor(msg,status=0){ super(msg); this.status=status; } }
+class CopToolError extends Error{}
+async function copApi(key,path,{method='POST',body=null,beta='',model='',timeout=120000}={}){
+  const headers={'content-type':'application/json','x-api-key':key,'anthropic-version':COP_API_VERSION,
+                 'anthropic-dangerous-direct-browser-access':'true'};
+  if(beta) headers['anthropic-beta']=beta;
+  let r;
+  try{ r=await withTimeout(fetch(COP_API+path,{method,headers,body:body&&JSON.stringify(body),cache:'no-store',
+                                                credentials:'omit',referrerPolicy:'no-referrer'}),timeout); }
+  catch(e){ throw new CopApiError(e&&e.message==='timeout'?'The Anthropic API did not answer in time. Try a simpler question.'
+              :'Could not reach api.anthropic.com: offline, or blocked by a browser extension or the network.'); }
+  const j=await r.json().catch(()=>null);
+  if(r.ok) return j;
+  const m=(j&&j.error&&j.error.message)||'', s=r.status;
+  throw new CopApiError(
+    s===401?'Anthropic rejected this API key. Check it with the key button.'
+    :s===403?`This API key is not allowed to do that${m?': '+m:'.'}`
+    :s===404?`This API key has no access to ${copModelName(model||copModel())}. Pick another model with the key button.`
+    :s===429?'This API key reached its rate limit. Wait a minute and ask again.'
+    :s===400&&/credit balance/i.test(m)?'The Anthropic account behind this key is out of credits.'
+    :s===529||s>=500?'The Anthropic API is busy or down. Try again in a moment.'
+    :`The Anthropic API answered ${s}${m?': '+m:'.'}`,s);
+}
+// A key check that costs nothing: look up the chosen model.
+const copKeyCheck=(key,model)=>copApi(key,'/models/'+encodeURIComponent(model),{method:'GET',model,timeout:15000});
+let copSpecP=null;
+function copSpec(){
+  return copSpecP||(copSpecP=tourFetch('data/copilot/spec.json').then(r=>{ if(!r.ok) throw 0; return r.json(); })
+    .catch(()=>{ copSpecP=null; throw new CopApiError('The Assistant’s tool list (data/copilot/spec.json) could not be loaded.'); }));
+}
+// Tracking studies: file stem → {url, the layer ids drawn from it}, from the reference rows.
+function copStudies(){
+  const out=new Map();
+  for(const r of REF_ROWS){
+    const u=r&&r.kind==='track'&&r.track&&r.track.url; if(!u) continue;
+    const stem=u.replace(/^.*\//,'').replace(/\.json$/,'');
+    if(!out.has(stem)) out.set(stem,{url:u,ids:[]});
+    out.get(stem).ids.push(r.id);
+  }
+  return out;
+}
+function copStudyOf(id){
+  id=String(id||'');
+  for(const [stem,s] of copStudies()) if(s.ids.includes(id)||stem===id.replace(/^trk_/,'')) return {stem,...s};
+  return null;
+}
+// Layer id → row: what the viewer can draw (the browser's catalog), plus what each layer is.
+function copCatalogFull(ctx){
+  const out=new Map();
+  for(const row of ctx.catalog||[]) if(Array.isArray(row)&&row.length)
+    out.set(String(row[0]),{id:String(row[0]),name:row[1]||'',cat:row[2]||'',t0:row[3]||'',t1:row[4]||''});
+  for(const r of REF_ROWS){
+    const o=out.get(r.id)||{id:r.id};
+    Object.assign(o,{name:r.label||o.name||'',cat:r.cat||o.cat||'',group:(r.group||[]).join(' / '),
+                     period:r.period||'',unit:r.unit||'',source:r.src||''});
+    if(r.kind==='track'&&r.track) Object.assign(o,{period:`${r.t0||''} to ${r.t1||''}`,taxon:r.track.taxon||'',animals:r.track.animals||0});
+    out.set(r.id,o);
+  }
+  return out;
+}
+function copDay(s,end=false){
+  if(s==null||s==='') return null;
+  s=String(s).trim();
+  let m=s.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+  const bad=()=>new CopToolError(`not a date: '${s}' (use YYYY-MM-DD, YYYY-MM or YYYY)`);
+  if(!m) throw bad();
+  const y=+m[1], mo=m[2]?+m[2]-1:0, d=m[3]?+m[3]:1;
+  if(mo>11||d<1||d>31) throw bad();
+  const k=end?1:0;
+  return Date.UTC(m[3]?y:m[2]?y:y+k, m[3]?mo:m[2]?mo+k:0, m[3]?d+k:1)/1000;
+}
+const copYmd=s=>new Date(s*1000).toISOString().slice(0,10);
+function copBbox(v){
+  if(!(Array.isArray(v)&&v.length===4&&v.every(x=>typeof x==='number'))) throw new CopToolError('bbox is [west, south, east, north] in degrees');
+  const [w,s,e,n]=v;
+  if(!(-180<=w&&w<e&&e<=180&&-90<=s&&s<n&&n<=90)) throw new CopToolError('bbox out of range or inverted');
+  return v;
+}
+// The tools, as in copilot/bddt_copilot.py. Map tools queue commands in ctx.cmds; copSend plays them.
+const COP_TOOLS={
+  map_status:ctx=>{ const st=ctx.state||{};
+    return {view:st.view??null,time:st.time??null,layers_on:st.layers||[],tour:st.tour??null,selection:ctx.selection??null,
+            selection_note:"selection is the visitor's last map click (lon/lat) or a drawn box (bbox)"}; },
+  list_layers:(ctx,a)=>{
+    let rows=[...copCatalogFull(ctx).values()];
+    const q=String(a.query||'').toLowerCase().split(/\s+/).filter(Boolean), txt=r=>JSON.stringify(r).toLowerCase();
+    if(q.length){ const all=rows.filter(r=>q.every(w=>txt(r).includes(w))); rows=all.length?all:rows.filter(r=>q.some(w=>txt(r).includes(w))); }
+    return {count:rows.length,layers:rows.slice(0,60)};
+  },
+  describe_layer:async(ctx,a)=>{
+    const id=String(a.id||''), st=copStudyOf(id);
+    if(st){
+      const j=await trkLoad(st.url), an=j.animals||[];
+      const tally=f=>an.reduce((o,x)=>{ const k=x[f]==null?'None':String(x[f]); o[k]=(o[k]||0)+1; return o; },{});
+      return {id:'trk_'+j.id,label:j.label,taxon:j.taxon,start:j.t0,end:j.t1,bbox:j.bbox,sites:j.site,animals:an.length,
+              fixes:an.reduce((s,x)=>s+(x.n||0),0),sex:tally('sex'),stage:tally('stage'),flight_heights:an.some(x=>x.h&&x.h.length),
+              citation:j.citation,doi:j.doi,license:j.license};
+    }
+    const r=REF_ROWS.find(x=>x.id===id);
+    if(r){ const o={}; for(const k of ['id','label','group','cat','unit','stands_in','src','period','source_url','legend','categorical','maxzoom']) if(k in r) o[k]=r[k]; return o; }
+    const row=copCatalogFull(ctx).get(id); if(row) return row;
+    throw new CopToolError(`no layer '${id}'; call list_layers`);
+  },
+  tracking_stats:async(ctx,a)=>{
+    const st=copStudyOf(a.layer);
+    if(!st) throw new CopToolError(`not a tracking layer: '${a.layer}'. Tracking layers: ${[...copStudies().keys()].map(s=>'trk_'+s).join(', ')}`);
+    const bb=a.bbox;
+    if(bb!=null&&!(Array.isArray(bb)&&bb.length===4)) throw new CopToolError('bbox is [west, south, east, north]');
+    const t0=copDay(a.start), t1=copDay(a.end,true), want=String(a.animal||'');
+    const out0=s=>(t0!=null&&s<t0)||(t1!=null&&s>=t1);
+    const j=await trkLoad(st.url), base=j.base, animals=[], months=new Map(), heights=[];
+    let la0=Infinity, la1=-Infinity, lo0=Infinity, lo1=-Infinity, first=null, last=null;
+    for(const an of j.animals||[]){
+      if(want&&an.id!==want) continue;
+      const ts=an.t||[], cs=an.c||[];
+      let n=0, af=null, al=null;
+      for(let i=0;i<ts.length;i++){
+        const s=base+ts[i]*60; if(out0(s)) continue;
+        const lon=cs[2*i], lat=cs[2*i+1];
+        if(bb&&!(bb[0]<=lon&&lon<=bb[2]&&bb[1]<=lat&&lat<=bb[3])) continue;
+        n++; la0=Math.min(la0,lat); la1=Math.max(la1,lat); lo0=Math.min(lo0,lon); lo1=Math.max(lo1,lon);
+        const mk=copYmd(s).slice(0,7); months.set(mk,(months.get(mk)||0)+1);
+        af=af==null?s:Math.min(af,s); al=al==null?s:Math.max(al,s);
+      }
+      for(const [h0,zs] of an.h||[]) zs.forEach((z,k)=>{ if(!out0(base+(h0+60*k+30)*60)) heights.push(z); });
+      if(n){
+        animals.push({id:an.id,fixes:n,first:copYmd(af),last:copYmd(al),...(an.site?{site:an.site}:{})});
+        first=first==null?af:Math.min(first,af); last=last==null?al:Math.max(last,al);
+      }
+    }
+    const r2=x=>Math.round(x*100)/100;
+    const out={layer:'trk_'+j.id,label:j.label,taxon:j.taxon,filter:{bbox:bb??null,start:a.start??null,end:a.end??null,animal:want||null},
+               animals_with_fixes:animals.length,animals_in_study:(j.animals||[]).length,fixes:animals.reduce((s,x)=>s+x.fixes,0)};
+    if(animals.length){
+      const cal=new Map(); for(const [k,v] of months) cal.set(k.slice(5),(cal.get(k.slice(5))||0)+v);
+      Object.assign(out,{first_fix:copYmd(first),last_fix:copYmd(last),lat_range:[r2(la0),r2(la1)],lon_range:[r2(lo0),r2(lo1)],
+        fixes_by_month_top:Object.fromEntries([...months].sort((x,y)=>y[1]-x[1]).slice(0,12)),
+        fixes_by_calendar_month:Object.fromEntries([...cal].sort((x,y)=>x[0]<y[0]?-1:1)),
+        animals:animals.sort((x,y)=>y.fixes-x.fixes).slice(0,12)});
+    }
+    if(heights.length){
+      const h=heights.slice().sort((x,y)=>x-y), n=h.length;
+      out.flight_height_m={samples:n,median:n%2?h[(n-1)/2]:(h[n/2-1]+h[n/2])/2,p90:h[Math.floor(0.9*(n-1))],max:h[n-1],
+                           note:'hourly barometric height samples'};
+    }
+    out.source=j.citation;
+    return out;
+  },
+  set_map_layers:(ctx,a)=>{
+    const ids=(a.ids||[]).map(String), mode=a.mode||'add';
+    if(!['add','replace','remove'].includes(mode)) throw new CopToolError('mode is add, replace or remove');
+    const known=copCatalogFull(ctx), bad=ids.filter(i=>!known.has(i));
+    if(bad.length) throw new CopToolError(`unknown layer ids ${JSON.stringify(bad)}; call list_layers for valid ids`);
+    ctx.cmds.push({op:'layers',args:{ids,mode}});
+    return {ok:true,queued:{ids,mode},names:ids.map(i=>known.get(i).name)};
+  },
+  fly_to:(ctx,a)=>{
+    let args;
+    if(a.bbox!=null) args={bbox:copBbox(a.bbox)};
+    else if(a.center!=null){
+      if(!(Array.isArray(a.center)&&a.center.length===2)) throw new CopToolError('center is [lon, lat]');
+      args={center:a.center,zoom:+(a.zoom??6)};
+    }else throw new CopToolError('give bbox or center');
+    ctx.cmds.push({op:'fly',args});
+    return {ok:true,queued:args};
+  },
+  set_map_date:(ctx,a)=>{
+    const day=String(a.day||'');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new CopToolError('day is YYYY-MM-DD');
+    ctx.cmds.push({op:'date',args:{day}});
+    return {ok:true,queued:day,note:"the viewer clamps a day outside the visible layers' coverage and says so"};
+  },
+  annotate_map:(ctx,a)=>{
+    const label=String(a.label||'').slice(0,80), color=String(a.color||'#ffb000');
+    let geom;
+    if(a.bbox!=null){ const [w,s,e,n]=copBbox(a.bbox); geom={type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}; }
+    else if(a.point!=null){
+      if(!(Array.isArray(a.point)&&a.point.length===2)) throw new CopToolError('point is [lon, lat]');
+      geom={type:'Point',coordinates:a.point};
+    }else throw new CopToolError('give bbox or point');
+    ctx.cmds.push({op:'annotate',args:{label,color,fly:!!a.fly,features:[{type:'Feature',geometry:geom,properties:{label}}]}});
+    return {ok:true};
+  },
+  clear_map_annotations:ctx=>{ ctx.cmds.push({op:'clear',args:{}}); return {ok:true}; },
+  list_tours:()=>({tours:TOURS}),
+  play_tour:async(ctx,a)=>{
+    const tid=String(a.id||'');
+    const r=/^[a-z0-9_-]{1,60}$/i.test(tid)?await tourFetch(`data/tours/${tid}.json`).catch(()=>null):null;
+    if(!r||!r.ok) throw new CopToolError(`no tour '${tid}'; tours: ${JSON.stringify(TOURS.map(t=>t.id))}`);
+    const spec=await r.json();
+    ctx.cmds.push({op:'tour',args:{spec:{...spec,id:tid}}});
+    return {ok:true,title:spec.title,shots:(spec.shots||[]).length};
+  },
+  stop_tour:ctx=>{ ctx.cmds.push({op:'tour_stop',args:{}}); return {ok:true}; },
+};
+// The browser's [{role, text}] as alternating user/assistant turns ending on the visitor's.
+function copHistory(raw,L){
+  const out=[];
+  for(const m of (raw||[]).slice(-L.max_messages)){
+    const text=String(m.text||'').slice(0,L.max_chars).trim();
+    if(!(m.role==='user'||m.role==='assistant')||!text) continue;
+    if(out.length&&out[out.length-1].role===m.role) out[out.length-1].content+='\n\n'+text;
+    else out.push({role:m.role,content:text});
+  }
+  while(out.length&&out[0].role!=='user') out.shift();
+  if(!out.length||out[out.length-1].role!=='user') throw new CopApiError('The last message must be the visitor’s.');
+  return out;
+}
+// The tool-use loop (copilot/bddt_copilot.py answer()). Each round sends the assistant turn back
+// unchanged, thinking blocks included; the conversation is only appended to, so the prompt cache
+// (automatic, on the last block) carries from round to round.
+async function copByokAnswer(body,key,model){
+  const spec=await copSpec(), L=spec.limits;
+  const ctx={state:body.state||{},selection:body.selection??null,catalog:body.catalog||[],cmds:[]};
+  const messages=copHistory(body.messages,L), st=ctx.state;
+  messages[messages.length-1].content+=`\n\n[viewer context: ${body.voice?'the visitor is speaking (voice)':'typed'}; `+
+    `layers on: ${(st.layers||[]).map(x=>x.id||'').join(', ')||'none'}; time: ${JSON.stringify(st.time??null)}]`;
+  const used=[];
+  let reply='', served=model, fb=COP_FALLBACK.has(model);
+  for(let round=0;round<L.max_rounds;round++){
+    const req={model,max_tokens:16000,system:spec.system,tools:spec.tools,messages,
+               thinking:{type:'adaptive'},output_config:{effort:'low'},cache_control:{type:'ephemeral'}};
+    let r;
+    try{
+      // A decline in some categories is retried on another model by the API (server-side fallback, beta).
+      r=await copApi(key,'/messages',{body:fb?{...req,fallbacks:'default'}:req,beta:fb?'server-side-fallback-2026-07-01':'',model});
+    }catch(e){
+      if(fb&&e.status===400&&/fallback/i.test(e.message)){ fb=false; round--; continue; }   // not offered to this key: go without
+      throw e;
+    }
+    served=r.model||model;
+    if(r.stop_reason==='refusal'){ reply='I can’t help with that one. Ask me about the map, its layers or the animal tracks.'; break; }
+    const content=r.content||[];
+    const text=content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    const calls=content.filter(b=>b.type==='tool_use');
+    if(r.stop_reason!=='tool_use'||!calls.length){ reply=text||(r.stop_reason==='max_tokens'?'(The answer was cut off.)':''); break; }
+    messages.push({role:'assistant',content});
+    const results=[];
+    for(const b of calls){
+      const fn=COP_TOOLS[b.name];
+      try{
+        if(!fn) throw new CopToolError(`unknown tool ${b.name}`);
+        const out=JSON.stringify(await fn(ctx,b.input||{}))??'null';
+        results.push({type:'tool_result',tool_use_id:b.id,content:out.slice(0,L.max_result)});
+        used.push({name:b.name,ok:true});
+      }catch(e){
+        if(!(e instanceof CopToolError)) console.warn('[assistant tool]',b.name,e);
+        results.push({type:'tool_result',tool_use_id:b.id,content:String(e&&e.message||e),is_error:true});
+        used.push({name:b.name,ok:false});
+      }
+    }
+    messages.push({role:'user',content:results});
+    if(round===L.max_rounds-1) reply='That took too many steps. Try a narrower question.';
+  }
+  return {reply,tools:used,cmds:ctx.cmds,model:served};
+}
+// The key panel (the key button in the Assistant's header).
+function copKeyPanel(on){
+  const el=copBuild(), p=el.querySelector('.cop-keyp');
+  if(on===undefined) on=p.hidden;
+  p.hidden=!on;
+  el.querySelector('.cop-key').setAttribute('aria-expanded',String(on));
+  if(!on) return;
+  const k=copKey(), f=p.elements;
+  f.key.value=''; f.key.placeholder=k?`Key saved (…${k.slice(-4)}). Paste a new one to replace it`:'sk-ant-…';
+  f.keep.checked=copKeyKept(); f.model.value=copModel();
+  p.querySelector('.cop-keyf').disabled=!k;
+  copKeyStatus(cop.live?'This page also has a BDDT server, which answers first; your key is used when it is not available.':'');
+  setTimeout(()=>f.key.focus(),30);
+}
+function copKeyStatus(t,cls=''){ const s=cop.el.querySelector('.cop-keys'); s.textContent=t; s.className='cop-keys '+cls; }
+async function copKeySave(e){
+  e.preventDefault();
+  const f=e.target.elements, key=(f.key.value.trim()||copKey()), model=f.model.value, keep=f.keep.checked;
+  if(!key) return copKeyStatus('Paste an Anthropic API key first.','bad');
+  if(/\s/.test(key)) return copKeyStatus('That key has spaces in it. Copy it again from the Claude Console.','bad');
+  copKeyStatus('Checking the key…');
+  try{ await copKeyCheck(key,model); }
+  catch(err){ return copKeyStatus(err.message,'bad'); }
+  copKeySet(key,keep);
+  try{ localStorage.setItem(COP_MODEL_KEY,model); }catch(_){}
+  f.key.value='';
+  copKeyStatus(`Saved. ${copModelName(model)} will answer${keep?'':' until you close this tab'}.`,'ok');
+  copRender();
+  setTimeout(()=>{ if(cop.el.querySelector('.cop-keys').classList.contains('ok')) copKeyPanel(false); },1400);
+}
 function copSys(text){ cop.msgs.push({role:'system',text}); copRender(); }
 async function copSend(raw,{voice=false}={}){
   const text=String(raw||'').trim();
@@ -10174,7 +10530,7 @@ async function copSend(raw,{voice=false}={}){
   }
   cop.msgs.push({role:'user',text,voice}); cop.busy='think'; copRender();
   const my=++cop.gen, t0=Date.now();
-  const tick=setInterval(()=>{ const e=cop.el.querySelector('.cop-el'); if(e) e.textContent=`${cop.live?'Working with the data tools…':'Working…'} ${Math.round((Date.now()-t0)/1000)} s`; },1000);
+  const tick=setInterval(()=>{ const e=cop.el.querySelector('.cop-el'); if(e) e.textContent=`${cop.live||copKey()?'Working with the data tools…':'Working…'} ${Math.round((Date.now()-t0)/1000)} s`; },1000);
   let j=null, err='';
   if(cop.live===null) await copProbe();
   if(COP_BASE&&cop.live){
@@ -10190,6 +10546,13 @@ async function copSend(raw,{voice=false}={}){
         :'Could not reach the Assistant server. Answering with the built-in map commands instead.';
     }
   }
+  // No server: the visitor's own key, if they gave one.
+  if(!j&&!err&&!cop.live&&copKey()){
+    const body={messages:cop.msgs.filter(m=>m.role!=='system').slice(-12).map(m=>({role:m.role,text:m.text})),
+                state:copState(),selection:copSelection(),catalog:copCatalog(),voice:!!(voice||cop.talk)};
+    try{ j=await copByokAnswer(body,copKey(),copModel()); }
+    catch(e){ err=(e&&e.message||String(e))+' Answering with the built-in map commands instead.'; if(e&&e.status===401&&my===cop.gen) copKeyPanel(true); }
+  }
   clearInterval(tick);
   if(my!==cop.gen) return;
   let reply, tools, act=null;
@@ -10201,7 +10564,7 @@ async function copSend(raw,{voice=false}={}){
     const L=copLocal(text);
     if(!err&&COP_EXPLICIT&&!cop.fellBack){ cop.fellBack=true; cop.msgs.splice(cop.msgs.length-1,0,{role:'system',text:'No live Assistant on this server — answering with the viewer’s built-in map commands.'}); }
     if(L){ reply=L.reply; tools=L.tools.map(name=>({name,ok:true})); act=L.act; }
-    else reply=(err?err+' ':'')+`I didn’t catch a map command in “${text}”. Without the BDDT server I can show or hide layers, fly to places, set dates, switch 2D/3D and play the tour. Say “help” for examples.`;
+    else reply=(err?err+' ':'')+`I didn’t catch a map command in “${text}”. Without the BDDT server I can show or hide layers, fly to places, set dates, switch 2D/3D and play the tour. Say “help” for examples${copKey()?'':', or add your Anthropic API key with the key button for full answers'}.`;
     if(err&&L) cop.msgs.push({role:'system',text:err});
   }
   if(act){ try{ await act(); }catch(e){ console.warn('[assistant]',e); } }
