@@ -441,6 +441,50 @@ TREEFINDER_ROWS = [
      "legend": {"classes": [["#e7298a", "Dead crown (model probability > 0.5); a whole site when zoomed out"],
                             ["#e6e6e6", "Drone survey footprint"]]}}]
 
+# Collared elephants per 0.5 degree cell, the generalized form of the restricted collar studies
+# (sync/elephant_grid.py): cells under 3 elephants are dropped and nothing dates or names an animal.
+# Local-only until the data owners agree; then set this True and un-ignore data/elephant_grid/.
+ELEPHANT_GRID_PUBLIC = False
+ELEPHANT_GRID_ROWS = [
+    {"id": "ref_elephant_grid", "label": "Collared elephants per 0.5° cell, generalized (1998–2023)",
+     "group": ["Biodiversity", "Animal movement"], "cat": "what-now", "unit": "elephants",
+     **({} if ELEPHANT_GRID_PUBLIC else {"local_only": True}),
+     "stands_in": "D5 habitat and corridors: observed movement",
+     "tiles": "elephant_grid/{z}/{x}/{y}.png", "maxzoom": 5, "nearest": True,
+     "bounds": [8.5, -2.5, 17.0, 9.0], "period": "collars 1998–2023, pooled",
+     "src": "BDDT grid from two Movebank collar programmes (CC BY, CC0 1.0)",
+     "source_url": "https://www.movebank.org",
+     "attribution": "Forest Elephant Telemetry Programme (PI: Stephen Blake), CC BY; Elephant Research collars "
+                    "(PI: Michael Loomis), CC0 1.0; via Movebank. Generalized by BDDT",
+     "dem": {"encoding": "terrarium", "hillshade": 0,
+             "zero_note": "fewer than 3 collared elephants, or none collared here",
+             "legend_note": "~55 km cells · cells under 3 elephants hidden · shows where animals were collared, not abundance",
+             "stops": [[0, "#fde7f1"], [3, "#f3a6cb"], [5, "#d94f96"], [8, "#8e1a5c"]]}}]
+if not (Path("data") / "elephant_grid").exists():
+    ELEPHANT_GRID_ROWS = []
+
+# What the viewer's analysis tools need to know (web/analysis.js): rows that are one product under
+# several scenarios, and the sibling layer that holds a layer's uncertainty.
+SCENARIOS = [("ssp126", "SSP1-2.6"), ("ssp245", "SSP2-4.5"), ("ssp585", "SSP5-8.5"),
+             ("ssp245_bau", "SSP2-4.5 + deforestation")]
+UNCERTAINTY = {   # mean layer -> (sibling layer, kind): se = standard error of the mean, sd = spread inside the cell
+    "gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_Mean_201904_202303":
+        ("gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_StandardError_201904_202303", "se"),
+    "gibs_GEDI_ISS_L3_Canopy_Height_Mean_RH100_201904_202303":
+        ("gibs_GEDI_ISS_L3_Canopy_Height_StdDev_RH100_201904_202303", "sd")}
+
+
+def add_analysis_meta(rows):
+    for r in rows:
+        for fam, name in (("ref_carbon_change_", "Forest carbon change since 2025"), ("ref_carbon_", "Forest carbon")):
+            key = r["id"].removeprefix(fam)
+            if key in dict(SCENARIOS):
+                r["scenario"] = {"family": fam.rstrip("_"), "family_name": name, "key": key, "name": dict(SCENARIOS)[key]}
+                break
+        if r["id"] in UNCERTAINTY:
+            r["uncertainty"] = dict(zip(("layer", "kind"), UNCERTAINTY[r["id"]]))
+
+
 # Animal tracks written by sync/tracking_sync.py. Each study gives two rows over one file:
 # `trails` (all paths faint, the slider's window bright and fading toward its start) and
 # `density` (a heatmap of the window's fixes). Run tracking_sync first; a study whose file
@@ -645,7 +689,7 @@ def main(argv=None):
     gibs_sources(rows, notes)
     palettes = ms.build_palettes(rows, notes)
     add_bins(palettes, notes)
-    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + ED3_ROWS + GAP_ROWS + TREEFINDER_ROWS]
+    rows += [{**r, "kind": "xyz"} for r in XYZ_ROWS + CARBON_ROWS + CHANGE_ROWS + ED3_ROWS + GAP_ROWS + TREEFINDER_ROWS + ELEPHANT_GRID_ROWS]
     rows += track_rows(notes)
     for r in rows:
         if r["kind"] != "gibs" and not r.get("source_url"):
@@ -653,6 +697,7 @@ def main(argv=None):
         if r["kind"] == "dead":
             notes.append(f"DEAD  {r['id']} — {r.get('why')}")
 
+    add_analysis_meta(rows)
     out = {"source": "sync/reference_sync.py",
            "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "palettes": palettes, "rows": rows, "notes": notes}

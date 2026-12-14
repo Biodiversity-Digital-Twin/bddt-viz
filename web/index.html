@@ -335,6 +335,7 @@ button{font-family:inherit;cursor:pointer}
 .cop-keyp small{color:var(--muted)}
 .cop-keyp a{color:var(--color-c-ink)}
 .cop-keyp .cop-keys:empty{display:none}
+.cop-keyp .cop-rgn[hidden]{display:none}
 .cop-keyp .cop-keys.bad{color:var(--serious)}
 .cop-keyp .cop-keys.ok{color:var(--good)}
 .cop-tx{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
@@ -741,6 +742,47 @@ html[data-embed] #mpGrip{display:none}
 #areaPanel .mp-head{cursor:default}
 #areaPanel .mp-head:hover{color:var(--color-a4)}
 #areaPanel .cnt{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px}
+/* The Analysis panel (web/analysis.js) takes the same slot. Series colours: four validated steps per theme. */
+:root{--an-1:#338ced;--an-2:#e76624;--an-3:#00a888;--an-4:#d28e05}
+:root[data-theme="light"]{--an-1:#257de0;--an-2:#f47230;--an-3:#00b894;--an-4:#f2a600}
+#anPanel{top:calc(var(--mm-bar) + 12px);left:calc(var(--mm-bar) + 12px);width:min(370px,72%);
+  max-height:calc(100% - var(--mm-bar) - var(--mm-bottom) - var(--mm-nav) - 24px);overflow:hidden}
+#anPanel.closed,#anPanel.drawing{display:none}
+#anPanel .mp-head{cursor:default}
+#anBody{padding:4px 10px 10px;font-size:11.5px;color:var(--color-f);line-height:1.4}
+#anBody section{padding:8px 0;border-bottom:1px solid var(--color-a1);display:flex;flex-direction:column;gap:6px}
+#anBody section:last-child{border:none}
+#anBody h4{margin:0;font-size:11.5px;font-weight:700;color:var(--color-c-ink)}
+#anBody p{margin:0;color:var(--color-a5);font-size:11px}
+#anBody label{display:flex;align-items:center;gap:6px;color:var(--color-a5)}
+#anBody label.ck{color:var(--color-f)}
+#anBody select,#anBody input[type=date]{flex:1;min-width:0;font:inherit;color:var(--color-f);background:var(--color-a-5);border:1px solid var(--color-a1);border-radius:5px;padding:3px 4px}
+#anBody .btn{padding:5px 10px;font-size:11.5px}
+.an-l1{color:var(--color-a5)}
+.an-r{display:flex;gap:6px}
+.an-seg{display:flex;flex-wrap:wrap;gap:4px}
+.an-seg button{font:inherit;color:var(--color-f);background:var(--color-a1-5);border:1px solid var(--color-a1);border-radius:6px;padding:3px 8px;cursor:pointer}
+.an-seg button[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#fff}
+.an-m{color:var(--color-f);background:var(--color-a1-5);border-radius:5px;padding:5px 7px}
+.an-m.bad{border-left:3px solid #d9534f}
+.an-pg{height:5px;border-radius:3px;background:var(--color-a1)} .an-pg i{display:block;height:100%;border-radius:3px;background:var(--s1)}
+.an-card{border:1px solid var(--color-a1);border-radius:8px;padding:8px;margin-top:6px}
+.an-ch{display:flex;gap:5px;align-items:flex-start} .an-ch>div{flex:1;min-width:0} .an-ch small{display:block;color:var(--color-a5);font-size:10.5px}
+.an-ic{font:inherit;font-size:10.5px;color:var(--color-a5);background:none;border:1px solid var(--color-a1);border-radius:5px;padding:1px 6px;cursor:pointer} .an-ic:hover{color:var(--color-c-ink)}
+.an-lg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10.5px;margin:4px 0} .an-lg i,.an-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.an-plot{position:relative} .an-plot svg{display:block;width:100%;height:auto} .an-plot text{font-size:10px;fill:var(--color-a5)} .an-plot text.v{fill:var(--color-f)}
+.an-g{stroke:var(--color-a1);stroke-width:1} .an-g.z{stroke:var(--color-a3)} .an-x{stroke:var(--color-a4)}
+.an-l{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round} .an-e{stroke:var(--color-a);stroke-width:2} .an-w{stroke:var(--color-f);stroke-width:1.5;fill:none}
+.an-b:hover{filter:brightness(1.2)}
+.an-tip{position:absolute;top:4px;pointer-events:none;background:var(--color-a-5);border:1px solid var(--color-a1);border-radius:6px;padding:4px 7px;font-size:10.5px;white-space:nowrap;z-index:2} .an-tip span{display:block}
+.an-card summary{cursor:pointer;color:var(--color-a5);font-size:10.5px} .an-tb{max-height:160px;overflow:auto} .an-tb table{border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums} .an-tb td,.an-tb th{padding:1px 8px 1px 0;text-align:left}
+/* Compare: a second map over the first, clipped at the divider. */
+.an-cmp{position:absolute;inset:0;pointer-events:none} .an-cmp.side{left:50%;pointer-events:auto} .an-cmp-map{position:absolute!important;inset:0;width:100%;height:100%}
+.an-div{position:absolute;top:0;bottom:0;width:22px;margin-left:-11px;cursor:ew-resize;touch-action:none;z-index:2} .an-div::before{content:'';position:absolute;left:9.5px;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 5px rgba(0,0,0,.6)}
+.an-div i{position:absolute;left:-3px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.5)} .an-div i::before{content:'◂▸';position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-style:normal;color:#222}
+.an-div.fixed{cursor:default;pointer-events:none} .an-div.fixed i{display:none}
+.an-div:focus-visible{outline:2px solid var(--s1)}
+.an-tag{position:absolute;top:calc(var(--mm-bar) + 12px);z-index:2;max-width:38%;padding:4px 9px;border-radius:6px;background:rgba(20,22,24,.88);color:#fff;font-size:11.5px;font-weight:600;pointer-events:none} .an-tag.mid{max-width:60%}
 .ar-x{border:none;background:none;color:var(--color-a4);padding:2px;margin-left:4px;display:flex}
 .ar-x:hover{color:var(--color-c-ink)}
 .ar-x .ic{width:15px;height:15px}
@@ -1294,7 +1336,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-calendar-range" viewBox="0 0 24 24"><path d="M9,10H7V12H9V10M13,10H11V12H13V10M17,10H15V12H17V10M19,3H18V1H16V3H8V1H6V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z"/></symbol>
   <symbol id="i-magnify" viewBox="0 0 24 24"><path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></symbol>
   <!-- A dashed selection box with a solid drag handle: "draw an area". -->
-  <symbol id="i-bbox" viewBox="0 0 24 24"><path d="M2,2H5V4H4V5H2V2M7,2H10V4H7V2M12,2H15V4H12V2M17,2H20V5H18V4H17V2M2,7H4V10H2V7M18,7H20V10H18V7M2,12H4V15H2V12M2,17H4V18H5V20H2V17M7,18H10V20H7V18M12,13H22V22H12V13M14,15V20H20V15H14Z"/></symbol>
+  <symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M3 3h2v16h16v2H3V3zm17.3 3.3l1.4 1.4-6.2 6.2-3.5-3.5-4.3 4.3-1.4-1.4 5.7-5.7 3.5 3.5 4.8-4.8z"/></symbol><symbol id="i-bbox" viewBox="0 0 24 24"><path d="M2,2H5V4H4V5H2V2M7,2H10V4H7V2M12,2H15V4H12V2M17,2H20V5H18V4H17V2M2,7H4V10H2V7M18,7H20V10H18V7M2,12H4V15H2V12M2,17H4V18H5V20H2V17M7,18H10V20H7V18M12,13H22V22H12V13M14,15V20H20V15H14Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></symbol>
   <symbol id="i-brightness-6" viewBox="0 0 24 24"><path d="M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"/></symbol>
   <symbol id="i-open-in-new" viewBox="0 0 24 24"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/></symbol>
@@ -1359,6 +1401,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
                     data-empty="Legend — nothing to show until a layer is visible"
                     title="Legend"><svg class="ic"><use href="#i-map-legend"/></svg></button>
             <button class="mm-tool" id="mmArea" title="Area — draw a box on the map to find data in it (catalog, NASA CMR)"><svg class="ic"><use href="#i-bbox"/></svg></button>
+            <button class="mm-tool" id="anBtn" type="button" title="Analysis — scenarios, compare, charts, uncertainty, export" aria-expanded="false"><svg class="ic"><use href="#i-chart-line"/></svg></button>
             <!-- MMGIS AgentChat's launcher: the robot opens the BDDT Assistant window (chat + voice). -->
             <button class="mm-tool" id="copBtn" type="button" title="BDDT Assistant — ask about the map by text or voice"
                     aria-label="Open BDDT Assistant" aria-expanded="false"><svg class="ic"><use href="#i-robot-outline"/></svg></button>
@@ -1416,6 +1459,11 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
             <button class="btn ghost" id="areaRedraw">Draw again</button>
             <span class="ar-note" id="areaNote"></span>
           </div>
+        </div>
+        <div class="mpanel closed" id="anPanel">
+          <div class="mp-head"><svg class="ic" style="width:15px;height:15px"><use href="#i-chart-line"/></svg>Analysis
+            <button class="ar-x" id="anClose" title="Close" style="margin-left:auto"><svg class="ic"><use href="#i-close"/></svg></button></div>
+          <div class="mp-body" id="anBody"></div>
         </div>
         <div class="mpanel" id="legendStack" hidden>
           <div class="mp-head" data-toggle="legendStack"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>Legend</div>
@@ -1561,6 +1609,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 </div>
 
 <script type="module">
+import {initAnalysis} from './analysis.js';
+let AN=null;   // the analysis tools (web/analysis.js), once the map is up; see "Analysis tools" below
 // The built-in catalog: rows that exist without any server. Empty until the ESDT Record
 // publishes; layers come from ?stac=, ?mission= and the on-demand store (?eph=).
 const DATA = [];
@@ -2690,6 +2740,7 @@ function recolorFor(palName){
 }
 const gibsSrcUrl=(r,day)=>{
   const u=gibsTileUrl(r,day), pal=r.gibs.palette;
+  if(AN&&AN.uqOn(r)) return AN.uqUrl(r,u);          // faded or striped by its uncertainty layer
   return recolorFor(pal)?`gibscls://${pal}/${u.replace(/^https?:\/\//,'')}`:u;
 };
 // GIBS does not serve this layer consistently: the SAME tile URL, fetched ten times on
@@ -4067,11 +4118,12 @@ const legendBody=document.getElementById('legendBody');
 function renderLegends(){
   const seen=new Set();
   // One entry per series: its parts share a ramp, and the topmost one drawn speaks for them.
-  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible;}).reverse() // topmost first
+  const dl=AN?AN.diffLegend():'';
+  const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!(dl&&AN.hidesLegend(id));}).reverse() // topmost first
     .filter(id=>{const s=active.get(id).ser; if(!s) return true; if(seen.has(s.id)) return false; seen.add(s.id); return true;});
-  if(!vis.length){ legendBox.hidden=true; legendBody.innerHTML=''; syncRail(); hudRefresh(); return; }
+  if(!vis.length&&!dl){ legendBox.hidden=true; legendBody.innerHTML=''; syncRail(); hudRefresh(); return; }
   legendBox.hidden=false;
-  legendBody.innerHTML=vis.map(id=>legendHtml(active.get(id))).join('');
+  legendBody.innerHTML=dl+vis.map(id=>legendHtml(active.get(id))).join('');
   hudRefresh();   // the HUD describes the same topmost layer
   // The legend auto-appears with the first visible layer, so the rail button has to follow it
   // rather than own it — otherwise the button reads "off" over an open legend.
@@ -4126,7 +4178,7 @@ function legendHtml(r){
     return `<div>
       <div class="lg-t">${esc(nameOf(d))}${unit?` <span style="font-weight:500;color:var(--muted)">(${esc(unit)})</span>`:''}</div>
       ${swatch}
-      <div class="lg-f"><span>${esc(g.static?(g.period||'one composite'):(r.day||'no day in coverage'))}</span><span>NASA GIBS</span></div>
+      <div class="lg-f"><span>${esc(g.static?(g.period||'one composite'):(r.day||'no day in coverage'))}</span><span>NASA GIBS</span></div>${AN?AN.uqLegend(r):''}
     </div>`;
   }
   // A categorical baked layer (the DSWx pull) has class codes, not a range: label the
@@ -4592,6 +4644,7 @@ async function samplePoint(r,lon,lat,signal){
 // The production MUR slices corrupted to 8-bit-wrapped integers (czdt_mcp_server
 // _implausible has the scan): whole numbers, land 0 — which read as −273.1 °C.
 const MUR_BAD=/^C2036880657-POCLOUD-(analysed_sst|sst_anomaly)$/;
+let lastClick=null;
 let pxPopup=null, pxSeq=0, pxAbort=null;
 
 // ---------- Range time series at the clicked pixel ----------
@@ -4753,6 +4806,7 @@ function seriesSvg(pts,r,kShift,unit,daily,win=tWin){
     <div class="ts-sum"><span>${pts.length} point${pts.length===1?'':'s'}${daily?' · newest per day':''}</span><span>mean ${esc(fmtVal(mean))}${esc(u)}</span></div>`;
 }
 function showPixelValues(lngLat){
+  lastClick=[+lngLat.lng.toFixed(4),+lngLat.lat.toFixed(4)];   // the Analysis panel's "last clicked point"
   const vis=stack.filter(id=>{const r=active.get(id);return r&&r.visible&&!r.st&&!r.vec&&!r.emg&&!r.trk;}).reverse(); // topmost first
   if(!vis.length){ if(pxPopup) pxPopup.remove(); return; }   // nothing on — nothing to report
   const lon=+lngLat.lng.toFixed(5), lat=+lngLat.lat.toFixed(5);
@@ -6059,6 +6113,7 @@ let skipped3d='', sync3dQueued=false;
 // Coalesced: one 2D action (a time step, a new layer, a drag of the opacity slider) calls this
 // many times, and the work below must run once for it.
 function sync3dLayers(){
+  if(AN) AN.layersChanged();
   if(!is3d||!tileset3d||sync3dQueued) return;
   sync3dQueued=true;
   setTimeout(()=>{ sync3dQueued=false; apply3dLayers(); },0);
@@ -7311,6 +7366,7 @@ function hudBind3d(v){
 const areaPanel=document.getElementById('areaPanel'), areaBtn=document.getElementById('mmArea'),
       areaRes=document.getElementById('areaRes'), areaNote=document.getElementById('areaNote'),
       areaFrom=document.getElementById('areaFrom'), areaTo=document.getElementById('areaTo');
+let areaCb=null;   // set while another tool (Analysis) has asked for a box
 let areaMode=false, areaA=null, areaBox=null, areaSwallow=0, areaSeq=0;
 const areaBoxOf=(a,b)=>[Math.min(a.lng,b.lng),Math.min(a.lat,b.lat),Math.max(a.lng,b.lng),Math.max(a.lat,b.lat)]
   .map(v=>+v.toFixed(4));
@@ -7326,6 +7382,7 @@ function areaShow(bb){
 }
 function areaDrawMode(on){
   areaMode=on; areaA=null;
+  if(!on&&areaCb) setTimeout(()=>{ if(!areaMode){ areaCb=null; if(AN) AN.drawEnded(); } },0);
   document.getElementById('map').classList.toggle('area-draw',on);
   areaBtn.classList.toggle('on',on||!areaPanel.classList.contains('closed'));
   // Panning would fight the drag; box-zoom and double-click zoom are the same gesture's cousins.
@@ -7348,6 +7405,7 @@ function areaClose(){
 }
 // Open beside the rail where the layer panel sits; the two never share the slot.
 function areaOpen(){
+  if(AN) AN.open(false);
   document.getElementById('layerPanel').classList.add('closed');
   areaPanel.classList.remove('closed'); syncRail();
   areaBtn.classList.add('on');
@@ -7364,7 +7422,7 @@ document.getElementById('areaGo').onclick=()=>areaBox&&areaSearch();
 // Deferred: this button listener runs before the rail's own toggle, which is on the container.
 document.querySelector('#mmRail [data-tool="layerPanel"]').addEventListener('click',()=>setTimeout(()=>{
   if(!document.getElementById('layerPanel').classList.contains('closed')){
-    areaPanel.classList.add('closed'); areaBtn.classList.toggle('on',areaMode);
+    areaPanel.classList.add('closed'); areaBtn.classList.toggle('on',areaMode); if(AN) AN.open(false);
   }
 },0));
 const areaDown=e=>{ if(!areaMode) return; e.preventDefault(); areaA=e.lngLat; };
@@ -7386,6 +7444,7 @@ const areaDay=ms=>fmtDay(ms);
 function areaPick(bb){
   areaBox=bb; areaShow(bb);
   vizEmit('aoiDrawn',{geometry:{type:'Polygon',coordinates:[ringFromBbox(bb)]}});
+  if(areaCb){ areaCb(bb); return; }
   // The window: the time bar's range if it has one, else the 30 days ending on the day shown
   // (or today). Editable — the dates are the "for when" half of the question.
   // Never past today: a forecast range on the time bar would otherwise ask the archives
@@ -9521,7 +9580,8 @@ tourFetch('data/tours/index.json').then(r=>r.ok?r.json():null)
 // The one way anything outside the map changes it: the FE shell, the Assistant's UI tools, the
 // agent bridge above, #s= permalinks and an embedding page all come through
 // window.vizController. Contract: docs/architecture/02-vis-fe-interfaces.md §7. What is not
-// built yet (compare, charts, animation export) throws {code:'not_implemented'}.
+// built yet (some layer sources) throws {code:'not_implemented'}. Compare, charts, uncertainty,
+// scenarios and export live in web/analysis.js.
 //
 // Two additions to the contract, both needed until every layer comes from STAC (step 4):
 // a LayerSpec with an `id` and no `source` names a row of this catalog (a reference layer, a
@@ -9627,6 +9687,7 @@ function vizHandle(id){
   const r=active.get(id); if(!r) return null;
   return {id, title:nameOf(r.d), kind:vizKind(id,r), visible:r.visible, opacity:r.opacity,
           ...(scalable(r)?{colormap:r.cmap, rescale:r.resc.split(',').map(Number)}:{}),
+          ...(r.uq&&r.uq!=='none'?{uncertainty:{mode:r.uq}}:{}),
           ...(r.ser?{series:r.ser.id}:{})};
 }
 function vizListLayers(){
@@ -9638,7 +9699,7 @@ function vizSpecOf(h){
   if(g) return {id:h.id, title:g.title, source:g.source, style:g.style, visible:h.visible};
   const style={opacity:+h.opacity.toFixed(2), ...(h.rescale?{colormap:h.colormap, rescale:h.rescale}:{})};
   return {id:h.id, title:h.title, ...(h.kind==='stac'&&!r.d.eph?{source:{type:'stac-collection',collection:h.id}}:{}),
-          style, ...(h.visible?{}:{visible:false})};
+          style, ...(h.uncertainty?{uncertainty:h.uncertainty}:{}), ...(h.visible?{}:{visible:false})};
 }
 function vizSpecId(spec){
   const src=spec.source;
@@ -9648,6 +9709,7 @@ function vizSpecId(spec){
 }
 function vizStyle(id,spec){
   const st=spec.style||{}, r=active.get(id);
+  if(spec.uncertainty&&r) AN.setUncertainty(id,spec.uncertainty.mode);
   if(st.opacity!=null) setOpacity(id,+st.opacity);
   if(spec.visible!=null&&r) setVisible(id,!!spec.visible);
   if(r&&scalable(r)&&(st.colormap||st.rescale)){
@@ -9722,7 +9784,8 @@ function vizProvenance(){
 }
 function vizGetState(){
   const t=tDomain?vizTime():null, layers=vizListLayers().map(vizSpecOf);
-  return {v:'1', view:vizView(), ...(t?{time:t}:{}), layers, compare:null,
+  const charts=AN?AN.getCharts():[];
+  return {v:'1', view:vizView(), ...(t?{time:t}:{}), layers, compare:AN?AN.getCompare():null, ...(charts.length?{charts}:{}),
           provenance:vizProvenance()};
 }
 // Layers first, so a time only they have is on the bar before the playhead is parked on it.
@@ -9731,6 +9794,7 @@ async function vizSetState(state){
   await vizBooted;
   const specs=state.layers||[], geo=specs.filter(s=>s.source&&s.source.type==='geojson');
   const ids=specs.filter(s=>!geo.includes(s)).map(vizSpecId).filter(Boolean);
+  AN.setCompare(null);
   await agentLayers({ids,mode:'replace'},{quiet:true});
   for(const id of [...vizGeo.keys()]) vizGeoDrop(id);
   geo.forEach(vizGeoAdd);
@@ -9740,26 +9804,32 @@ async function vizSetState(state){
   renderTree(); renderLegends();
   if(tDomain) vizSetTime(state.time||null);
   if(state.view) await vizSetView({...state.view,duration:0});
+  AN.clearCharts();
+  try{ if(state.compare) AN.setCompare(state.compare); }catch(e){ toast('Compare could not be restored: '+e.message,5000); }
+  for(const c of state.charts||[]) AN.openChart(c).catch(e=>toast('A chart could not be restored: '+e.message,5000));
 }
 
 // --- export
-// Read the canvas inside the frame that drew it: MapLibre and Cesium both clear the WebGL
-// buffer after presenting, so a read at any other moment is blank.
-function vizExportImage(o={}){
-  if(o.includeLegend) return Promise.reject(vizErr('not_implemented','The legend is not drawn into exports yet'));
-  return new Promise((res,rej)=>{
-    const grab=src=>{
-      const c=document.createElement('canvas');
-      c.width=o.width||src.width; c.height=o.height||src.height;
-      c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-      c.toBlob(b=>b?res(b):rej(vizErr('export_failed','The map could not be read back')),'image/png');
-    };
-    if(is3d&&viewer){ viewer.render(); grab(viewer.scene.canvas); return; }
-    map.once('render',()=>grab(map.getCanvas()));
-    map.triggerRepaint();
-  });
+// Analysis tools: this page's side of web/analysis.js. Getters, because these change.
+function anRecord(id){            // a catalog layer that is not on the map, enough to read its values
+  const m=MISSION.get(id), d=DATA.find(x=>x.id===id); if(!m||!d) return null;
+  const r={d, maxzoom:m.maxzoom, unit:m.unit, label:m.label, day:null, opacity:1, ...(m.kind==='gibs'?{gibs:m}:m.kind==='xyz'?{xyz:m}:{})};
+  r.day=r.gibs?gibsDay(r):r.xyz?xyzYear(r):null; return r;
 }
-const vizTodo=what=>()=>{ throw vizErr('not_implemented',`${what} is not built yet`); };
+vizMapUp.then(()=>{ AN=initAnalysis({
+  maplibregl, esc, err:vizErr, nameOf, active, stack, toast, palettes:MPALETTES, cmapStops:CMAP_STOPS, studyBbox:STUDY_BBOX,
+  get map(){ return map; }, get is3d(){ return is3d; }, get domain(){ return tDomain; }, get lastClick(){ return lastClick; },
+  rows:()=>REF_ROWS, row:id=>REF_ROWS.find(x=>x.id===id), recordFor:anRecord, labelUnitFor, rgbCss, trkLayerIds,
+  gibsTileUrl, gibsDay, demTile, demColor, absTpl, xyzTileUrl, xyzSrcUrl, xyzYear, day:fmtDay,
+  rebuildGibs(r){ if(map.getLayer(r.lyrId)) map.removeLayer(r.lyrId); if(map.getSource(r.srcId)) map.removeSource(r.srcId); buildGibsSource(r); restack(); },
+  showLayers:(ids,o)=>vizShowLayers(ids,o), dropLayer, setOpacity, restack, renderLegends, showPixelValues, changed:vizChanged,
+  getTime:vizTime, setTime:vizSetTime,
+  basemapCredit:()=>{ const b=BASEMAPS.find(x=>x[0]===curBase); return b?String(b[3]||b[1]).replace(/<[^>]+>/g,''):''; },
+  grab3d:()=>{ viewer.render(); const s=viewer.scene.canvas, c=document.createElement('canvas'); c.width=s.width; c.height=s.height; c.getContext('2d').drawImage(s,0,0); return c; },
+  drawBox(cb){ areaDrawMode(true); areaCb=cb; },
+  closeOtherPanels(){ document.getElementById('layerPanel').classList.add('closed'); areaPanel.classList.add('closed'); areaBtn.classList.remove('on'); syncRail(); },
+}); });
+const anUp=f=>async(...a)=>{ await vizBooted; return AN[f](...a); };
 
 window.vizController=Object.freeze({
   version:VIZ_API_VERSION,
@@ -9769,10 +9839,11 @@ window.vizController=Object.freeze({
   setView:vizSetView, setTime:vizSetTime,
   play(opts={}){ if(opts.stepMs>0) playMs=opts.stepMs; setPlaying(true); },
   pause(){ setPlaying(false); },
-  setCompare(spec){ if(spec) vizTodo('Compare')(); },
-  openChart:async req=>vizTodo('openChart')(), closeChart:vizTodo('closeChart'),
+  setCompare(spec){ if(!AN) throw vizErr('not_ready','Wait for vizController.ready'); AN.setCompare(spec); },
+  openChart:anUp('openChart'), closeChart(id){ if(AN) AN.closeChart(id); },
+  setScenario:anUp('setScenario'),          // an addition: (family, key), e.g. ('ref_carbon','ssp585')
   getState:vizGetState, setState:vizSetState,
-  exportImage:vizExportImage, exportAnimation:async()=>vizTodo('exportAnimation')(),
+  exportImage:anUp('exportImage'), exportAnimation:anUp('exportAnimation'),
   permalink:()=>vizPermalink(vizGetState()),
   on(ev,cb){
     if(!vizSubs.has(ev)) vizSubs.set(ev,new Set());
@@ -9860,7 +9931,7 @@ vizBooted.then(async()=>{
 //  · Answers: with a server that has POST /copilot (copilot/bddt_copilot.py: Claude on Bedrock
 //    over the repo's data; or the CZDT MCP server) — {messages, state, selection, catalog, voice}
 //    in, {reply, tools, cmds} out — the reply's map commands are played through applyCmd. Without one (the static viewer),
-//    the visitor's own Anthropic API key runs the same loop in the browser (copByokAnswer, data/copilot/spec.json);
+//    the visitor's own Anthropic or Amazon Bedrock key runs the same loop in the browser (copByokAnswer, data/copilot/spec.json);
 //    without a key either, a built-in command router answers: layers on/off, fly to a place, dates, 2D/3D, theme, the tour.
 //  · Voice: the mic button dictates one question; the voice button starts a hands-free
 //    conversation — listen, answer, speak the answer, listen again — until "stop" or End.
@@ -9899,24 +9970,29 @@ function copBuild(){
   el.setAttribute('role','dialog'); el.setAttribute('aria-label','BDDT Assistant');
   el.innerHTML=`<header class="cop-hd"><div class="cop-av">${ic('robot-outline')}</div>
       <div class="cop-tt"><b>BDDT Assistant</b><small></small></div>
-      <button class="cop-key" title="Use your own Anthropic API key" aria-expanded="false">${ic('key-variant')}</button>
+      <button class="cop-key" title="Use your own Claude key (Anthropic or Amazon Bedrock)" aria-expanded="false">${ic('key-variant')}</button>
       <button class="cop-talk" title="Voice conversation — talk hands-free; say “stop” to end">${ic('account-voice')}</button>
       <button class="cop-mute"></button>
       <button class="cop-clr" title="Clear the conversation">${ic('trash-can-outline')}</button>
       <button class="cop-min" title="Minimize">${ic('window-minimize')}</button>
       <button class="cop-x" title="Close">${ic('close')}</button></header>
     <form class="cop-keyp" hidden autocomplete="off">
-      <p><b>Full answers with your own Anthropic API key</b><br>Without a BDDT server the Assistant knows only built-in map
-        commands. With a key, Claude answers from the viewer’s data, billed to your Anthropic account.</p>
-      <input type="password" name="key" spellcheck="false" autocomplete="off" aria-label="Anthropic API key">
+      <p><b>Full answers with your own key</b><br>Without a BDDT server the Assistant knows only built-in map
+        commands. With an Anthropic API key or an Amazon Bedrock API key, Claude answers from the viewer’s data,
+        billed to your Anthropic or AWS account.</p>
+      <input type="password" name="key" spellcheck="false" autocomplete="off" aria-label="Anthropic or Amazon Bedrock API key">
+      <div class="cop-keyr cop-rgn" hidden><label>AWS region <select name="region">${COP_REGIONS.map(x=>`<option>${x}</option>`).join('')}</select></label></div>
       <div class="cop-keyr"><label><input type="checkbox" name="keep"> Remember on this device</label>
         <select name="model" aria-label="Model">${COP_MODELS.map(([id,n])=>`<option value="${id}">${n}${id===COP_MODEL0?' (default)':''}</option>`).join('')}</select></div>
       <div class="cop-keyr"><button type="submit" class="pri">Save</button><button type="button" class="cop-keyf">Forget key</button>
         <button type="button" class="cop-keyc">Close</button></div>
       <small class="cop-keys" aria-live="polite"></small>
-      <small>The key stays in this browser and is sent only to api.anthropic.com. Make a dedicated key with a spend limit at
-        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a>
-        and delete it when you are done. Unless you tick “Remember”, it is gone when you close this tab.</small>
+      <small>The key stays in this browser and is sent only to its own provider: api.anthropic.com, or Amazon Bedrock in the region
+        you pick. Make a dedicated key and delete it when you are done:
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic</a> (set a spend limit) or
+        <a href="https://console.aws.amazon.com/bedrock/home#/api-keys" target="_blank" rel="noopener noreferrer">Amazon Bedrock</a>
+        (a short-term key is safest; it works only in the region it was made in). Unless you tick “Remember”, it is gone when you
+        close this tab.</small>
     </form>
     <div class="cop-tx" aria-live="polite"></div>
     <div class="cop-vo" hidden><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="st"></span><button type="button">End</button></div>
@@ -9933,6 +10009,7 @@ function copBuild(){
   el.querySelector('.cop-key').onclick=()=>copKeyPanel();
   el.querySelector('.cop-keyp').onsubmit=copKeySave;
   el.querySelector('.cop-keyc').onclick=()=>copKeyPanel(false);
+  el.querySelector('.cop-keyp').elements.key.oninput=copKeyRegion;
   el.querySelector('.cop-keyf').onclick=()=>{ copKeySet(''); copKeyPanel(true); copKeyStatus('Key removed from this browser.','ok'); copRender(); };
   el.querySelector('.cop-mute').onclick=()=>{
     cop.mute=!cop.mute; try{ localStorage.setItem('bddt.copMute',cop.mute?'1':'0'); }catch(_){}
@@ -9997,14 +10074,14 @@ const COP_CHIPS=['Play the Connected Forests tour','Show the stork tracks','Fly 
 function copRender(){
   const el=cop.el; if(!el||el.hidden) return;
   const key=!cop.live&&!!copKey();
-  const mode=cop.live?`Live · ${cop.model?copModelName(cop.model):'BDDT server'}`:key?`Live · ${copModelName(copModel())} · your key`
+  const mode=cop.live?`Live · ${cop.model?copModelName(cop.model):'BDDT server'}`:key?`Live · ${copModelName(copModel())} · your ${copProv(copKey())==='bedrock'?'Bedrock ':''}key`
     :cop.live===false?'Built-in map commands':'Connecting…';
   const kb=el.querySelector('.cop-key'); kb.classList.toggle('on',!!copKey());
-  kb.title=copKey()?'Your Anthropic API key is set — change or forget it':'Use your own Anthropic API key for full answers';
+  kb.title=copKey()?`Your ${copProvName(copKey())} key is set — change or forget it`:'Use your own Anthropic or Amazon Bedrock key for full answers';
   const sm=el.querySelector('.cop-tt small'); sm.textContent=sm.title=mode+(SR?' · voice':'');
   const tx=el.querySelector('.cop-tx');
   tx.innerHTML=cop.msgs.length?cop.msgs.map(copMsgHtml).join('')
-    :`<div class="cop-empty">Ask about the map, or tell it what to show: <b>“show the stork tracks”</b>, <b>“fly to Gabon”</b>, <b>“go to March 2016”</b>, <b>“play the tour”</b>.${SR?` Press ${ic('microphone')} to say one thing, or ${ic('account-voice')} to talk hands-free.`:''}${cop.live===false&&!key?` For full answers about the data, add your Anthropic API key with ${ic('key-variant')}.`:''}</div>`;
+    :`<div class="cop-empty">Ask about the map, or tell it what to show: <b>“show the stork tracks”</b>, <b>“fly to Gabon”</b>, <b>“go to March 2016”</b>, <b>“play the tour”</b>.${SR?` Press ${ic('microphone')} to say one thing, or ${ic('account-voice')} to talk hands-free.`:''}${cop.live===false&&!key?` For full answers about the data, add your Anthropic or Amazon Bedrock key with ${ic('key-variant')}.`:''}</div>`;
   if(cop.busy==='think') tx.insertAdjacentHTML('beforeend',`<div class="cop-think"><span class="spin"></span><span class="cop-el">${cop.live||key?'Working with the data tools…':'Working…'}</span></div>`);
   tx.scrollTop=tx.scrollHeight;
   el.querySelector('.cop-chips').innerHTML=cop.msgs.length?''
@@ -10211,15 +10288,27 @@ function copLocal(text){
   if(hits.length) return copR(`Showing ${copList(hits.map(h=>'**'+h.name+'**'))}.`,['set_map_layers'],()=>agentLayers({ids:hits.map(h=>h.d.id),mode:'add'},{quiet:true}).then(()=>postMapState()));
   return null;
 }
-// --- the visitor's own Anthropic API key (static hosts such as GitHub Pages) -----------------
-// With no BDDT server, a visitor can paste their own Anthropic API key and the page runs the
-// server's tool-use loop itself: the same system prompt, tools and limits (data/copilot/spec.json)
-// and the same {reply, tools, cmds} result, calling api.anthropic.com straight from the browser.
+// --- the visitor's own key, Anthropic or Amazon Bedrock (static hosts such as GitHub Pages) ---
+// With no BDDT server, a visitor can paste their own key and the page runs the server's tool-use
+// loop itself: the same system prompt, tools and limits (data/copilot/spec.json) and the same
+// {reply, tools, cmds} result, straight from the browser. The key's prefix names its provider:
+//   sk-ant-…                    → api.anthropic.com
+//   ABSK… / bedrock-api-key-…   → bedrock-mantle.<region>.api.aws, the Messages API on Bedrock:
+//                                 the same request and reply, `anthropic.` before the model id,
+//                                 and no server-side refusal fallback (copByokAnswer retries).
 // The key lives in sessionStorage (this tab), or in localStorage (this browser) if the visitor
-// ticks "Remember"; it is sent to api.anthropic.com only, and never read from or put in a URL.
-// Answers are billed to that key's Anthropic account.
+// ticks "Remember"; it is sent to its own provider only, and never read from or put in a URL.
+// Answers are billed to that key's account.
 const COP_API='https://api.anthropic.com/v1';
 const COP_API_VERSION='2026-10-21';
+const COP_REGIONS=['us-east-1','us-east-2','us-west-2','ca-central-1','sa-east-1','eu-west-1','eu-west-2','eu-central-1',
+                   'eu-north-1','ap-northeast-1','ap-south-1','ap-southeast-2'];
+const COP_REGION_KEY='bddt.copRegion';
+const copRegion=()=>{ let x=''; try{ x=localStorage.getItem(COP_REGION_KEY)||''; }catch(_){} return COP_REGIONS.includes(x)?x:COP_REGIONS[0]; };
+const copProv=k=>/^sk-ant-/.test(k)?'anthropic':/^(ABSK|bedrock-api-key-)/.test(k)?'bedrock':null;
+const copProvName=k=>copProv(k)==='bedrock'?'Amazon Bedrock':'Anthropic';
+// Bedrock has no server-side fallback: a refused question is asked once more of this model.
+const COP_BR_FALLBACK={'claude-sonnet-5-5':'claude-sonnet-5','claude-opus-5-5':'claude-opus-4-8'};
 const COP_MODELS=[['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-opus-5-5','Claude Opus 5.5'],['claude-haiku-5-5','Claude Haiku 5.5']];
 const COP_MODEL0='claude-sonnet-5-5';
 const COP_FALLBACK=new Set(['claude-sonnet-5-5','claude-opus-5-5']);   // models with server-side refusal fallback
@@ -10235,29 +10324,34 @@ const copModelName=id=>(COP_MODELS.find(x=>x[0]===id)||[0,String(id||'').replace
   .replace(/-(\d)-(\d)$/,' $1.$2').replace(/-(\d)$/,' $1').replace(/\b[a-z]/g,c=>c.toUpperCase())])[1];
 class CopApiError extends Error{ constructor(msg,status=0){ super(msg); this.status=status; } }
 class CopToolError extends Error{}
-async function copApi(key,path,{method='POST',body=null,beta='',model='',timeout=120000}={}){
-  const headers={'content-type':'application/json','x-api-key':key,'anthropic-version':COP_API_VERSION,
-                 'anthropic-dangerous-direct-browser-access':'true'};
+async function copApi(key,path,{body=null,beta='',model='',region=copRegion(),timeout=120000}={}){
+  const br=copProv(key)==='bedrock', who=br?'Amazon Bedrock':'The Anthropic API', host=br?`bedrock-mantle.${region}.api.aws`:'api.anthropic.com';
+  const headers={'content-type':'application/json','anthropic-version':COP_API_VERSION,
+                 ...(br?{authorization:`Bearer ${key}`}:{'x-api-key':key,'anthropic-dangerous-direct-browser-access':'true'})};
   if(beta) headers['anthropic-beta']=beta;
+  if(br&&body) body={...body,model:'anthropic.'+body.model};
   let r;
-  try{ r=await withTimeout(fetch(COP_API+path,{method,headers,body:body&&JSON.stringify(body),cache:'no-store',
+  try{ r=await withTimeout(fetch((br?`https://${host}/anthropic/v1`:COP_API)+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body),cache:'no-store',
                                                 credentials:'omit',referrerPolicy:'no-referrer'}),timeout); }
-  catch(e){ throw new CopApiError(e&&e.message==='timeout'?'The Anthropic API did not answer in time. Try a simpler question.'
-              :'Could not reach api.anthropic.com: offline, or blocked by a browser extension or the network.'); }
+  catch(e){ throw new CopApiError(e&&e.message==='timeout'?`${who} did not answer in time. Try a simpler question.`
+              :`Could not reach ${host}: offline, or blocked by a browser extension or the network.`); }
   const j=await r.json().catch(()=>null);
   if(r.ok) return j;
-  const m=(j&&j.error&&j.error.message)||'', s=r.status;
+  const m=(j&&((j.error&&j.error.message)||j.message||j.Message))||'', s=r.status, name=copModelName(model||copModel());
   throw new CopApiError(
-    s===401?'Anthropic rejected this API key. Check it with the key button.'
-    :s===403?`This API key is not allowed to do that${m?': '+m:'.'}`
-    :s===404?`This API key has no access to ${copModelName(model||copModel())}. Pick another model with the key button.`
-    :s===429?'This API key reached its rate limit. Wait a minute and ask again.'
+    s===401?(br?`Amazon Bedrock rejected this key in ${region}. It may have expired, or belong to another region. Check it with the key button.`
+              :'Anthropic rejected this API key. Check it with the key button.')
+    :s===403?(br?`This Bedrock key may not use ${name} in ${region}${m?': '+m:'.'}`:`This API key is not allowed to do that${m?': '+m:'.'}`)
+    :s===404?`This key has no access to ${name}${br?` in ${region}. Pick another model or region`:'. Pick another model'} with the key button.`
+    :s===429?'This key reached its rate limit. Wait a minute and ask again.'
     :s===400&&/credit balance/i.test(m)?'The Anthropic account behind this key is out of credits.'
-    :s===529||s>=500?'The Anthropic API is busy or down. Try again in a moment.'
-    :`The Anthropic API answered ${s}${m?': '+m:'.'}`,s);
+    :s===529||s>=500?`${who} is busy or down. Try again in a moment.`
+    :`${who} answered ${s}${m?': '+m:'.'}`,s);
 }
-// A key check that costs nothing: look up the chosen model.
-const copKeyCheck=(key,model)=>copApi(key,'/models/'+encodeURIComponent(model),{method:'GET',model,timeout:15000});
+// A key check that costs nothing: look up the chosen model, or on Bedrock (no model lookup) count a word's tokens.
+const copKeyCheck=(key,model,region)=>copProv(key)==='bedrock'
+  ?copApi(key,'/messages/count_tokens',{body:{model,messages:[{role:'user',content:'hi'}]},model,region,timeout:15000})
+  :copApi(key,'/models/'+encodeURIComponent(model),{model,timeout:15000});
 let copSpecP=null;
 function copSpec(){
   return copSpecP||(copSpecP=tourFetch('data/copilot/spec.json').then(r=>{ if(!r.ok) throw 0; return r.json(); })
@@ -10451,7 +10545,8 @@ async function copByokAnswer(body,key,model){
   messages[messages.length-1].content+=`\n\n[viewer context: ${body.voice?'the visitor is speaking (voice)':'typed'}; `+
     `layers on: ${(st.layers||[]).map(x=>x.id||'').join(', ')||'none'}; time: ${JSON.stringify(st.time??null)}]`;
   const used=[];
-  let reply='', served=model, fb=COP_FALLBACK.has(model);
+  const br=copProv(key)==='bedrock';
+  let reply='', served=model, fb=!br&&COP_FALLBACK.has(model);
   for(let round=0;round<L.max_rounds;round++){
     const req={model,max_tokens:16000,system:spec.system,tools:spec.tools,messages,
                thinking:{type:'adaptive'},output_config:{effort:'low'},cache_control:{type:'ephemeral'}};
@@ -10463,7 +10558,11 @@ async function copByokAnswer(body,key,model){
       if(fb&&e.status===400&&/fallback/i.test(e.message)){ fb=false; round--; continue; }   // not offered to this key: go without
       throw e;
     }
-    served=r.model||model;
+    if(br&&r.stop_reason==='refusal'&&COP_BR_FALLBACK[model]){   // once: the fallback has no entry of its own
+      model=COP_BR_FALLBACK[model]; req.model=model;
+      r=await copApi(key,'/messages',{body:req,model});
+    }
+    served=String(r.model||model).replace(/^anthropic\./,'');
     if(r.stop_reason==='refusal'){ reply='I can’t help with that one. Ask me about the map, its layers or the animal tracks.'; break; }
     const content=r.content||[];
     const text=content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
@@ -10497,24 +10596,31 @@ function copKeyPanel(on){
   el.querySelector('.cop-key').setAttribute('aria-expanded',String(on));
   if(!on) return;
   const k=copKey(), f=p.elements;
-  f.key.value=''; f.key.placeholder=k?`Key saved (…${k.slice(-4)}). Paste a new one to replace it`:'sk-ant-…';
+  f.key.value=''; f.key.placeholder=k?`Key saved (…${k.slice(-4)}). Paste a new one to replace it`:'sk-ant-… or a Bedrock key (ABSK…, bedrock-api-key-…)';
+  f.region.value=copRegion(); copKeyRegion();
   f.keep.checked=copKeyKept(); f.model.value=copModel();
   p.querySelector('.cop-keyf').disabled=!k;
   copKeyStatus(cop.live?'This page also has a BDDT server, which answers first; your key is used when it is not available.':'');
   setTimeout(()=>f.key.focus(),30);
 }
+// The region only matters to a Bedrock key: the one being typed, else the saved one.
+function copKeyRegion(){
+  const p=cop.el.querySelector('.cop-keyp');
+  p.querySelector('.cop-rgn').hidden=copProv(p.elements.key.value.trim()||copKey())!=='bedrock';
+}
 function copKeyStatus(t,cls=''){ const s=cop.el.querySelector('.cop-keys'); s.textContent=t; s.className='cop-keys '+cls; }
 async function copKeySave(e){
   e.preventDefault();
-  const f=e.target.elements, key=(f.key.value.trim()||copKey()), model=f.model.value, keep=f.keep.checked;
-  if(!key) return copKeyStatus('Paste an Anthropic API key first.','bad');
-  if(/\s/.test(key)) return copKeyStatus('That key has spaces in it. Copy it again from the Claude Console.','bad');
+  const f=e.target.elements, key=(f.key.value.trim()||copKey()), model=f.model.value, keep=f.keep.checked, region=f.region.value;
+  if(!key) return copKeyStatus('Paste an Anthropic or Amazon Bedrock API key first.','bad');
+  if(/\s/.test(key)) return copKeyStatus('That key has spaces in it. Copy it again.','bad');
+  if(!copProv(key)) return copKeyStatus('That is not a key the Assistant knows: Anthropic keys start with sk-ant-, Bedrock API keys with ABSK or bedrock-api-key-. (AWS access keys, AKIA…, do not work here.)','bad');
   copKeyStatus('Checking the key…');
-  try{ await copKeyCheck(key,model); }
+  try{ await copKeyCheck(key,model,region); }
   catch(err){ return copKeyStatus(err.message,'bad'); }
   copKeySet(key,keep);
-  try{ localStorage.setItem(COP_MODEL_KEY,model); }catch(_){}
-  f.key.value='';
+  try{ localStorage.setItem(COP_MODEL_KEY,model); localStorage.setItem(COP_REGION_KEY,region); }catch(_){}
+  f.key.value=''; copKeyRegion();
   copKeyStatus(`Saved. ${copModelName(model)} will answer${keep?'':' until you close this tab'}.`,'ok');
   copRender();
   setTimeout(()=>{ if(cop.el.querySelector('.cop-keys').classList.contains('ok')) copKeyPanel(false); },1400);
@@ -10564,7 +10670,7 @@ async function copSend(raw,{voice=false}={}){
     const L=copLocal(text);
     if(!err&&COP_EXPLICIT&&!cop.fellBack){ cop.fellBack=true; cop.msgs.splice(cop.msgs.length-1,0,{role:'system',text:'No live Assistant on this server — answering with the viewer’s built-in map commands.'}); }
     if(L){ reply=L.reply; tools=L.tools.map(name=>({name,ok:true})); act=L.act; }
-    else reply=(err?err+' ':'')+`I didn’t catch a map command in “${text}”. Without the BDDT server I can show or hide layers, fly to places, set dates, switch 2D/3D and play the tour. Say “help” for examples${copKey()?'':', or add your Anthropic API key with the key button for full answers'}.`;
+    else reply=(err?err+' ':'')+`I didn’t catch a map command in “${text}”. Without the BDDT server I can show or hide layers, fly to places, set dates, switch 2D/3D and play the tour. Say “help” for examples${copKey()?'':', or add your Anthropic or Amazon Bedrock key with the key button for full answers'}.`;
     if(err&&L) cop.msgs.push({role:'system',text:err});
   }
   if(act){ try{ await act(); }catch(e){ console.warn('[assistant]',e); } }

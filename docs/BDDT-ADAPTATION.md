@@ -60,12 +60,12 @@ Consequences:
 | VIZ-07 provenance panel | P | ● card per layer: collection link, product, model and version, runs, scenario, processing date, sources, providers, license, items drawn now | processing date per item needs the Record to publish it |
 | VIZ-08 reference layers | P | ◐ WDPA, OSM roads/rivers/borders and labels, elevation, drivers (`data/reference.json`) | vector boundaries we can style and query, PANGEA sites, plots |
 | VIZ-10 sensitivity label | P | ● public / restricted / unlabelled badge from `esdt:sensitivity` or `X-ESDT-Sensitivity`; generalization notice from `esdt:generalization` (proposed field) | enforcement is the gateway's (SEC-02); settle the generalization field with Record |
-| VIZ-12 / IF-VF-05 Viz Control API | P | ● `window.vizController` (layers, view, time, play, state, image export, events); the agent bridge and permalinks use it | compare, charts, animation export |
+| VIZ-12 / IF-VF-05 Viz Control API | P | ● `window.vizController` (layers, view, time, play, state, image export, events); the agent bridge and permalinks use it; compare, charts, uncertainty and animation export are in `web/analysis.js` | remaining LayerSpec sources |
 | VIZ-20 time slider from `cube:dimensions` | P | ● MMGIS-style Time UI, per-layer availability; a datacube's `values` or `extent`+`step` give the coverage, and prev/next/play walk its steps | — |
 | VIZ-21 animation | P | ● play, step, rate | — |
 | VIZ-22 AOI time series | P | ◐ time series at a clicked pixel | AOI reducer via Data Query Service (IF-VF-02c), units, UQ envelope |
 | VIZ-23 past vs forecast on axes | F | ● forecast days told apart on the time bar | multi-year horizons (2030, 2050, 2100) instead of days |
-| VIZ-25 scenario/horizon/run picker | F | ◐ layer series: one quantity, several sources or runs | drive it from `esdt:scenario`, `esdt:horizon`, `esdt:model_run_id` |
+| VIZ-25 scenario/horizon/run picker | F | ◐ Analysis panel: scenario buttons for forest carbon, from the `scenario` field of the reference rows | drive it from `esdt:scenario`, `esdt:horizon`, `esdt:model_run_id` |
 | VIZ-26 swipe, side-by-side, difference | F | ○ | new |
 | VIZ-28 UQ maps and bands | F | ○ | new |
 | VIZ-30 suitability + corridors | P | ◐ raster + WFS overlay works | product styling |
@@ -115,7 +115,7 @@ These stay: the map/globe core, layer registry and tree, layer series, legend, c
 
    Two additions to the contract, to settle with FE: a LayerSpec with only an `id` names a catalog row (the reference layers have no STAC source), and `showLayers(ids, {mode})` switches several at once, as `set_map_layers` does.
 
-   *Not done:* compare, charts and animation export throw `not_implemented`; `stac-item`, `features`, `vector-tiles` and `3dtiles` sources wait for step 4; GeoJSON layers draw in 2D only; `provenance` in the state is empty until layers carry `esdt:` fields.
+   *Not done:* `stac-item`, `features`, `vector-tiles` and `3dtiles` sources wait for step 4; GeoJSON layers draw in 2D only; `provenance` in the state is empty until layers carry `esdt:` fields.
 4. **STAC-driven layers.** ✓ Done 2026-10-29. With `?stac=…&titiler=…` the tree is built from the catalog and each collection is read once (`stacMeta` in `web/index.html`):
    - **`render`** styles the tiles, the click value and the point series: assets, bands, expression, nodata, rescale, colormap name, an explicit colormap (drawn as classes), or RGB. TiTiler colormaps the page has no stops for are read from `/colorMaps/{name}` for the legend. The layer panel adds a colormap picker with CVD-safe ramps.
    - **`cube:dimensions`** gives the time coverage without enumerating items (`values`, or `extent` walked by `step`, so an annual layer covers its year). With a datacube layer on, prev/next and play walk its steps; in range mode the window becomes the step (a year for `P1Y`). Items with `start_datetime`/`end_datetime` and no `datetime` now count too.
@@ -125,7 +125,8 @@ These stay: the map/globe core, layer registry and tree, layer series, legend, c
    - `web/mock-record.py` stands in for the Record: four NASA VEDA collections over Central Africa with made-up `esdt:` fields, datacube steps, a render spec and the sensitivity header. Tiles come from VEDA's TiTiler.
 
    *Not done:* `stac-item`, `features`, `vector-tiles` and `3dtiles` LayerSpec sources; a collection with several renders offers only the first (`default` if present); non-time datacube dimensions (scenario, ensemble) are shown on the card but drive nothing until step 5; VEDA answers some tile and item requests with 503, so the mock shows gaps.
-5. **Full-release items.** Compare modes, UQ, and the scenario picker on top of layer series.
+5. **Full-release items.** Compare modes, charts, animation export, uncertainty and the scenario picker: done 2026-12-14 for the layers the viewer already has (`web/analysis.js`).
+   *Not done:* driving them from `esdt:` fields of STAC layers; model spread for the carbon scenarios (the tiles hold only the model mean); band-style map uncertainty.
 
 ## 6. Open questions
 

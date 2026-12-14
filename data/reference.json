@@ -25464,7 +25464,11 @@
    "static": true,
    "source_url": "https://doi.org/10.3334/ORNLDAAC/2299",
    "palette": "GEDI_MU_Color_Index",
-   "categorical": false
+   "categorical": false,
+   "uncertainty": {
+    "layer": "gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_StandardError_201904_202303",
+    "kind": "se"
+   }
   },
   {
    "id": "gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_StandardError_201904_202303",
@@ -25514,7 +25518,11 @@
    "static": true,
    "source_url": "https://doi.org/10.3334/ORNLDAAC/1952",
    "palette": "GEDI_RH100_Mean_Color_Index",
-   "categorical": false
+   "categorical": false,
+   "uncertainty": {
+    "layer": "gibs_GEDI_ISS_L3_Canopy_Height_StdDev_RH100_201904_202303",
+    "kind": "sd"
+   }
   },
   {
    "id": "gibs_MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual",
@@ -29775,7 +29783,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon",
+    "family_name": "Forest carbon",
+    "key": "ssp126",
+    "name": "SSP1-2.6"
+   }
   },
   {
    "id": "ref_carbon_ssp245",
@@ -29958,7 +29972,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon",
+    "family_name": "Forest carbon",
+    "key": "ssp245",
+    "name": "SSP2-4.5"
+   }
   },
   {
    "id": "ref_carbon_ssp585",
@@ -30141,7 +30161,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon",
+    "family_name": "Forest carbon",
+    "key": "ssp585",
+    "name": "SSP5-8.5"
+   }
   },
   {
    "id": "ref_carbon_ssp245_bau",
@@ -30324,7 +30350,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon",
+    "family_name": "Forest carbon",
+    "key": "ssp245_bau",
+    "name": "SSP2-4.5 + deforestation"
+   }
   },
   {
    "id": "ref_carbon_change_ssp126",
@@ -30473,7 +30505,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon_change",
+    "family_name": "Forest carbon change since 2025",
+    "key": "ssp126",
+    "name": "SSP1-2.6"
+   }
   },
   {
    "id": "ref_carbon_change_ssp245",
@@ -30622,7 +30660,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon_change",
+    "family_name": "Forest carbon change since 2025",
+    "key": "ssp245",
+    "name": "SSP2-4.5"
+   }
   },
   {
    "id": "ref_carbon_change_ssp585",
@@ -30771,7 +30815,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon_change",
+    "family_name": "Forest carbon change since 2025",
+    "key": "ssp585",
+    "name": "SSP5-8.5"
+   }
   },
   {
    "id": "ref_carbon_change_ssp245_bau",
@@ -30920,7 +30970,13 @@
      ]
     ]
    },
-   "kind": "xyz"
+   "kind": "xyz",
+   "scenario": {
+    "family": "ref_carbon_change",
+    "family_name": "Forest carbon change since 2025",
+    "key": "ssp245_bau",
+    "name": "SSP2-4.5 + deforestation"
+   }
   },
   {
    "id": "ref_edv3_agb",

@@ -92,22 +92,29 @@ copilot/.venv/bin/python copilot/bddt_copilot.py --ask "Which animals reach the 
 It serves the map too, so the page finds `/copilot` on its own origin. Settings are in the
 module docstring.
 
-### With your own Anthropic API key (GitHub Pages)
+### With your own key: Anthropic or Amazon Bedrock (GitHub Pages)
 
 A static host such as GitHub Pages has no `/copilot`, so there a visitor can bring their own
 key instead. The page then runs the same loop itself, with the same system prompt, tools and
-limits (`data/copilot/spec.json`, which the server reads too), and calls the Claude API straight
-from the browser:
+limits (`data/copilot/spec.json`, which the server reads too), and calls Claude straight from
+the browser. The key's prefix tells the page whose it is:
 
-1. Create a key at [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys).
-   A dedicated key in a workspace with a spend limit is best; delete it when you are done.
+| Key | Starts with | Sent to |
+|---|---|---|
+| [Anthropic API key](https://platform.claude.com/settings/keys) | `sk-ant-` | `api.anthropic.com` |
+| [Amazon Bedrock API key](https://console.aws.amazon.com/bedrock/home#/api-keys), short- or long-term | `bedrock-api-key-` or `ABSK` | `bedrock-mantle.<region>.api.aws` |
+
+AWS access keys (`AKIA…`) do not work here.
+
+1. Create a dedicated key and delete it when you are done. For Anthropic, use a workspace with a
+   spend limit. For Bedrock, a short-term key is safest, and it works only in the region it was made in.
 2. Open the Assistant and press the key button in its header. Paste the key, pick a model
-   (Claude Sonnet 5.5 by default; Opus 5.5 and Haiku 5.5 are offered) and press Save. Save checks
-   the key with a free model lookup before keeping it.
-3. Ask away. Answers are billed to the key's Anthropic account.
+   (Claude Sonnet 5.5 by default; Opus 5.5 and Haiku 5.5 are offered), and for Bedrock the AWS
+   region, then press Save. Save checks the key with a free call before keeping it.
+3. Ask away. Answers are billed to the key's Anthropic or AWS account.
 
 The key is kept in this tab's `sessionStorage`, or in `localStorage` if "Remember on this
-device" is ticked, and is sent only to `api.anthropic.com`. It is never read from or put in a
+device" is ticked, and is sent only to its own provider. It is never read from or put in a
 URL. "Forget key" removes it. A BDDT server, when the page has one, answers first. Without a
 key the built-in command router answers, as before.
 
@@ -153,7 +160,17 @@ const state = vizController.getState();                    // ViewState → setS
 | | |
 |---|---|
 | works | `addLayer` / `updateLayer` / `removeLayer` / `listLayers`, `setView`, `setTime`, `play` / `pause`, `getState` / `setState`, `exportImage`, `on` with `ready`, `viewChanged`, `timeChanged`, `layerChanged`, `pointQueried`, `aoiDrawn` |
-| not yet (throws `{code:'not_implemented'}`) | `setCompare`, `openChart` / `closeChart`, `exportAnimation`, `exportImage({includeLegend})`; layer sources other than `stac-collection` and `geojson` |
+| compare | `setCompare({mode:'swipe'\|'side-by-side'\|'difference', left, right, rightYear?})`, `setCompare(null)`. Both layers must be on. Difference (right minus left) needs layers with values: forest carbon, ED v3, canopy gaps |
+| charts | `openChart({kind:'timeseries'\|'histogram'\|'scenario-bars', layers, geometry, reducer?, showUncertainty?, year?})` returns the numbers; `closeChart(id)` |
+| scenario (an addition) | `setScenario('ref_carbon','ssp585')`; families and keys are the `scenario` field in `data/reference.json` |
+| uncertainty | `updateLayer(id,{uncertainty:{mode:'none'\|'opacity'\|'hatch'\|'side-by-side'}})`, for GEDI biomass and GEDI canopy height |
+| export | `exportImage({width,height,includeLegend})`, `exportAnimation({format:'gif'\|'mp4', time:{start,end}, stepMs})`; MP4 where the browser can record it |
+| not yet (throws `{code:'not_implemented'}`) | layer sources other than `stac-collection` and `geojson` |
+
+The chart icon in the left rail opens the same tools as a panel (`web/analysis.js`, `web/gif.js`). Two things to know when reading a chart:
+
+- Samples that are compared (years, scenarios) use only the cells they all have. Forest carbon blanks cells that fall to about zero, so an average over each year's own cells would jump by about 10% at 2025 with no real change.
+- The band is the 5th to 95th percentile of the cells in the area, that is how much places differ. It is not model uncertainty; the emulator runs have no per-model spread in the tiles yet.
 | additions | a LayerSpec with an `id` and no `source` names a catalog row (reference layers, mission rows); `showLayers(ids, {mode: 'add' \| 'replace' \| 'remove'})`; `permalink()`; `ready` (a promise) |
 
 **Permalinks.** The address bar keeps `#s=<base64url(ViewState)>` up to date, and the link
@@ -261,7 +278,7 @@ gitignored and written by the host. On GitHub Pages the deploy workflow
 (`.github/workflows/pages.yml`) writes it from the `CESIUM_ION_TOKEN` repo secret; the token is
 then public in the served file, so it is limited in Cesium ion to `assets:read` and this site's URL. The Assistant server reads `AWS_BEARER_TOKEN_BEDROCK` from
 `.env.bedrock` (gitignored, `.env*`); the token stays on the server. The published site holds no
-LLM credential: a visitor's own Anthropic API key stays in their browser
+LLM credential: a visitor's own Anthropic or Amazon Bedrock key stays in their browser
 ([above](#with-your-own-anthropic-api-key-github-pages)).
 
 ## Contributing and license

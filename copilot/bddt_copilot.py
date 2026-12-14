@@ -17,7 +17,7 @@ viewer can talk to either server.
 
 The system prompt, tool definitions and limits live in data/copilot/spec.json. The viewer runs
 the same loop in the browser (copByokAnswer) when it has no server but the visitor has given
-their own Anthropic API key, e.g. on GitHub Pages; keep the tool functions here and there alike.
+their own Anthropic or Amazon Bedrock key, e.g. on GitHub Pages; keep the tool functions here and there alike.
 
 It also serves the repo's static files with byte ranges (web/serve-local.py), so one
 command runs the whole thing and the viewer finds /copilot on its own origin:
@@ -83,7 +83,7 @@ EFFORT = os.environ.get("BDDT_COPILOT_EFFORT", "low")
 TIMEOUT_S = 120         # one model call
 
 # The system prompt, the tool definitions and the limits are shared with the browser (web/index.html
-# runs the same loop with the visitor's own Anthropic API key): data/copilot/spec.json.
+# runs the same loop with the visitor's own Anthropic or Amazon Bedrock key): data/copilot/spec.json.
 SPEC = json.loads((ROOT / "data" / "copilot" / "spec.json").read_text())
 SYSTEM = SPEC["system"]
 _L = SPEC["limits"]
