@@ -109,8 +109,8 @@ AWS access keys (`AKIA…`) do not work here.
 1. Create a dedicated key and delete it when you are done. For Anthropic, use a workspace with a
    spend limit. For Bedrock, a short-term key is safest, and it works only in the region it was made in.
 2. Open the Assistant and press the key button in its header. Paste the key, pick a model
-   (Claude Sonnet 5.5 by default; Opus 5.5 and Haiku 5.5 are offered), and for Bedrock the AWS
-   region, then press Save. Save checks the key with a free call before keeping it.
+   (Claude Sonnet 5.5 by default; Opus 5.5, Haiku 5.5 and Sonnet 5 are offered — on Bedrock, Sonnet 5 needs no access request), and for Bedrock the AWS
+   region, then press Save. Save checks the key before keeping it: a free model lookup for an Anthropic key, a one-token reply for a Bedrock key (Bedrock has no model lookup or token counting).
 3. Ask away. Answers are billed to the key's Anthropic or AWS account.
 
 The key is kept in this tab's `sessionStorage`, or in `localStorage` if "Remember on this
