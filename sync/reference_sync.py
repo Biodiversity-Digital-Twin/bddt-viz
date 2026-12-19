@@ -443,8 +443,8 @@ TREEFINDER_ROWS = [
 
 # Collared elephants per 0.5 degree cell, the generalized form of the restricted collar studies
 # (sync/elephant_grid.py): cells under 3 elephants are dropped and nothing dates or names an animal.
-# Local-only until the data owners agree; then set this True and un-ignore data/elephant_grid/.
-ELEPHANT_GRID_PUBLIC = False
+# Published 2026-12-18 at the project's request (False makes it local-only again; re-ignore data/elephant_grid/).
+ELEPHANT_GRID_PUBLIC = True
 ELEPHANT_GRID_ROWS = [
     {"id": "ref_elephant_grid", "label": "Collared elephants per 0.5° cell, generalized (1998–2023)",
      "group": ["Biodiversity", "Animal movement"], "cat": "what-now", "unit": "elephants",

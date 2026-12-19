@@ -16,8 +16,6 @@ copilot/.venv/
 data/elephants/
 data/tracking/elephant_fetp.json
 data/tracking/elephant_research_collars.json
-# The generalized 0.5 degree grid (sync/elephant_grid.py), until the data owners agree to it.
-data/elephant_grid/
 data/reference.local.json
 data/tours/*.local.json
 sync/tour_numbers_local.py

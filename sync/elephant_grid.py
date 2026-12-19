@@ -6,8 +6,8 @@ no tracks, no dates, no animal or site names, no fix counts, and cells where few
 elephants were recorded are dropped (they draw as no data, the same as cells nobody collared in).
 
 Reads the git-ignored data/tracking/elephant_*.json; writes terrarium PNG tiles (as edv3_tiles.py:
-value = R*256 + G + B/256 - 32768, alpha 0 = no data). The output is git-ignored too, and its row is
-local-only, until the data owners agree to the product (reference_sync.py ELEPHANT_GRID_PUBLIC).
+value = R*256 + G + B/256 - 32768, alpha 0 = no data). The tiles are committed and published
+(reference_sync.py ELEPHANT_GRID_PUBLIC); the tracks they come from stay local.
 
 Usage: python3 sync/elephant_grid.py            (from the repo root; needs numpy and Pillow)
 """
