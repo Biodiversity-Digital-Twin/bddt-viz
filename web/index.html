@@ -10293,9 +10293,13 @@ function copLocal(text){
 // loop itself: the same system prompt, tools and limits (data/copilot/spec.json) and the same
 // {reply, tools, cmds} result, straight from the browser. The key's prefix names its provider:
 //   sk-ant-…                    → api.anthropic.com
-//   ABSK… / bedrock-api-key-…   → bedrock-mantle.<region>.api.aws, the Messages API on Bedrock:
-//                                 the same request and reply, `anthropic.` before the model id,
+//   ABSK… / bedrock-api-key-…   → bedrock-runtime.<region>.amazonaws.com, InvokeModel with the
+//                                 global cross-Region profile (global.anthropic.<model>): the same
+//                                 request and reply, but the API version and betas go in the body,
 //                                 and no server-side refusal fallback (copByokAnswer retries).
+//   Why not the Messages paths: bedrock-mantle serves the current models in only a few regions
+//   (Sonnet 5.5 in none outside GovCloud), and bedrock-runtime's /anthropic/v1/messages refuses the
+//   browser's CORS preflight. InvokeModel's preflight allows content-type and authorization only.
 // The key lives in sessionStorage (this tab), or in localStorage (this browser) if the visitor
 // ticks "Remember"; it is sent to its own provider only, and never read from or put in a URL.
 // Answers are billed to that key's account.
@@ -10325,13 +10329,19 @@ const copModelName=id=>(COP_MODELS.find(x=>x[0]===id)||[0,String(id||'').replace
 class CopApiError extends Error{ constructor(msg,status=0){ super(msg); this.status=status; } }
 class CopToolError extends Error{}
 async function copApi(key,path,{body=null,beta='',model='',region=copRegion(),timeout=120000}={}){
-  const br=copProv(key)==='bedrock', who=br?'Amazon Bedrock':'The Anthropic API', host=br?`bedrock-mantle.${region}.api.aws`:'api.anthropic.com';
-  const headers={'content-type':'application/json','anthropic-version':COP_API_VERSION,
-                 ...(br?{authorization:`Bearer ${key}`}:{'x-api-key':key,'anthropic-dangerous-direct-browser-access':'true'})};
-  if(beta) headers['anthropic-beta']=beta;
-  if(br&&body) body={...body,model:'anthropic.'+body.model};
+  const br=copProv(key)==='bedrock', who=br?'Amazon Bedrock':'The Anthropic API', host=br?`bedrock-runtime.${region}.amazonaws.com`:'api.anthropic.com';
+  let url=COP_API+path, headers;
+  if(br){
+    const {model:id,...rest}=body;
+    url=`https://${host}/model/${encodeURIComponent('global.anthropic.'+id)}/invoke`;
+    body={...rest,anthropic_version:'bedrock-2023-05-31',...(beta?{anthropic_beta:beta.split(',')}:{})};
+    headers={'content-type':'application/json',authorization:`Bearer ${key}`};
+  }else{
+    headers={'content-type':'application/json','anthropic-version':COP_API_VERSION,'x-api-key':key,'anthropic-dangerous-direct-browser-access':'true'};
+    if(beta) headers['anthropic-beta']=beta;
+  }
   let r;
-  try{ r=await withTimeout(fetch((br?`https://${host}/anthropic/v1`:COP_API)+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body),cache:'no-store',
+  try{ r=await withTimeout(fetch(url,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body),cache:'no-store',
                                                 credentials:'omit',referrerPolicy:'no-referrer'}),timeout); }
   catch(e){ throw new CopApiError(e&&e.message==='timeout'?`${who} did not answer in time. Try a simpler question.`
               :`Could not reach ${host}: offline, or blocked by a browser extension or the network.`); }
@@ -10342,17 +10352,17 @@ async function copApi(key,path,{body=null,beta='',model='',region=copRegion(),ti
     s===401?(br?`Amazon Bedrock rejected this key in ${region}. It may have expired, or belong to another region. Check it with the key button.`
               :'Anthropic rejected this API key. Check it with the key button.')
     :s===403?(br?`This Bedrock key may not use ${name} in ${region}${m?': '+m:'.'}`:`This API key is not allowed to do that${m?': '+m:'.'}`)
-    :s===404?(br?`Amazon Bedrock found no ${name} for this key in ${region}${m?' ('+m+')':''}. Check that the model is enabled for your AWS account in that region, or pick another model or region with the key button.`
+    :s===404?(br?`Amazon Bedrock found no ${name} for this key from ${region}${m?' ('+m+')':''}. Check that the model is enabled for your AWS account, or pick another model with the key button.`
               :`This key has no access to ${name}. Pick another model with the key button.`)
     :s===429?'This key reached its rate limit. Wait a minute and ask again.'
     :s===400&&/credit balance/i.test(m)?'The Anthropic account behind this key is out of credits.'
     :s===529||s>=500?`${who} is busy or down. Try again in a moment.`
     :`${who} answered ${s}${m?': '+m:'.'}`,s);
 }
-// A key check: look up the chosen model (free). Bedrock has neither a Models API nor token counting,
-// so there it asks for a one-token reply (a fraction of a cent).
+// A key check: look up the chosen model (free). Bedrock's runtime has no model lookup or token
+// counting for these models, so there it asks for a one-token reply (a fraction of a cent).
 const copKeyCheck=(key,model,region)=>copProv(key)==='bedrock'
-  ?copApi(key,'/messages',{body:{model,max_tokens:1,messages:[{role:'user',content:'hi'}]},model,region,timeout:30000})
+  ?copApi(key,'',{body:{model,max_tokens:1,messages:[{role:'user',content:'hi'}]},model,region,timeout:30000})
   :copApi(key,'/models/'+encodeURIComponent(model),{model,timeout:15000});
 let copSpecP=null;
 function copSpec(){
@@ -10552,6 +10562,10 @@ async function copByokAnswer(body,key,model){
   for(let round=0;round<L.max_rounds;round++){
     const req={model,max_tokens:16000,system:spec.system,tools:spec.tools,messages,
                thinking:{type:'adaptive'},output_config:{effort:'low'},cache_control:{type:'ephemeral'}};
+    if(br){   // InvokeModel: an explicit breakpoint after the tools and system prompt, not top-level caching
+      delete req.cache_control;
+      req.system=[{type:'text',text:String(spec.system),cache_control:{type:'ephemeral'}}];
+    }
     let r;
     try{
       // A decline in some categories is retried on another model by the API (server-side fallback, beta).
@@ -10564,7 +10578,7 @@ async function copByokAnswer(body,key,model){
       model=COP_BR_FALLBACK[model]; req.model=model;
       r=await copApi(key,'/messages',{body:req,model});
     }
-    served=String(r.model||model).replace(/^anthropic\./,'');
+    served=String(r.model||model).replace(/^(global\.)?anthropic\./,'');
     if(r.stop_reason==='refusal'){ reply='I can’t help with that one. Ask me about the map, its layers or the animal tracks.'; break; }
     const content=r.content||[];
     const text=content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
