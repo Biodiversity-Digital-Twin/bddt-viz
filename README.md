@@ -102,14 +102,14 @@ the browser. The key's prefix tells the page whose it is:
 | Key | Starts with | Sent to |
 |---|---|---|
 | [Anthropic API key](https://platform.claude.com/settings/keys) | `sk-ant-` | `api.anthropic.com` |
-| [Amazon Bedrock API key](https://console.aws.amazon.com/bedrock/home#/api-keys), short- or long-term | `bedrock-api-key-` or `ABSK` | `bedrock-mantle.<region>.api.aws` |
+| [Amazon Bedrock API key](https://console.aws.amazon.com/bedrock/home#/api-keys), short- or long-term | `bedrock-api-key-` or `ABSK` | `bedrock-runtime.<region>.amazonaws.com` (InvokeModel, global cross-Region profile) |
 
 AWS access keys (`AKIA…`) do not work here.
 
 1. Create a dedicated key and delete it when you are done. For Anthropic, use a workspace with a
    spend limit. For Bedrock, a short-term key is safest, and it works only in the region it was made in.
 2. Open the Assistant and press the key button in its header. Paste the key, pick a model
-   (Claude Sonnet 5.5 by default; Opus 5.5, Haiku 5.5 and Sonnet 5 are offered — on Bedrock, Sonnet 5 needs no access request), and for Bedrock the AWS
+   (Claude Sonnet 5.5 by default; Opus 5.5, Haiku 5.5 and Sonnet 5 are offered — on Bedrock, Sonnet 5 needs no access request; requests go through the global cross-Region profile, so any commercial region works), and for Bedrock the AWS
    region, then press Save. Save checks the key before keeping it: a free model lookup for an Anthropic key, a one-token reply for a Bedrock key (Bedrock has no model lookup or token counting).
 3. Ask away. Answers are billed to the key's Anthropic or AWS account.
 
