@@ -31595,6 +31595,55 @@
    "kind": "xyz"
   },
   {
+   "id": "ref_elephant_grid",
+   "label": "Collared elephants per 0.5° cell, generalized (1998–2023)",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "unit": "elephants",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "tiles": "elephant_grid/{z}/{x}/{y}.png",
+   "maxzoom": 5,
+   "nearest": true,
+   "bounds": [
+    8.5,
+    -2.5,
+    17.0,
+    9.0
+   ],
+   "period": "collars 1998–2023, pooled",
+   "src": "BDDT grid from two Movebank collar programmes (CC BY, CC0 1.0)",
+   "source_url": "https://www.movebank.org",
+   "attribution": "Forest Elephant Telemetry Programme (PI: Stephen Blake), CC BY; Elephant Research collars (PI: Michael Loomis), CC0 1.0; via Movebank. Generalized by BDDT",
+   "dem": {
+    "encoding": "terrarium",
+    "hillshade": 0,
+    "zero_note": "fewer than 3 collared elephants, or none collared here",
+    "legend_note": "~55 km cells · cells under 3 elephants hidden · shows where animals were collared, not abundance",
+    "stops": [
+     [
+      0,
+      "#fde7f1"
+     ],
+     [
+      3,
+      "#f3a6cb"
+     ],
+     [
+      5,
+      "#d94f96"
+     ],
+     [
+      8,
+      "#8e1a5c"
+     ]
+    ]
+   },
+   "kind": "xyz"
+  },
+  {
    "kind": "track",
    "group": [
     "Biodiversity",
