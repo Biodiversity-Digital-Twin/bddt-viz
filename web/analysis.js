@@ -526,8 +526,14 @@ export function initAnalysis(D){
     if(panel.classList.contains('closed')) return;
     const vis=[...stack].reverse().filter(id=>active.get(id).visible), nm=id=>nameOf(active.get(id)?active.get(id).d:recOf(id).d);
     const fams=[...new Set(D.rows().filter(x=>x.scenario).map(x=>x.scenario.family))];
-    const sibs=[...new Set(vis.filter(scenOf).flatMap(id=>family(scenOf(id).family).map(x=>x.id)))].filter(id=>!vis.includes(id));
-    if(!vis.includes(ui.left)) ui.left=vis[0]||''; if(!vis.includes(ui.right)&&!sibs.includes(ui.right)) ui.right=vis[1]||sibs[0]||vis[0]||'';
+    // Every scenario layer can be picked on either side, on the map or not (Compare switches it on),
+    // and each family offers its scenario pairs ready-made.
+    const sibs=fams.flatMap(f=>family(f).map(x=>x.id)).filter(id=>!vis.includes(id));
+    const pairs=fams.map(f=>{ const F=family(f); return [F[0].scenario.family_name,F.flatMap((a,i)=>F.slice(i+1).map(b=>[a,b]))]; });
+    const any=[...vis,...sibs];
+    if(!any.includes(ui.left)) ui.left=vis[0]||sibs[0]||''; if(!any.includes(ui.right)) ui.right=vis.find(id=>id!==ui.left)||sibs.find(id=>id!==ui.left)||ui.left;
+    const pairNow=`${ui.left}|${ui.right}`, pairOpt=(a,b)=>opt(`${a.id}|${b.id}`,`${a.scenario.name} | ${b.scenario.name}`,pairNow);
+    const sides=sel=>`${vis.map(id=>opt(id,nm(id),sel)).join('')}${sibs.length?`<optgroup label="Scenarios (switched on by Compare)">${sibs.map(id=>opt(id,nm(id),sel)).join('')}</optgroup>`:''}`;
     const rr=ui.right&&recOf(ui.right), ry=rr&&rr.xyz&&rr.xyz.years||[]; if(ui.ry&&!ry.map(String).includes(String(ui.ry))) ui.ry='';
     const num=vis.filter(id=>numeric(active.get(id))); if(!num.includes(ui.layer)) ui.layer=num[0]||'';
     const cr=ui.layer&&active.get(ui.layer), cs=ui.layer&&scenOf(ui.layer), uq=vis.filter(uqMeta), ys=yearly();
@@ -539,11 +545,12 @@ export function initAnalysis(D){
     const scroll=body.scrollTop, focus=document.activeElement&&body.contains(document.activeElement)&&document.activeElement.dataset.k;
     body.innerHTML=`
     <section><h4>Scenario</h4>${fams.map(f=>{ const F=family(f); return `<div class="an-l1">${esc(F[0].scenario.family_name)}</div><div class="an-seg" role="group" aria-label="${esc(F[0].scenario.family_name)} scenario">${F.map(x=>`<button data-sc="${esc(f)}|${esc(x.scenario.key)}" aria-pressed="${vis.includes(x.id)}">${esc(x.scenario.name)}</button>`).join('')}</div>`; }).join('')}${msg('sc')}</section>
-    <section><h4>Compare</h4>${vis.length?`<div class="an-seg" role="group" aria-label="Compare mode">${[['swipe','Swipe'],['side-by-side','Side by side'],['difference','Difference']].map(([k,t])=>`<button data-cm="${k}" aria-pressed="${ui.mode===k}">${t}</button>`).join('')}</div>
-      <label>Left <select data-k="left">${vis.map(id=>opt(id,nm(id),ui.left)).join('')}</select></label>
-      <label>Right <select data-k="right">${vis.map(id=>opt(id,nm(id),ui.right)).join('')}${sibs.length?`<optgroup label="Other scenarios">${sibs.map(id=>opt(id,nm(id),ui.right)).join('')}</optgroup>`:''}</select></label>
+    <section><h4>Compare</h4>${any.length?`<div class="an-seg" role="group" aria-label="Compare mode">${[['swipe','Swipe'],['side-by-side','Side by side'],['difference','Difference']].map(([k,t])=>`<button data-cm="${k}" aria-pressed="${ui.mode===k}">${t}</button>`).join('')}</div>
+      ${pairs.length?`<label>Scenario pair <select data-k="pair">${opt('','choose a pair, left | right',pairNow)}${pairs.map(([n,P])=>`<optgroup label="${esc(n)}">${P.map(([a,b])=>pairNow===`${b.id}|${a.id}`?pairOpt(b,a):pairOpt(a,b)).join('')}</optgroup>`).join('')}</select></label>`:''}
+      <label>Left <select data-k="left">${sides(ui.left)}</select></label>
+      <label>Right <select data-k="right">${sides(ui.right)}</select></label>
       ${ry.length?`<label>Right year <select data-k="ry">${opt('','same as the time bar',ui.ry)}${[...ry].reverse().map(y=>opt(y,y,ui.ry)).join('')}</select></label>`:''}
-      <div class="an-r"><button class="btn" data-a="cmp">${cmp?'Update':'Compare'}</button>${cmp?'<button class="btn ghost" data-a="cmpx">Stop comparing</button>':''}</div>`:'<p>Switch on a layer first.</p>'}${msg('cmp')}</section>
+      <div class="an-r"><button class="btn" data-a="cmp">${cmp?'Update':'Compare'}</button><button class="btn ghost" data-a="swap" title="Swap left and right">Swap</button>${cmp?'<button class="btn ghost" data-a="cmpx">Stop comparing</button>':''}</div>`:'<p>Switch on a layer first.</p>'}${msg('cmp')}</section>
     <section><h4>Uncertainty</h4>${uq.length?uq.map(id=>`<label>${esc(nm(id))} <select data-uq="${esc(id)}">${[['none','Not shown'],['opacity','Fade where uncertain'],['hatch','Stripe where uncertain'],['side-by-side','Side by side']].map(([k,t])=>opt(k,t,active.get(id).uq||'none')).join('')}</select></label><p>From its ${UQ_NAME[uqMeta(id).kind]} layer.</p>`).join(''):'<p>Available for GEDI biomass and GEDI canopy height. Switch one on to use it.</p>'}${msg('uq')}</section>
     <section><h4>Chart</h4>${num.length?`<label>Layer <select data-k="layer">${num.map(id=>opt(id,nm(id),ui.layer)).join('')}</select></label>
       <label>Chart <select data-k="kind">${kinds.map(([k,t])=>opt(k,t,ui.kind)).join('')}</select></label>
@@ -562,13 +569,15 @@ export function initAnalysis(D){
   body.addEventListener('change',e=>{
     const t=e.target, k=t.dataset.k;
     if(t.dataset.uq) return run('uq',()=>setUncertainty(t.dataset.uq,t.value))();
-    if(!k) return; ui[k]=t.type==='checkbox'?t.checked:t.value;
+    if(!k) return;
+    if(k==='pair'){ if(t.value){ [ui.left,ui.right]=t.value.split('|'); ui.ry=''; } return render(); }
+    ui[k]=t.type==='checkbox'?t.checked:t.value;
     if(k==='area'&&t.value==='draw'){ ui.area=ui.box?'box':'study'; panel.classList.add('drawing'); D.drawBox(bb=>{ ui.box=bb; ui.area='box'; }); return; }
     render();
   });
-  const doCompare=run('cmp',async()=>{ if(!active.has(ui.right)) await D.showLayers([ui.right],{mode:'add'}); setCompare({mode:ui.mode,left:ui.left,right:ui.right,...(ui.ry?{rightYear:ui.ry}:{})}); });
+  const doCompare=run('cmp',async()=>{ const off=[...new Set([ui.left,ui.right])].filter(id=>!active.has(id)); if(off.length) await D.showLayers(off,{mode:'add'}); setCompare({mode:ui.mode,left:ui.left,right:ui.right,...(ui.ry?{rightYear:ui.ry}:{})}); });
   const acts={
-    cmp:doCompare, cmpx:()=>setCompare(null), stop:()=>abort&&abort.abort(),
+    cmp:doCompare, cmpx:()=>setCompare(null), swap:()=>{ [ui.left,ui.right]=[ui.right,ui.left]; ui.ry=''; cmp?doCompare():render(); }, stop:()=>abort&&abort.abort(),
     chart:run('chart',async()=>{ ui.busy='chart'; render();
       try{ const s=scenOf(ui.layer), many=s&&(ui.kind==='scenario-bars'||ui.kind==='timeseries'&&ui.all), b=D.map.getBounds();
         await openChart({kind:ui.kind,layers:many?family(s.family).map(x=>x.id):[ui.layer],showUncertainty:ui.band, ...(ui.year&&ui.kind!=='timeseries'?{year:+ui.year}:{}),

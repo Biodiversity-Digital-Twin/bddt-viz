@@ -160,7 +160,7 @@ const state = vizController.getState();                    // ViewState → setS
 | | |
 |---|---|
 | works | `addLayer` / `updateLayer` / `removeLayer` / `listLayers`, `setView`, `setTime`, `play` / `pause`, `getState` / `setState`, `exportImage`, `on` with `ready`, `viewChanged`, `timeChanged`, `layerChanged`, `pointQueried`, `aoiDrawn` |
-| compare | `setCompare({mode:'swipe'\|'side-by-side'\|'difference', left, right, rightYear?})`, `setCompare(null)`. Both layers must be on. Difference (right minus left) needs layers with values: forest carbon, ED v3, canopy gaps |
+| compare | `setCompare({mode:'swipe'\|'side-by-side'\|'difference', left, right, rightYear?})`, `setCompare(null)`. Both layers must be on. Difference (right minus left) needs layers with values: forest carbon, ED v3, canopy gaps. In the Analysis panel, Compare also offers each scenario family's pairs (left \| right, with Swap) and switches the chosen layers on |
 | charts | `openChart({kind:'timeseries'\|'histogram'\|'scenario-bars', layers, geometry, reducer?, showUncertainty?, year?})` returns the numbers; `closeChart(id)` |
 | scenario (an addition) | `setScenario('ref_carbon','ssp585')`; families and keys are the `scenario` field in `data/reference.json` |
 | uncertainty | `updateLayer(id,{uncertainty:{mode:'none'\|'opacity'\|'hatch'\|'side-by-side'}})`, for GEDI biomass and GEDI canopy height |
