@@ -27,7 +27,7 @@ The viewer has to show the nine project deliverables:
 | 8 | LCLUC forecasts (present–2050) | Forecast | MIT | scenario categorical rasters, compare with #2 |
 | 9 | Forecast habitat suitability and corridors | Forecast | NCMNS | scenario compare with #5 |
 
-Animal tracks (Movebank, forest elephants) are **restricted**: the public sees only generalized products (F9, SEC-02).
+Animal tracks (Movebank, forest elephants) were planned as **restricted**, with the public seeing only generalized products (F9, SEC-02). On 2026-12-19 the project chose to publish the full elephant tracks on the public site; D7 with the data owners is still open.
 
 ## 2. Proposal vs current direction
 

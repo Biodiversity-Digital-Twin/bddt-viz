@@ -494,7 +494,8 @@ TRACK_GROUP = ["Biodiversity", "Animal movement"]
 # only when their JSON exists locally (sync/elephants_import.py, then tracking_sync.py).
 TRACK_STUDIES = ["hypsignathus_congo_2020", "stork_mpiab_argos", "cuckoo_nigeria", "swifts_height",
                  "elephant_fetp", "elephant_research_collars"]
-TRACK_LOCAL_ONLY = {"elephant_fetp", "elephant_research_collars"}
+# Published 2026-12-19 on the project's instruction (was local-only under F9/D7; put the ids back here to undo).
+TRACK_LOCAL_ONLY = set()
 TRACK_DENSITY = {"hypsignathus_congo_2020", "elephant_fetp", "elephant_research_collars"}  # migrants are too sparse for a heatmap
 TRACK_DAY_START = {"hypsignathus_congo_2020": 12}   # nocturnal: a "day" runs noon to noon, local time
 

@@ -22,9 +22,9 @@ Licences (Movebank, checked 2026-11-16): the collar studies are CC0 (PI Michael 
 the Forest Elephant Telemetry Programme is CC BY (PI Stephen Blake); the citations are in
 tracking_sync.py. Of the skipped ones, Etosha is CC BY-NC (Getz et al. 2025 data DOI;
 Tsalyuk et al. 2019) and Java is custom: do not use without asking the PI (M. Wikelski).
-Forest elephant positions are SENSITIVE (F9/D7 in the architecture review, poaching), so
-data/elephants/ and the JSON that tracking_sync writes from them are git-ignored: they stay
-local and are never published to Pages until a generalized product is agreed.
+Forest elephant positions are SENSITIVE (F9/D7 in the architecture review, poaching). On
+2026-12-19 the project chose to publish the full tracks anyway: the JSON that tracking_sync
+writes is committed and on Pages; only the raw exports in data/elephants/ stay git-ignored.
 Needs pyshp (`pip install pyshp`).
 """
 from __future__ import annotations
