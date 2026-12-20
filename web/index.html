@@ -10294,7 +10294,8 @@ function copLocal(text){
 // {reply, tools, cmds} result, straight from the browser. The key's prefix names its provider:
 //   sk-ant-…                    → api.anthropic.com
 //   ABSK… / bedrock-api-key-…   → bedrock-runtime.<region>.amazonaws.com, InvokeModel with the
-//                                 global cross-Region profile (global.anthropic.<model>): the same
+//                                 region's geographic profile (us./eu./au.anthropic.<model>, see
+//                                 copGeo; global. elsewhere): the same
 //                                 request and reply, but the API version and betas go in the body,
 //                                 and no server-side refusal fallback (copByokAnswer retries).
 //   Why not the Messages paths: bedrock-mantle serves the current models in only a few regions
@@ -10309,6 +10310,9 @@ const COP_REGIONS=['us-east-1','us-east-2','us-west-2','ca-central-1','sa-east-1
                    'eu-north-1','ap-northeast-1','ap-south-1','ap-southeast-2'];
 const COP_REGION_KEY='bddt.copRegion';
 const copRegion=()=>{ let x=''; try{ x=localStorage.getItem(COP_REGION_KEY)||''; }catch(_){} return COP_REGIONS.includes(x)?x:COP_REGIONS[0]; };
+// The cross-Region profile for a region: stay inside the US, EU or Australia when the region is there
+// (accounts often deny Bedrock outside their geography, and `global.` counts as outside), else global.
+const copGeo=r=>/^us-/.test(r)?'us':/^eu-/.test(r)?'eu':/^ap-southeast-[24]$/.test(r)?'au':'global';
 const copProv=k=>/^sk-ant-/.test(k)?'anthropic':/^(ABSK|bedrock-api-key-)/.test(k)?'bedrock':null;
 const copProvName=k=>copProv(k)==='bedrock'?'Amazon Bedrock':'Anthropic';
 // Bedrock has no server-side fallback: a refused question is asked once more of this model.
@@ -10333,7 +10337,7 @@ async function copApi(key,path,{body=null,beta='',model='',region=copRegion(),ti
   let url=COP_API+path, headers;
   if(br){
     const {model:id,...rest}=body;
-    url=`https://${host}/model/${encodeURIComponent('global.anthropic.'+id)}/invoke`;
+    url=`https://${host}/model/${encodeURIComponent(copGeo(region)+'.anthropic.'+id)}/invoke`;
     body={...rest,anthropic_version:'bedrock-2023-05-31',...(beta?{anthropic_beta:beta.split(',')}:{})};
     headers={'content-type':'application/json',authorization:`Bearer ${key}`};
   }else{
@@ -10578,7 +10582,7 @@ async function copByokAnswer(body,key,model){
       model=COP_BR_FALLBACK[model]; req.model=model;
       r=await copApi(key,'/messages',{body:req,model});
     }
-    served=String(r.model||model).replace(/^(global\.)?anthropic\./,'');
+    served=String(r.model||model).replace(/^([a-z]+\.)?anthropic\./,'');
     if(r.stop_reason==='refusal'){ reply='I can’t help with that one. Ask me about the map, its layers or the animal tracks.'; break; }
     const content=r.content||[];
     const text=content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
