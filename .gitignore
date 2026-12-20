@@ -16,3 +16,6 @@ data/elephants/
 data/reference.local.json
 data/tours/*.local.json
 sync/tour_numbers_local.py
+# Bat photos of unknown licence (web downloads): kept local, not published.
+/data/fruit bats images/
+/data/tours/img/hammerhead-bat.webp
