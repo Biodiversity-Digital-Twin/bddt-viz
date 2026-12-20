@@ -8348,10 +8348,9 @@ function trkHeads3d(){
 //    land cover or TMF to see what they use.
 // Times are shown in the study's local time (track.utc_offset_h, track.tz). A one-day window
 // starts at track.day_start_local_h, not midnight: bats move at night, and a calendar day
-// would cut every night in two. Exact positions are fine here because the data are CC0.
-// Restricted studies (e.g. the ANPN/WCS forest-elephant collars) have to arrive already
-// generalized (BDDT-ADAPTATION F9). The elephant collar layers are exact but local-only
-// (git-ignored data, never published) until a generalized product is agreed.
+// would cut every night in two. Positions are exact. The forest-elephant collar layers are exact
+// too and public since 2026-12-19, on the project's instruction (BDDT-ADAPTATION F9 had planned
+// generalized products only).
 // Each study file carries its own cadence (gap_min, tail_min, speeds): bats are fixed every
 // few minutes, migrating birds a few times a day. Migrants also set window_days: a day on the
 // slider then shows the window_days up to it. track.marker picks the icon: bat, bird, elephant.

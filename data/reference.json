@@ -31825,6 +31825,154 @@
    "nodomain": true,
    "id": "trk_swifts_height",
    "label": "Alpine swifts in Africa: flight height (2014-2017): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank (CC BY)",
+   "attribution": "Forest Elephant Telemetry Programme (PI: Stephen Blake). Movebank study, www.movebank.org, CC BY; accessed 2026-11-16",
+   "source_url": "https://www.movebank.org",
+   "t0": "1998-10-02",
+   "t1": "2007-12-03",
+   "bbox": [
+    9.2744,
+    -2.9191,
+    17.061,
+    2.9918
+   ],
+   "track": {
+    "url": "data/tracking/elephant_fetp.json",
+    "taxon": "Loxodonta cyclotis",
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 0,
+    "site": null,
+    "doi": "https://www.movebank.org",
+    "marker": "elephant",
+    "window_days": 7,
+    "animals": 35,
+    "fixes": 36845,
+    "mode": "trails"
+   },
+   "nodomain": true,
+   "id": "trk_elephant_fetp",
+   "label": "Forest elephants, Gabon & Congo (1998-2007): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank (CC BY)",
+   "attribution": "Forest Elephant Telemetry Programme (PI: Stephen Blake). Movebank study, www.movebank.org, CC BY; accessed 2026-11-16",
+   "source_url": "https://www.movebank.org",
+   "t0": "1998-10-02",
+   "t1": "2007-12-03",
+   "bbox": [
+    9.2744,
+    -2.9191,
+    17.061,
+    2.9918
+   ],
+   "track": {
+    "url": "data/tracking/elephant_fetp.json",
+    "taxon": "Loxodonta cyclotis",
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 0,
+    "site": null,
+    "doi": "https://www.movebank.org",
+    "marker": "elephant",
+    "window_days": 7,
+    "animals": 35,
+    "fixes": 36845,
+    "mode": "density"
+   },
+   "nodomain": true,
+   "id": "trk_elephant_fetp_density",
+   "label": "Forest elephants, Gabon & Congo (1998-2007): use density"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank (CC0 1.0)",
+   "attribution": "Elephant Research / Elephant Study collars, Cameroon, Nigeria and Côte d'Ivoire (PI: Michael Loomis). Movebank studies, www.movebank.org, CC0 1.0; accessed 2026-11-16",
+   "source_url": "https://www.movebank.org",
+   "t0": "1998-06-20",
+   "t1": "2023-04-18",
+   "bbox": [
+    -5.8816,
+    2.004,
+    16.158,
+    12.515
+   ],
+   "track": {
+    "url": "data/tracking/elephant_research_collars.json",
+    "taxon": "Loxodonta",
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 0,
+    "site": "Benoue National Park (Cameroon); Bouba Njida National Park (Cameroon); Dja Reserve (Cameroon); Ivory Coast and 4 more",
+    "doi": "https://www.movebank.org",
+    "marker": "elephant",
+    "window_days": 30,
+    "animals": 21,
+    "fixes": 43851,
+    "mode": "trails"
+   },
+   "nodomain": true,
+   "id": "trk_elephant_research_collars",
+   "label": "Elephant collars, Cameroon, Nigeria & Côte d'Ivoire (1998-2023): tracks"
+  },
+  {
+   "kind": "track",
+   "group": [
+    "Biodiversity",
+    "Animal movement"
+   ],
+   "cat": "what-now",
+   "stands_in": "D5 habitat and corridors: observed movement",
+   "src": "Movebank (CC0 1.0)",
+   "attribution": "Elephant Research / Elephant Study collars, Cameroon, Nigeria and Côte d'Ivoire (PI: Michael Loomis). Movebank studies, www.movebank.org, CC0 1.0; accessed 2026-11-16",
+   "source_url": "https://www.movebank.org",
+   "t0": "1998-06-20",
+   "t1": "2023-04-18",
+   "bbox": [
+    -5.8816,
+    2.004,
+    16.158,
+    12.515
+   ],
+   "track": {
+    "url": "data/tracking/elephant_research_collars.json",
+    "taxon": "Loxodonta",
+    "utc_offset_h": 1,
+    "tz": "WAT",
+    "day_start_local_h": 0,
+    "site": "Benoue National Park (Cameroon); Bouba Njida National Park (Cameroon); Dja Reserve (Cameroon); Ivory Coast and 4 more",
+    "doi": "https://www.movebank.org",
+    "marker": "elephant",
+    "window_days": 30,
+    "animals": 21,
+    "fixes": 43851,
+    "mode": "density"
+   },
+   "nodomain": true,
+   "id": "trk_elephant_research_collars_density",
+   "label": "Elephant collars, Cameroon, Nigeria & Côte d'Ivoire (1998-2023): use density"
   }
  ],
  "notes": [
