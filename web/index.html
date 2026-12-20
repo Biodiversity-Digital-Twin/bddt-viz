@@ -1192,20 +1192,45 @@ html[data-embed] .lsc .lsc-h{display:none}
 .tb-avail .av.fut{box-shadow:0 0 4px color-mix(in srgb,var(--next) 80%,transparent)}
 .tb-avail .av.approx{opacity:.4;
   background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 4px)}
-/* ---- expanded Time UI (MMGIS's 177 px state) ----
-   MMGIS fills its extra height with a Years/Months/Days/Hours button ladder and date pickers.
-   Those are not adopted (scroll-zoom and click-to-snap already cover what they do here);
-   the height goes to the availability stack instead, which is the one thing in this console
-   that is unreadable at 3 px per layer. Four-pixel lanes become 14 px lanes carrying the layer
-   name, so "which layer has data when" is answerable without hovering six times.
-   The bar itself stays 40 px tall collapsed, and nothing about the scrub's geometry changes —
-   only the track's height — so the view maths, the playhead and the tick logic are untouched. */
-.timebar.exp{align-items:flex-start}
-.timebar.exp .tb-scrub{height:162px}
+/* ---- expanded Time UI (MMGIS's expanded state) ----
+   Two things, merged. On the track, the availability stack: four-pixel lanes become 14 px
+   lanes carrying the layer name, so "which layer has data when" is answerable without hovering.
+   The track is only as tall as its lanes (--tb-exp-h, set by renderAvail).
+   Under it, MMGIS's Year / Month / Day / Hour ladder (.tb-ladder): click a cell to select that
+   whole period (Range) or park the playhead on its first day (Point). Each cell is underlined
+   where the layers on the bar have data — the lanes, summed — so an empty year is visible
+   before you click it.
+   The bar stays 40 px tall collapsed, and nothing about the scrub's geometry changes — only
+   the track's height — so the view maths, the playhead and the tick logic are untouched. */
+.timebar.exp{align-items:flex-start;flex-wrap:wrap;row-gap:6px}
+.timebar.exp .tb-scrub{height:var(--tb-exp-h,64px)}
 .timebar.exp .tb-avail{top:22px;bottom:auto}
 .timebar.exp .tb-avail .lane{height:13px}
 .timebar.exp .tb-avail .av{height:13px;border-radius:2px}
 .tb-avail .lnm{display:none}
+.tb-ladder{display:none}
+.timebar.exp .tb-ladder{display:flex;flex-direction:column;gap:3px;flex-basis:100%;order:99;min-width:0;
+  padding-top:6px;border-top:1px solid var(--border)}
+.ld-row{display:flex;align-items:center;gap:6px;min-width:0}
+.ld-k{flex:0 0 62px;font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  font-weight:700;white-space:nowrap}
+.ld-cells{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;padding-bottom:1px}
+.ld-c{flex:1 0 auto;min-width:var(--cw,24px);height:20px;padding:0 3px;position:relative;
+  border:1px solid transparent;border-radius:4px;background:var(--surface-2);color:var(--ink-2);
+  font-size:10.5px;line-height:18px;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.ld-c:hover:not(:disabled){border-color:var(--s1);color:var(--ink)}
+/* the year / month / day the rows below are drawn for */
+.ld-c.fo{color:var(--color-h);font-weight:700}
+/* inside the selected range or day: the time accent, as the range band on the track */
+.ld-c.in{background:color-mix(in srgb,var(--color-h) 18%,var(--surface-2));
+  border-color:color-mix(in srgb,var(--color-h) 70%,transparent);color:var(--ink)}
+.ld-c:disabled{opacity:.3;cursor:default}
+/* layers are on, and none of them has data in this period */
+.ld-c.nod{color:var(--muted)}
+/* data underline: solid for exact coverage (fainter = sparser), dashed for an advertised extent */
+.ld-c i{position:absolute;left:3px;right:3px;bottom:1px;height:2px;border-radius:1px;
+  background:var(--s1);pointer-events:none}
+.ld-c i.ap{background:repeating-linear-gradient(90deg,var(--s1) 0 2px,transparent 2px 4px)}
 .timebar.exp .tb-avail .lnm{display:block;position:absolute;left:5px;top:0;line-height:13px;
   font-size:9.5px;font-weight:600;color:var(--color-a7);pointer-events:none;
   max-width:calc(100% - 10px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
@@ -1518,7 +1543,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <button class="tb-btn tb-i" id="tCal" title="Pick dates — type them or choose on a calendar" aria-haspopup="dialog" aria-expanded="false"><svg class="ic"><use href="#i-calendar-range"/></svg></button>
           <button class="tb-btn" id="tAll" title="Show all time — removes the date filter">All</button>
           <button class="tb-btn tb-i" id="tbCfg" title="Playback settings"><svg class="ic"><use href="#i-tune"/></svg></button>
-          <button class="tb-btn tb-i" id="tbExp" title="Expand the timeline — one labelled row per layer"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
+          <button class="tb-btn tb-i" id="tbExp" title="Expand the timeline — year / month / day / hour rows and one labelled row per layer"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
+          <div class="tb-ladder" id="tbLadder" aria-label="Pick a year, month, day or hour"></div>
           <div id="tbCalPop" role="dialog" aria-label="Pick dates" hidden>
             <div class="cal-top">
               <div class="pop-h">Dates</div>
@@ -6793,6 +6819,7 @@ function rangeLabel(rg){
 }
 // One bar per visible layer showing where it really has data — this is what answers
 // "why is my layer blank?" when the playhead sits outside its coverage.
+let expH=0;
 function renderAvail(){
   if(!tDomain||!tView||!tbAvail) return;
   // A switched-on stitched series is one lane, whichever of its parts are drawn (or loaded) yet.
@@ -6806,6 +6833,13 @@ function renderAvail(){
   // 4 px lanes collapsed, 14 px lanes carrying the layer name when the Time UI is expanded.
   const exp=timebar.classList.contains('exp'), lh=exp?14:4;
   tbAvail.style.height=rows.length?(rows.length*lh)+'px':'0px';
+  // Expanded, the track is as tall as its lanes (tick labels 22 px above them), not a fixed
+  // 162 px — the ladder needs the room. The bottom inset follows only when the height moves.
+  if(exp){
+    const h=Math.max(48,22+rows.length*lh+6);
+    if(h!==expH){ expH=h; timebar.style.setProperty('--tb-exp-h',h+'px'); updateBottomUI(); }
+    renderLadder(rows);
+  }
   // One bin per pixel at most, and MMGIS's own 255 ceiling — past that the bins are narrower
   // than the divs they produce and the extra work buys nothing.
   const bins=Math.max(1,Math.min(255,Math.round(tbScrub.clientWidth||600)));
@@ -7126,6 +7160,92 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!calPop.hidden){ calClose(); calBtn.focus(); } });
 
+// ---------- Year / Month / Day / Hour ladder (MMGIS's expanded Time UI rows) ----------
+// MMGIS's _populateYearsRow … _populateHoursRow and _selectYear … _selectHour, on this bar's
+// own state. Years are the catalog's (tDomain), not MMGIS's fixed "last 20". The rows below
+// Year are drawn for one FOCUS date: the end of the selection (MMGIS reads _endTimestamp), or
+// the newest day when nothing is selected. Everything is UTC, like every other date here.
+// A click goes through the same path as the calendar's Apply: clamp into the catalog's days,
+// set tRange (Range) or the playhead (Point), fit the track onto it, applyTime. Point mode is
+// daily, so its Hour row is shown but not clickable.
+const tbLadder=document.getElementById('tbLadder');
+const LD_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ldFocus={};          // per row, the focus key it was last scrolled to
+// Covered ms of [a,b) in sorted, merged spans.
+function ldCovered(spans,a,b){
+  let lo=0, hi=spans.length;
+  while(lo<hi){ const m=(lo+hi)>>1; if(spans[m][1]<=a) lo=m+1; else hi=m; }
+  let n=0;
+  for(let i=lo;i<spans.length&&spans[i][0]<b;i++) n+=Math.min(b,spans[i][1])-Math.max(a,spans[i][0]);
+  return n;
+}
+function renderLadder(rows){
+  if(!tbLadder||!tDomain) return;
+  const lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY;
+  const sel=tWin?{a:tWin.a,b:tWin.b+1}:null;
+  const focus=Math.min(hi-1,Math.max(lo,sel?sel.b-1:hi-1));
+  const f=new Date(focus), Y=f.getUTCFullYear(), M=f.getUTCMonth(), D=f.getUTCDate();
+  // The lanes' coverage, summed: exact enumerations and advertised extents kept apart, so a
+  // cell can say which kind of "data here" it means — the lanes draw the same distinction.
+  const ex=[], ap=[];
+  for(const r of rows){
+    const av=r.s?serAvail(r.s):availFor(r); if(!av) continue;
+    (av.exact?ex:ap).push(...av.spans);
+  }
+  const merged=x=>mergeSpans(x.sort((p,q)=>p[0]-q[0]));
+  const cEx=merged(ex), cAp=merged(ap), anyOn=rows.length>0;
+  const yrs=[]; for(let y=new Date(lo).getUTCFullYear(); y<=new Date(hi-1).getUTCFullYear(); y++) yrs.push(y);
+  const nd=new Date(Date.UTC(Y,M+1,0)).getUTCDate();
+  const defs=[
+    ['year','Year',38,yrs.map(y=>[Date.UTC(y,0,1),Date.UTC(y+1,0,1),String(y),String(y)]),Y],
+    ['month','Month',34,LD_MON.map((n,i)=>[Date.UTC(Y,i,1),Date.UTC(Y,i+1,1),n,`${n} ${Y}`]),Y*12+M],
+    ['day','Day',22,Array.from({length:nd},(_,i)=>[Date.UTC(Y,M,i+1),Date.UTC(Y,M,i+2),String(i+1),fmtDay(Date.UTC(Y,M,i+1))]),Date.UTC(Y,M,D)],
+    ['hour','Hour UTC',24,Array.from({length:24},(_,h)=>[Date.UTC(Y,M,D,h),Date.UTC(Y,M,D,h+1),String(h).padStart(2,'0'),`${fmtDay(Date.UTC(Y,M,D))} ${String(h).padStart(2,'0')}:00 UTC`]),Date.UTC(Y,M,D)]
+  ];
+  // innerHTML resets each row's horizontal scroll; keep it, unless the focus moved.
+  const keep={};
+  for(const el of tbLadder.querySelectorAll('.ld-cells')) keep[el.dataset.u]=el.scrollLeft;
+  tbLadder.innerHTML=defs.map(([u,k,cw,cells])=>`<div class="ld-row"><span class="ld-k">${k}</span><div class="ld-cells" data-u="${u}">${
+    cells.map(([a,b,lbl,name])=>{
+      const out=b<=lo||a>=hi, pointHr=u==='hour'&&tMode==='point';
+      const fo=u==='hour'?false:(focus>=a&&focus<b);
+      const inSel=sel&&a<sel.b&&b>sel.a;
+      let bar='', cls='', tip=name;
+      if(out) tip+=' · outside the catalog\'s dates';
+      else if(pointHr) tip+=' · Point mode is daily — switch to Range to pick an hour';
+      if(!out&&anyOn){
+        const aa=Math.max(a,lo), bb=Math.min(b,hi), w=bb-aa;
+        const fe=ldCovered(cEx,aa,bb)/w;
+        if(fe>0){ bar=`<i style="opacity:${(0.35+0.65*Math.min(1,fe)).toFixed(2)}"></i>`; tip+=` · data on ${Math.max(1,Math.round(fe*100))}% of it`; }
+        else if(ldCovered(cAp,aa,bb)>0){ bar='<i class="ap"></i>'; tip+=' · inside an advertised extent (exact dates not loaded)'; }
+        else { cls=' nod'; tip+=' · no data from the layers on the bar'; }
+      }
+      return `<button class="ld-c${fo?' fo':''}${inSel?' in':''}${cls}" style="--cw:${cw}px" data-u="${u}" data-a="${a}" data-b="${b}" title="${esc(tip)}"${out||pointHr?' disabled':''}>${lbl}${bar}</button>`;
+    }).join('')}</div></div>`).join('');
+  for(const [u,,,,fk] of defs){
+    const el=tbLadder.querySelector(`.ld-cells[data-u="${u}"]`); if(!el) continue;
+    if(ldFocus[u]===fk&&u in keep){ el.scrollLeft=keep[u]; continue; }
+    ldFocus[u]=fk;
+    const c=el.querySelector('.ld-c.fo')||el.querySelector('.ld-c.in');
+    if(c&&el.scrollWidth>el.clientWidth) el.scrollLeft=c.offsetLeft-el.offsetLeft-(el.clientWidth-c.offsetWidth)/2;
+  }
+}
+tbLadder.addEventListener('click',e=>{
+  const c=e.target.closest('.ld-c'); if(!c||c.disabled||!tDomain) return;
+  const u=c.dataset.u, lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY;
+  const a=Math.max(+c.dataset.a,lo), b=Math.min(+c.dataset.b,hi);
+  if(!(b>a)) return;
+  setPlaying(false); tTakeOver();
+  if(tMode==='range'){
+    tRange={a,b}; tAnchor=floorTo(b-1,'day');
+    fitView(a,b,Math.max((b-a)*0.04,u==='hour'?HOUR/2:DAY));
+  }else{
+    tPos=Math.min(+tT.max,Math.max(0,msToDay(floorTo(a,'day')))); tAnchor=dayToMs(tPos); tT.value=String(tPos);
+    viewTo(tAnchor);
+  }
+  applyTime();
+});
+
 // ---------- Time UI open/close, expand, and playback settings ----------
 const tbTab=document.getElementById('tbTab'), tbExp=document.getElementById('tbExp');
 tbTab.onclick=()=>{
@@ -7142,7 +7262,7 @@ function syncExp(){
   const on=timebar.classList.contains('exp');
   tbExp.innerHTML=ic(on?'chevron-down':'chevron-up');
   tbExp.classList.toggle('on',on);
-  tbExp.title=on?'Collapse the timeline':'Expand the timeline — one labelled row per layer';
+  tbExp.title=on?'Collapse the timeline':'Expand the timeline — year / month / day / hour rows and one labelled row per layer';
 }
 tbExp.onclick=()=>{
   timebar.classList.toggle('exp');
