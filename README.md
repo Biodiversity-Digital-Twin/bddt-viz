@@ -71,6 +71,18 @@ Where the layers come from, per load (all optional):
 `?embed=1` gives the chrome-free map used inside a chat; see
 [the agent bridge](okf/bundle/mmgis-lite/interfaces/agent-bridge.md) for how an agent drives it.
 
+## Tests
+
+Browser tests cover loading, the Layers panel and its resizing, switching layers, permalinks, the
+time rows, control labels and text contrast. Outside tile servers are stubbed, so they need only
+unpkg and jsDelivr. CI runs them on every push to main and every pull request. Use the pinned
+Playwright: an older one's Chromium may never finish loading the map on software WebGL.
+
+```bash
+pip install -r tests/requirements.txt && playwright install chromium
+python -m pytest tests -q
+```
+
 ## BDDT Assistant
 
 The robot in the left rail opens a chat window. Type, press the mic to say one question, or
