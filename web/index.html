@@ -548,6 +548,8 @@ html:not([data-embed]) #mmAttr{right:282px}
 #mmHud .mm-chip:empty{display:none}
 .hud-tag{font-size:9.5px;font-weight:700;letter-spacing:.7px;padding:1px 6px;border-radius:3px;
   color:var(--hc,var(--color-a4));border:1px solid var(--hc,var(--color-a4));cursor:help}
+/* The category colours are tuned for stripes, not 9.5 px text on the light chip (3.3–3.9:1). */
+:root[data-theme="light"] .hud-tag{color:color-mix(in srgb,var(--hc,var(--color-a4)) 60%,#000)}
 .hud-tag:empty{display:none}
 #hudKind:has(.hud-tag:empty){display:none}   /* only pictures on: no kind to name */
 .hud-when{color:var(--color-a4)}
@@ -901,6 +903,10 @@ html[data-embed] #mpGrip{display:none}
   color:var(--color-f);font-weight:600;transition:all .15s}
 #mapCtl button:hover{background:var(--color-a1-5);color:var(--color-c-ink)}
 #mapCtl button.on{background:var(--color-a1);color:var(--color-c-ink)}
+/* WCAG AA (4.5:1) for the small on-state text: the brand cyan on the a1 chip measured 4.2:1
+   dark and 3.9:1 light, so it is lifted a step in dark and darkened in light. */
+:root:not([data-theme="light"]) #mapCtl button.on{color:#3cc3f2}
+:root[data-theme="light"] #mapCtl button.on{color:color-mix(in srgb,var(--color-c-ink) 80%,#000)}
 /* Tucked under the band's right end, aligned with #mapCtl's new right edge (it used to hang off
    the old floating switcher at right:52px). */
 #exagBox{position:absolute;top:49px;right:8px;z-index:500;display:flex;align-items:center;gap:8px;
@@ -1197,6 +1203,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .tb-range .rh.r{right:-11px;border-radius:0 3px 3px 0}
 .tb-mode{min-width:52px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;font-size:9.5px;
   color:var(--color-h);border-color:color-mix(in srgb,var(--color-h) 45%,var(--border))}
+:root[data-theme="light"] .tb-mode{color:color-mix(in srgb,var(--color-h) 80%,#000)}
 /* The playhead can now be off-screen (pct() is view-relative), and a clipped playhead with no
    other cue looks like "all time". These arrows say which way it went.
    A pseudo-element's content: cannot hold an <svg>, so these two get the same MDI chevrons as
@@ -1253,6 +1260,9 @@ html[data-embed] .lsc .lsc-h{display:none}
 .timebar.exp .tb-scrub{height:var(--tb-exp-h,64px)}
 .timebar.exp .tb-avail{top:22px;bottom:auto}
 .timebar.exp .tb-avail .lane{height:13px}
+/* The first tick's unit caption ("DECADE") would sit under the top lane's name; the ladder
+   below already says which unit each row is. */
+.timebar.exp .tb-divs .dl .du{display:none}
 .timebar.exp .tb-avail .av{height:13px;border-radius:2px}
 .tb-avail .lnm{display:none}
 .tb-ladder{display:none}
@@ -1273,7 +1283,8 @@ html[data-embed] .lsc .lsc-h{display:none}
   border-color:color-mix(in srgb,var(--color-h) 70%,transparent);color:var(--ink)}
 .ld-c:disabled{opacity:.3;cursor:default}
 /* layers are on, and none of them has data in this period */
-.ld-c.nod{color:var(--muted)}
+.ld-c.nod{color:#9a9892}
+:root[data-theme="light"] .ld-c.nod{color:var(--color-a4)}   /* --muted is 4.5:1 short on both surfaces */
 /* data underline: solid for exact coverage (fainter = sparser), dashed for an advertised extent */
 .ld-c i{position:absolute;left:3px;right:3px;bottom:1px;height:2px;border-radius:1px;
   background:var(--s1);pointer-events:none}
@@ -1376,8 +1387,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 @media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
   #legendStack{width:150px}
   /* 350px docked is more than half a phone-width map. :not(.closed) so the width-0 closed
-     state above is not overridden back open. */
-  #layerPanel:not(.closed){width:min(280px,70%)}}
+     state above is not overridden back open. A width the user dragged (--mm-panel) still wins:
+     a fixed width here left the grip showing a resize cursor that did nothing. */
+  #layerPanel:not(.closed){width:var(--mm-panel,min(280px,70%))}}
 </style>
 </head>
 <body>
@@ -7828,10 +7840,20 @@ areaRes.addEventListener('click',async e=>{
 });
 // ---------- The tool panel's resize grip ----------
 // Bounds, not taste: below ~260 px the two-line rows wrap into nonsense, and past 640 px the
-// panel is most of the map on a laptop. The map is resized on release rather than on every
-// move — MapLibre's resize is a full re-render and the panel does not overlay it anyway.
+// panel is most of the map on a laptop. The upper bound also stops 24 px short of the window's
+// right edge, so a narrow window never loses the panel's close button. The map is resized on
+// release rather than on every move — MapLibre's resize is a full re-render and the panel does
+// not overlay it anyway. The width is kept in localStorage so a reload does not undo it; it is
+// restored only in windows over 980 px, so a desktop width never lands on a phone.
 {
   const panel=document.getElementById('layerPanel'), grip=document.getElementById('mpGrip');
+  const KEY='bddt.panelWidth';
+  const clampW=w=>Math.max(260,Math.min(640,innerWidth-panel.getBoundingClientRect().left-24,w));
+  const setW=w=>document.documentElement.style.setProperty('--mm-panel',Math.round(clampW(w))+'px');
+  try{ const w=+localStorage.getItem(KEY); if(w>0 && innerWidth>980 && !document.documentElement.hasAttribute('data-embed')){
+    // no width animation on load: the panel opens at the saved width rather than growing to it
+    panel.classList.add('resizing'); setW(w);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>panel.classList.remove('resizing'))); } }catch(_){}
   let gw=0, gx=0;
   grip.addEventListener('pointerdown',e=>{
     e.preventDefault(); e.stopPropagation();          // the head's toggle sits right above it
@@ -7841,10 +7863,10 @@ areaRes.addEventListener('click',async e=>{
   });
   grip.addEventListener('pointermove',e=>{
     if(!panel.classList.contains('resizing')) return;
-    const w=Math.max(260,Math.min(640,gw+(e.clientX-gx)));
-    document.documentElement.style.setProperty('--mm-panel',w+'px');
+    setW(gw+(e.clientX-gx));
   });
-  const end=()=>{ if(panel.classList.contains('resizing')){ panel.classList.remove('resizing'); map.resize(); } };
+  const end=()=>{ if(panel.classList.contains('resizing')){ panel.classList.remove('resizing'); map.resize();
+    try{ localStorage.setItem(KEY,parseInt(getComputedStyle(document.documentElement).getPropertyValue('--mm-panel'))); }catch(_){} } };
   grip.addEventListener('pointerup',end);
   grip.addEventListener('pointercancel',end);
 }

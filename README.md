@@ -73,9 +73,10 @@ Where the layers come from, per load (all optional):
 
 ## Tests
 
-Browser tests cover loading, the Layers panel, switching layers, permalinks, the time rows and
-control labels. Outside tile servers are stubbed, so they need only unpkg and jsDelivr. CI runs
-them on every push to main and every pull request.
+Browser tests cover loading, the Layers panel and its resizing, switching layers, permalinks, the
+time rows, control labels and text contrast. Outside tile servers are stubbed, so they need only
+unpkg and jsDelivr. CI runs them on every push to main and every pull request. Use the pinned
+Playwright: an older one's Chromium may never finish loading the map on software WebGL.
 
 ```bash
 pip install -r tests/requirements.txt && playwright install chromium

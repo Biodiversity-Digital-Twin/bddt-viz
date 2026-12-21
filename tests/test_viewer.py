@@ -121,3 +121,49 @@ def test_accessible_names(open_page):
     bad = page.evaluate("""axe.run(document,{runOnly:['label','button-name','link-name','select-name',
         'aria-valid-attr-value']}).then(r=>r.violations.flatMap(v=>v.nodes.map(n=>v.id+' '+n.html.slice(0,120))))""")
     assert not bad, bad
+
+
+def panel_width(page):
+    return page.evaluate("document.getElementById('layerPanel').getBoundingClientRect().width")
+
+
+def drag_grip(page, dx):
+    box = page.locator("#mpGrip").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + 200
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y, steps=6)
+    page.mouse.up()
+
+
+@pytest.mark.parametrize("width", [1440, 900])
+def test_panel_resizes(open_page, width):
+    """The grip widens the panel, also under 980 px where a fixed width once made it a no-op."""
+    page = open_page(width=width)
+    before = panel_width(page)
+    drag_grip(page, 80)
+    assert panel_width(page) >= before + 70
+
+
+def test_panel_width_is_remembered(open_page):
+    page = open_page()
+    drag_grip(page, 120)
+    w = panel_width(page)
+    page.reload()
+    page.wait_for_function("document.querySelectorAll('#lyrList .lwrap').length>5")
+    assert abs(panel_width(page) - w) <= 1
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_text_contrast(open_page, theme):
+    """Small text meets WCAG AA (4.5:1) on the panel, the expanded time bar and the map controls."""
+    page = open_page()
+    if theme == "light":
+        page.click("#themeBtn")
+    page.check(BOX.format("ref_edv3_agb"))
+    page.wait_for_function("vizController.listLayers().length===1")
+    page.click("#tbExp")
+    page.evaluate(page.request.get(AXE).text() + ";0")
+    bad = page.evaluate("""axe.run(document,{runOnly:['color-contrast']})
+        .then(r=>r.violations.flatMap(v=>v.nodes.map(n=>n.target.join(' ')+' '+(n.any[0]||{}).message)))""")
+    assert not bad, bad[:10]
