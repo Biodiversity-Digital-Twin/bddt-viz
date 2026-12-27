@@ -239,7 +239,7 @@ button{font-family:inherit;cursor:pointer}
 /* Story tour caption card (play_tour, ?tour=). Above the time bar so the playhead it moves stays
    in view; yellow is the date (MMGIS's TIME colour), cyan the controls (INTERACTION). */
 .lwrap.tourrow,.lwrap.evrow{--lc:var(--color-c)}
-.tour-go{flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;
+.tour-go{flex:none;display:grid;place-items:center;width:20px;height:20px;margin:5px;padding:0;border:0;border-radius:50%;
   background:var(--color-c);color:#06131a}
 .tour-go .ic{width:14px;height:14px}
 .lwrap.tourrow.on .tour-go{background:var(--color-h)}
@@ -548,6 +548,8 @@ html:not([data-embed]) #mmAttr{right:282px}
 #mmHud .mm-chip:empty{display:none}
 .hud-tag{font-size:9.5px;font-weight:700;letter-spacing:.7px;padding:1px 6px;border-radius:3px;
   color:var(--hc,var(--color-a4));border:1px solid var(--hc,var(--color-a4));cursor:help}
+/* The category colours are tuned for stripes, not 9.5 px text on the light chip (3.3–3.9:1). */
+:root[data-theme="light"] .hud-tag{color:color-mix(in srgb,var(--hc,var(--color-a4)) 60%,#000)}
 .hud-tag:empty{display:none}
 #hudKind:has(.hud-tag:empty){display:none}   /* only pictures on: no kind to name */
 .hud-when{color:var(--color-a4)}
@@ -692,6 +694,19 @@ html:not([data-embed]) #map:not(.photoreal) #hudLL{display:none}
   font-weight:700;cursor:pointer;user-select:none;border-bottom:1px solid var(--color-a1)}
 .mpanel .mp-head:hover{color:var(--color-c-ink)}
 .mpanel .mp-head .cnt{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none}
+.mpanel .mp-head.mm-th{cursor:default}
+.mpanel .mp-head.mm-th:hover{color:var(--color-a7)}
+.mm-th .cnt{margin-left:4px}
+.mm-th-r{margin-left:auto;display:flex;align-items:center;gap:2px}
+.mm-th .on-n{font-size:11px;font-weight:400;text-transform:none;color:var(--color-c-ink);margin-right:4px}
+.mm-th .on-n:empty{display:none}
+/* MMGIS's header icons: bare glyphs in --color-a4-ish grey that brighten on hover, cyan when on. */
+.mm-hb{width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;
+  border:none;border-radius:4px;background:none;color:#999;transition:color .15s,background .15s}
+.mm-hb:hover{color:#fff;background:var(--color-a1)}
+:root[data-theme="light"] .mm-hb{color:var(--color-a4)}
+:root[data-theme="light"] .mm-hb:hover{color:var(--color-a7)}
+.mm-hb.on,:root[data-theme="light"] .mm-hb.on{color:var(--color-c-ink)}
 .mpanel .caret{display:flex;flex:none;transition:transform .16s}
 .mpanel .caret .ic{width:15px;height:15px}
 .mpanel.closed .caret{transform:rotate(-90deg)}
@@ -814,8 +829,13 @@ html[data-embed] #mpGrip{display:none}
 /* Drawing: the crosshair says the next drag draws rather than pans. */
 #map.area-draw .maplibregl-canvas{cursor:crosshair!important}
 #map.photoreal #mmArea{display:none}
-#layerPanel .mp-body{padding:7px 8px}
-#layerPanel .mp-foot{padding:6px 8px;border-top:1px solid var(--color-a1);display:flex;gap:6px;align-items:center}
+#layerPanel .mp-body{padding:0}
+/* MMGIS's #toolPanel #tools scrollbar: thin, a --color-a2 thumb on no track. */
+#layerPanel .mp-body{scrollbar-width:thin;scrollbar-color:var(--color-a2) transparent}
+#layerPanel .mp-body::-webkit-scrollbar{width:4px}
+#layerPanel .mp-body::-webkit-scrollbar-thumb{background:var(--color-a2);border-radius:2px}
+#lyrFilter{padding:8px 8px 2px;background:var(--color-a1-5);border-bottom:1px solid var(--color-a-5);flex-shrink:0}
+#lyrFilter[hidden]{display:none}
 /* keep-up status: freshness, then the model's read of the newest data */
 #liveStrip{margin:0 0 7px;padding:7px 8px;border:1px solid var(--border);border-radius:7px;
   background:color-mix(in srgb,var(--now) 7%,transparent);font-size:10.5px;line-height:1.45}
@@ -883,6 +903,10 @@ html[data-embed] #mpGrip{display:none}
   color:var(--color-f);font-weight:600;transition:all .15s}
 #mapCtl button:hover{background:var(--color-a1-5);color:var(--color-c-ink)}
 #mapCtl button.on{background:var(--color-a1);color:var(--color-c-ink)}
+/* WCAG AA (4.5:1) for the small on-state text: the brand cyan on the a1 chip measured 4.2:1
+   dark and 3.9:1 light, so it is lifted a step in dark and darkened in light. */
+:root:not([data-theme="light"]) #mapCtl button.on{color:#3cc3f2}
+:root[data-theme="light"] #mapCtl button.on{color:color-mix(in srgb,var(--color-c-ink) 80%,#000)}
 /* Tucked under the band's right end, aligned with #mapCtl's new right edge (it used to hang off
    the old floating switcher at right:52px). */
 #exagBox{position:absolute;top:49px;right:8px;z-index:500;display:flex;align-items:center;gap:8px;
@@ -890,82 +914,106 @@ html[data-embed] #mpGrip{display:none}
   background:color-mix(in srgb,var(--surface-1) 94%,transparent);backdrop-filter:blur(6px);
   border:1px solid var(--border);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #exagBox[hidden]{display:none}
+/* On a phone it would sit on the open Layers panel's header buttons. */
+@media(max-width:500px){body:has(#layerPanel:not(.closed)) #exagBox{display:none}}
 #exagBox input{width:88px;accent-color:var(--s1);height:3px}
 #exagBox b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:22px}
 /* layer tree */
 .cat-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
-/* Which category the 12 px stripe down each row's left edge is naming. Bare tokens, no gloss:
-   what-now/next/if is the vocabulary the whole console and the docs already speak, the three
-   words that would explain them are on hover, and a legend that has to be read is not a legend.
-   The swatch is a 4 px slice of the stripe rather than a square so the match to the row edge is
-   unmistakable — and since the stripe colour is also the availability lane's colour, this one
-   line keys the timeline too. */
-.cat-key{display:flex;flex-wrap:wrap;gap:3px 10px;margin:-2px 0 7px 1px;
-  font-size:9.5px;color:var(--muted)}
-.cat-key>span{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.cat-key i{width:4px;height:10px;border-radius:1px;flex:none}
+/* Each tab's swatch is a slice of the 12 px stripe down its rows' left edge: the tabs key it. */
+.cat-tab i{display:inline-block;width:4px;height:9px;border-radius:1px;margin-right:4px}
+.cat-tab .n{color:var(--color-a5)}
 .cat-tab{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2)}
 .cat-tab.on{color:var(--ink);border-color:var(--s1);background:color-mix(in srgb,var(--s1) 16%,transparent)}
 .grp.closed>.grp-body{display:none}
-.grp-h{display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:6px;cursor:pointer;
-  font-size:11.5px;font-weight:650;color:var(--ink-2);user-select:none}
-.grp-h:hover{background:var(--surface-2);color:var(--ink)}
-.grp-h .caret{display:flex;flex:none;color:var(--muted);transition:transform .15s}
-.grp-h .caret .ic{width:13px;height:13px}
+/* MMGIS's header row (li[type=header]): a 30 px --color-a1-5 row like a layer's, a 12 px
+   stripe in the row's own colour (so it is not seen), a 24 px chevron, the name in 14 px. */
+.grp-h{display:flex;align-items:center;height:var(--mm-row);margin-bottom:1px;padding:0 6px 0 12px;
+  background:var(--color-a1-5);cursor:pointer;font-size:14px;font-weight:400;color:var(--color-f);
+  user-select:none;line-height:30px}
+.grp-h:hover .caret{color:var(--color-a7)}
+.grp-h .caret{display:flex;flex:none;width:30px;justify-content:center;color:var(--color-f);transition:transform .15s}
+.grp-h .caret .ic{width:22px;height:22px}
 .grp.closed>.grp-h .caret{transform:rotate(-90deg)}
-.grp-h .cnt{margin-left:auto;font-size:10px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.grp-h .gn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* MMGIS's .layerCount badge (it hides its own; the counts are this tree's, so they show). */
+.grp-h .cnt{flex:none;min-width:18px;height:18px;padding:0 4px;margin-left:6px;border-radius:3px;
+  background:var(--color-a1);color:#ccc;font-size:11px;line-height:19px;text-align:center;font-variant-numeric:tabular-nums}
+:root[data-theme="light"] .grp-h .cnt{color:var(--color-a5)}
 .grp-h .sw{flex-shrink:0}
 /* One step of tree indent is MMGIS's 13 px dark band, not a hairline — nesting reads as
    depth because each level paints another band of chrome colour down the left edge. */
 .grp-body{border-left:var(--mm-indent) solid var(--color-a)}
-.grp.sub>.grp-h{font-weight:600;font-size:11px;color:var(--muted)}
-/* MMGIS's layer row: --color-a1-5 fill separated by a 1 px gap (no radius, no inset), a 12 px
-   type stripe down the left, a 20 px square checkbox and a right-hand icon cluster.
-   Two deliberate departures from MMGIS, both because this console knows less or more than it:
-     * the row is two lines and auto-height rather than exactly 30 px, because the meta line
-       (source · resolution · date range · N dates) is the whole point of the range work and
-       MMGIS hides its equivalent behind a per-layer info panel this console does not have;
-     * no drag grip on the stripe and no loading ring on the checkbox — there is no layer
-       reorder and no per-layer loading state to drive them, and an affordance that does
-       nothing is worse than none. The stripe keeps its 12 px so the geometry still lines up. */
+.grp.sub>.grp-h{color:var(--color-a5)}
+/* MMGIS's layer row: a 30 px --color-a1-5 line separated by a 1 px gap (no radius, no inset),
+   a 12 px type stripe down the left, a 30 px cell holding a 20 px square checkbox, the name in
+   14 px on one line, and 30 px icon cells on the right.
+   The stripe is coloured by what-now / next / if rather than MMGIS's layer type: that is the
+   distinction this tree is organised around, and the timeline's lanes use the same colours.
+   The source · resolution · date-range line is not shown on an idle row, as MMGIS shows
+   nothing but the name; it is the row's tooltip, and it appears under the name once the layer
+   is on, with the rest of the row's drawer (opacity, range, time extent). */
 .lwrap{position:relative;background:var(--color-a1-5);border-radius:0;margin-bottom:1px;
   padding-left:12px}
 .lwrap::before{content:'';position:absolute;left:0;top:0;bottom:0;width:12px;
-  background:var(--lc,var(--color-a2))}
+  background:var(--lc,var(--color-a2));border-right:1px solid var(--color-a)}
 .lwrap.on{background:var(--color-a1)}
-.lrow{display:flex;align-items:center;gap:7px;padding:4px 6px;min-height:calc(var(--mm-row) - 8px)}
-.lrow:hover{background:color-mix(in srgb,var(--color-c) 12%,transparent)}
-/* 20 px, 2 px radius, --color-a3 border, filling --color-a7 when on: MMGIS's checkbox, which
-   is a filled square rather than a tick mark, so it reads at a glance down a long list. */
-.lrow input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;flex:none;
+.lrow{display:flex;align-items:center;gap:0;padding:0;min-height:var(--mm-row)}
+.lwrap.on .lrow,.lwrap.evrow .lrow{align-items:flex-start}
+/* 20 px, 2 px radius, --color-a3 border, filling --color-a7 when on, in a 30 px cell (margin 5):
+   MMGIS's checkbox, a filled square rather than a tick, so it reads at a glance down a list. */
+.lrow input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:5px;flex:none;
   width:20px;height:20px;border:1px solid var(--color-a3);border-radius:2px;
-  background:transparent;cursor:pointer;position:relative;transition:background .1s ease-in-out}
-.lrow input[type=checkbox]:hover{border-color:var(--color-c)}
+  background:transparent;cursor:pointer;position:relative;transition:background .2s ease-in-out}
+.lrow input[type=checkbox]:hover:not(:checked){background:rgba(255,255,255,.1)}
 .lrow input[type=checkbox]:checked{background:var(--color-a7);border-color:var(--color-a7)}
-.lrow input[type=checkbox]:checked::after{content:'';position:absolute;left:5px;top:1px;
-  width:7px;height:12px;border:solid var(--color-a);border-width:0 2px 2px 0;
-  transform:rotate(40deg)}
 .lrow input[type=checkbox]:focus-visible{outline:1px solid var(--color-c);outline-offset:1px}
 .lrow .lbl{min-width:0;flex:1;cursor:pointer}
-.lrow .ln{font-size:11.5px;font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
-.lrow .lm{font-size:9.5px;color:var(--muted);margin-top:1px;line-height:1.35}
-/* The icon cluster. 18 px each, MMGIS's list-row icon size. */
-.lrow .lic{display:flex;align-items:center;flex:none;align-self:flex-start;margin-top:1px}
-.lrow .lic>*{width:18px;height:18px;display:flex;align-items:center;justify-content:center;
-  font-size:11px;line-height:1;background:none;border:none;padding:0}
-.lrow .lic .ic{width:14px;height:14px}
-.lrow .zb{opacity:0;color:var(--color-c);transition:opacity .1s ease-in-out}
-.lrow:hover .zb,.lwrap.on .zb{opacity:.85}
-/* MMGIS shows a clock on time-enabled rows and colours it by time status. Yellow = this layer
-   has data at the playhead, dim = it is time-enabled but this date is in a gap or outside its
-   extent. That is the same fact the "no data on this date" tag states in words; the icon is
-   what you can scan for. */
-.lrow .lclk{color:var(--color-h)}
-.lrow .lclk.miss{color:var(--color-a3)}
-.lop{display:none;width:calc(100% - 34px);margin:0 0 5px 27px;accent-color:var(--color-c);height:3px}
+/* Two lines, not MMGIS's one: the carbon scenarios differ only at the end of a long name
+   ("… SSP2-4.5 + continued deforestation"), which an ellipsis would cut off. */
+.lrow .ln{font-size:12.5px;font-weight:400;color:var(--color-f);line-height:15px;margin:7px 0 8px;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.lwrap.on .lrow .ln{-webkit-line-clamp:unset}
+.lrow .lm{font-size:11px;color:var(--color-a5);margin:-5px 0 6px;line-height:1.35}
+.lwrap:not(.on):not(.evrow) .lrow .lm{display:none}
+/* The icon cluster. Off: it overlays the row's right end on hover or keyboard focus, so it takes
+   no width from the name. On (or on a touch screen, which has no hover): it sits in the row. */
+.lrow{position:relative}
+.lrow .lic{display:flex;align-items:center;flex:none;height:30px}
+@media(hover:hover){
+  .lwrap:not(.on) .lrow .lic{position:absolute;right:0;top:0;opacity:0;pointer-events:none;
+    background:var(--color-a1);transition:opacity .1s}
+  .lwrap:not(.on) .lrow:hover .lic,.lwrap:not(.on) .lrow .lic:focus-within{opacity:1;pointer-events:auto}
+}
+/* The row's date badge: the layer's years, in the colour of its lane and dots on the time bar.
+   Struck through and grey when the layer has nothing on the selected date. */
+.lrng{flex:none;align-self:center;margin:0 6px;padding:0 5px;border-radius:3px;
+  font-size:10px;font-weight:500;line-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums;
+  color:var(--lh);background:color-mix(in srgb,var(--lh) 13%,transparent)}
+.lwrap.on .lrow .lrng,.lwrap.evrow .lrow .lrng{align-self:flex-start;margin-top:6px}
+:root[data-theme="light"] .lrng{color:color-mix(in srgb,var(--lh) 70%,#000)}
+/* In the chat frame's 272 px panel (and any panel under 980 px) the dates would leave a name
+   two letters wide, so the badge folds to a swatch of the layer's colour: it still ties the row
+   to its dots and lane, and the dates are on hover. */
+html[data-embed] .lrng{font-size:0;padding:0;width:9px;height:9px;border-radius:50%;
+  background:var(--lh);margin:0 4px 0 6px}
+html[data-embed] .lwrap.on .lrow .lrng,html[data-embed] .lwrap.evrow .lrow .lrng{margin-top:11px}
+@media(max-width:980px){.lrng{font-size:0;padding:0;width:9px;height:9px;border-radius:50%;
+  background:var(--lh);margin:0 4px 0 6px}
+  .lwrap.on .lrow .lrng,.lwrap.evrow .lrow .lrng{margin-top:11px}}
+.lrng.miss{color:var(--color-a4);background:var(--color-a1);text-decoration:line-through}
+:root[data-theme="light"] .lrng.miss{color:var(--color-a4)}
+.lrow .lic>*{width:26px;height:30px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;line-height:1;background:none;border:none;padding:0;color:#ccc;
+  transition:color .2s,background .2s}
+.lrow .lic .ic{width:18px;height:18px}
+.lrow .zb{color:var(--color-a5)}
+.lrow .zb:hover,.lrow .zb:focus-visible{color:#fff;background:var(--color-a)}
+:root[data-theme="light"] .lrow:hover .zb{color:var(--color-a7)}
+.lop{display:none;width:calc(100% - 34px);margin:0 0 5px 30px;accent-color:var(--color-c);height:3px}
 .lwrap.on .lop{display:block}
 /* Colorbar range row: min – max, lin/log, reset. Same inset as the opacity slider above it. */
-.lsc{display:flex;align-items:center;gap:4px;margin:0 5px 5px 27px;font-size:9.5px;color:var(--muted)}
+.lsc{display:flex;align-items:center;gap:4px;margin:0 5px 5px 30px;font-size:9.5px;color:var(--muted)}
 .lsc .lsc-h{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;
   color:var(--color-h);flex-shrink:0;margin-right:2px}
 .lsc input,.lsc select{min-width:0;height:18px;padding:0 4px;font:inherit;font-size:10px;
@@ -983,7 +1031,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .lcm .lcm-bar{flex:none;width:44px;height:8px;border-radius:2px}
 /* MMGIS's .timeDisplay drawer: its TIME heading colour (--color-h) on the label, the extent
    beside it, and the "set the window to this extent" crosshair at the end. */
-.ltime{display:flex;align-items:center;gap:6px;margin:0 5px 5px 27px}
+.ltime{display:flex;align-items:center;gap:6px;margin:0 5px 5px 30px}
 .ltime .lt-h{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;
   color:var(--color-h);flex-shrink:0}
 .ltime .lt-v{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums;
@@ -993,7 +1041,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .ltime .lt-f .ic{width:14px;height:14px}
 .ltime .lt-f:hover{color:var(--color-c)}
 /* The data source: same drawer shape as .ltime, the URL in full and linked. */
-.lsrc{display:flex;align-items:baseline;gap:6px;margin:0 5px 5px 27px;min-width:0}
+.lsrc{display:flex;align-items:baseline;gap:6px;margin:0 5px 5px 30px;min-width:0}
 .lsrc .ls-h{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;
   color:var(--color-h);flex-shrink:0}
 .lsrc a{font-size:9.5px;color:var(--s1);text-decoration:none;min-width:0;overflow-wrap:anywhere}
@@ -1001,10 +1049,10 @@ html[data-embed] .lsc .lsc-h{display:none}
 .lrow .lic a.zb{color:var(--color-c)}
 /* Layer series (see SERIES_SPEC). The run/variant picker sits under the name; the sources list
    names every part with its window and marks the ones drawn on the current day. */
-.lpick{display:block;width:calc(100% - 32px);margin:0 5px 5px 27px;height:20px;padding:0 3px;font:inherit;
+.lpick{display:block;width:calc(100% - 32px);margin:0 5px 5px 30px;height:20px;padding:0 3px;font:inherit;
   font-size:10px;color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a2);border-radius:2px;cursor:pointer}
 .lpick:focus{outline:1px solid var(--color-c);outline-offset:0}
-.lparts{margin:0 5px 5px 27px;display:flex;flex-direction:column;gap:1px}
+.lparts{margin:0 5px 5px 30px;display:flex;flex-direction:column;gap:1px}
 .lpart{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--muted);line-height:1.35}
 .lpart>span:last-child{flex:none;font-variant-numeric:tabular-nums}
 .lpart.now{color:var(--ink)}
@@ -1015,17 +1063,22 @@ html[data-embed] .lsc .lsc-h{display:none}
   color:var(--ink-2);background:var(--surface-2);border:1px solid var(--color-a2)}
 .evs:hover{border-color:var(--color-c)}
 .evs.on{color:var(--color-a);background:var(--color-a7);border-color:var(--color-a7)}
-/* Layer search: sits between the category key and the tree, filters within the current tab. */
-.lyr-search{position:relative;display:flex;align-items:center;margin:0 0 7px}
-.lyr-search>.ic{position:absolute;left:7px;width:14px;height:14px;color:var(--muted);pointer-events:none}
-.lyr-search input{flex:1;min-width:0;height:26px;padding:0 26px 0 26px;font:inherit;font-size:11px;
-  color:var(--ink);background:var(--surface-2);border:1px solid var(--color-a1);border-radius:7px}
-.lyr-search input::placeholder{color:var(--muted)}
-.lyr-search input:focus{outline:none;border-color:var(--s1)}
-.lyr-search button{position:absolute;right:4px;display:flex;align-items:center;justify-content:center;
-  width:18px;height:18px;padding:0;border:none;border-radius:4px;background:none;color:var(--muted);cursor:pointer}
-.lyr-search button:hover{color:var(--ink);background:var(--color-a1-5)}
-.lyr-search button .ic{width:13px;height:13px}
+/* MMGIS's #searchLayers: 36 px of --color-a1 between --color-a-5 hairlines, the magnifier at
+   6 px, the field running to the buttons, then 30 px buttons in #999 that go white on hover. */
+.lyr-search{position:relative;display:flex;align-items:stretch;height:36px;flex-shrink:0;
+  background:var(--color-a1);border-top:1px solid var(--color-a-5);border-bottom:1px solid var(--color-a-5)}
+.lyr-search>.ic{position:absolute;left:6px;top:8px;color:#999;pointer-events:none}
+.lyr-search input{flex:1;min-width:0;padding:0 4px 0 28px;font:inherit;font-size:14px;
+  color:#ccc;background:var(--color-a1);border:none;border-right:1px solid var(--color-a-5);border-radius:0}
+.lyr-search input::placeholder{color:var(--color-a4)}
+.lyr-search input:focus{outline:none;color:var(--color-a7)}
+.lyr-search button{flex:none;display:flex;align-items:center;justify-content:center;
+  width:30px;padding:0;border:none;border-radius:0;background:var(--color-a1);color:#999;cursor:pointer;
+  transition:color .2s}
+.lyr-search button:hover{color:#fff}
+:root[data-theme="light"] .lyr-search input{color:var(--color-a7)}
+:root[data-theme="light"] .lyr-search button:hover{color:var(--color-a7)}
+.lyr-search button[hidden]{display:none}
 .lyr-empty{font-size:11px;color:var(--muted);padding:10px 4px;text-align:center}
 /* legend entries */
 .lg-t{font-size:10.5px;font-weight:650;color:var(--ink);line-height:1.3;margin-bottom:4px;overflow-wrap:anywhere}
@@ -1150,6 +1203,7 @@ html[data-embed] .lsc .lsc-h{display:none}
 .tb-range .rh.r{right:-11px;border-radius:0 3px 3px 0}
 .tb-mode{min-width:52px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;font-size:9.5px;
   color:var(--color-h);border-color:color-mix(in srgb,var(--color-h) 45%,var(--border))}
+:root[data-theme="light"] .tb-mode{color:color-mix(in srgb,var(--color-h) 80%,#000)}
 /* The playhead can now be off-screen (pct() is view-relative), and a clipped playhead with no
    other cue looks like "all time". These arrows say which way it went.
    A pseudo-element's content: cannot hold an <svg>, so these two get the same MDI chevrons as
@@ -1192,20 +1246,49 @@ html[data-embed] .lsc .lsc-h{display:none}
 .tb-avail .av.fut{box-shadow:0 0 4px color-mix(in srgb,var(--next) 80%,transparent)}
 .tb-avail .av.approx{opacity:.4;
   background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,transparent 2px 4px)}
-/* ---- expanded Time UI (MMGIS's 177 px state) ----
-   MMGIS fills its extra height with a Years/Months/Days/Hours button ladder and date pickers.
-   Those are not adopted (scroll-zoom and click-to-snap already cover what they do here);
-   the height goes to the availability stack instead, which is the one thing in this console
-   that is unreadable at 3 px per layer. Four-pixel lanes become 14 px lanes carrying the layer
-   name, so "which layer has data when" is answerable without hovering six times.
-   The bar itself stays 40 px tall collapsed, and nothing about the scrub's geometry changes —
-   only the track's height — so the view maths, the playhead and the tick logic are untouched. */
-.timebar.exp{align-items:flex-start}
-.timebar.exp .tb-scrub{height:162px}
+/* ---- expanded Time UI (MMGIS's expanded state) ----
+   Two things, merged. On the track, the availability stack: four-pixel lanes become 14 px
+   lanes carrying the layer name, so "which layer has data when" is answerable without hovering.
+   The track is only as tall as its lanes (--tb-exp-h, set by renderAvail).
+   Under it, MMGIS's Year / Month / Day / Hour ladder (.tb-ladder): click a cell to select that
+   whole period (Range) or park the playhead on its first day (Point). Each cell is underlined
+   where the layers on the bar have data — the lanes, summed — so an empty year is visible
+   before you click it.
+   The bar stays 40 px tall collapsed, and nothing about the scrub's geometry changes — only
+   the track's height — so the view maths, the playhead and the tick logic are untouched. */
+.timebar.exp{align-items:flex-start;flex-wrap:wrap;row-gap:6px}
+.timebar.exp .tb-scrub{height:var(--tb-exp-h,64px)}
 .timebar.exp .tb-avail{top:22px;bottom:auto}
 .timebar.exp .tb-avail .lane{height:13px}
+/* The first tick's unit caption ("DECADE") would sit under the top lane's name; the ladder
+   below already says which unit each row is. */
+.timebar.exp .tb-divs .dl .du{display:none}
 .timebar.exp .tb-avail .av{height:13px;border-radius:2px}
 .tb-avail .lnm{display:none}
+.tb-ladder{display:none}
+.timebar.exp .tb-ladder{display:flex;flex-direction:column;gap:3px;flex-basis:100%;order:99;min-width:0;
+  padding-top:6px;border-top:1px solid var(--border)}
+.ld-row{display:flex;align-items:center;gap:6px;min-width:0}
+.ld-k{flex:0 0 62px;font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  font-weight:700;white-space:nowrap}
+.ld-cells{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;padding-bottom:1px}
+.ld-c{flex:1 0 auto;min-width:var(--cw,24px);height:26px;padding:0 3px 7px;position:relative;
+  border:1px solid transparent;border-radius:4px;background:var(--surface-2);color:var(--ink-2);
+  font-size:10.5px;line-height:18px;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.ld-c:hover:not(:disabled){border-color:var(--s1);color:var(--ink)}
+/* the year / month / day the rows below are drawn for */
+.ld-c.fo{color:var(--color-h);font-weight:700}
+/* inside the selected range or day: the time accent, as the range band on the track */
+.ld-c.in{background:color-mix(in srgb,var(--color-h) 18%,var(--surface-2));
+  border-color:color-mix(in srgb,var(--color-h) 70%,transparent);color:var(--ink)}
+.ld-c:disabled{opacity:.3;cursor:default}
+/* layers are on, and none of them has data in this period */
+.ld-c.nod{color:#9a9892}
+:root[data-theme="light"] .ld-c.nod{color:var(--color-a4)}   /* --muted is 4.5:1 short on both surfaces */
+/* data underline: solid for exact coverage (fainter = sparser), dashed for an advertised extent */
+.ld-c i{position:absolute;left:3px;right:3px;bottom:1px;height:2px;border-radius:1px;
+  background:var(--s1);pointer-events:none}
+.ld-c i.ap{background:repeating-linear-gradient(90deg,var(--s1) 0 2px,transparent 2px 4px)}
 .timebar.exp .tb-avail .lnm{display:block;position:absolute;left:5px;top:0;line-height:13px;
   font-size:9.5px;font-weight:600;color:var(--color-a7);pointer-events:none;
   max-width:calc(100% - 10px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
@@ -1261,9 +1344,17 @@ html[data-embed] .lsc .lsc-h{display:none}
 .cal-grid button.in{background:color-mix(in srgb,var(--color-h) 22%,transparent)}
 .cal-grid button.end{background:var(--color-h);color:#111;font-weight:700}
 /* A dot under a day that at least one visible layer really has (exact coverage only). */
-.cal-grid button.has::after{content:"";position:absolute;left:50%;bottom:1px;width:3px;height:3px;
-  margin-left:-1.5px;border-radius:50%;background:var(--color-c)}
-.cal-grid button.end.has::after{background:#111}
+.cal-grid button{padding-bottom:8px}
+/* Per-layer availability dots (mmgis-dev's .chesapeake-dot-stack / .chesapeake-time-dot): a row of
+   small dots at the foot of a calendar cell, one per visible layer with data in it, each in the
+   layer's colour with a dark ring so it reads on the yellow selection too. Hollow = advertised
+   extent only. */
+.dots{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:flex;gap:2px;
+  align-items:center;pointer-events:none;z-index:1}
+.dots b{width:5px;height:5px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.dots b.ap{background:transparent!important;box-shadow:inset 0 0 0 1px currentColor,0 0 0 1px rgba(0,0,0,.45)}
+.dots em{font-style:normal;font-size:8px;line-height:1;color:var(--color-a5)}
+.ld-c .dots{bottom:2px}
 .cal-msg{min-height:13px;font-size:10px;color:var(--color-a4)}
 .cal-msg.err{color:var(--s8)}
 .cal-act{display:flex;gap:5px;justify-content:flex-end}
@@ -1296,8 +1387,9 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 @media(max-width:980px){.cols{grid-template-columns:1fr}.grid-kpi{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
   #legendStack{width:150px}
   /* 350px docked is more than half a phone-width map. :not(.closed) so the width-0 closed
-     state above is not overridden back open. */
-  #layerPanel:not(.closed){width:min(280px,70%)}}
+     state above is not overridden back open. A width the user dragged (--mm-panel) still wins:
+     a fixed width here left the grip showing a resize cursor that did nothing. */
+  #layerPanel:not(.closed){width:var(--mm-panel,min(280px,70%))}}
 </style>
 </head>
 <body>
@@ -1323,6 +1415,10 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
   <symbol id="i-help-rhombus-outline" viewBox="0 0 24 24"><path d="M11 15.5H12.5V17H11V15.5M12 6.95C14.7 7.06 15.87 9.78 14.28 11.81C13.86 12.31 13.19 12.64 12.85 13.07C12.5 13.5 12.5 14 12.5 14.5H11C11 13.65 11 12.94 11.35 12.44C11.68 11.94 12.35 11.64 12.77 11.31C14 10.18 13.68 8.59 12 8.46C11.18 8.46 10.5 9.13 10.5 9.97H9C9 8.3 10.35 6.95 12 6.95M12 2C11.5 2 11 2.19 10.59 2.59L2.59 10.59C1.8 11.37 1.8 12.63 2.59 13.41L10.59 21.41C11.37 22.2 12.63 22.2 13.41 21.41L21.41 13.41C22.2 12.63 22.2 11.37 21.41 10.59L13.41 2.59C13 2.19 12.5 2 12 2M12 4L20 12L12 20L4 12Z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M14,19H18V5H14M6,19H10V5H6V19Z"/></symbol>
+  <symbol id="i-filter-variant" viewBox="0 0 24 24"><path d="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z"/></symbol>
+  <symbol id="i-arrow-expand-vertical" viewBox="0 0 24 24"><path d="M13,9V15H16L12,19L8,15H11V9H8L12,5L16,9H13M4,2H20V4H4V2M4,20H20V22H4V20Z"/></symbol>
+  <symbol id="i-arrow-collapse-vertical" viewBox="0 0 24 24"><path d="M4,12H20V14H4V12M4,9H20V11H4V9M16,4L12,8L8,4H11V1H13V4H16M8,19L12,15L16,19H13V22H11V19H8Z"/></symbol>
+  <symbol id="i-layers-off" viewBox="0 0 24 24"><path d="M3.27,1L2,2.27L6.22,6.5L3,9L4.63,10.27L12,16L14.1,14.37L15.53,15.8L12,18.54L4.63,12.81L3,14.07L12,21.07L16.95,17.22L20.73,21L22,19.73L3.27,1M19.36,10.27L21,9L12,2L9.09,4.27L16.96,12.15L19.36,10.27M19.81,15L21,14.07L19.57,12.64L18.38,13.56L19.81,15Z"/></symbol>
   <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></symbol>
   <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></symbol>
   <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z"/></symbol>
@@ -1416,29 +1512,33 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
 
         <div class="mpanel" id="layerPanel">
           <div id="mpGrip" title="Drag to resize"></div>
-          <div class="mp-head" data-toggle="layerPanel"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>Layers<span class="cnt" id="catCount"></span></div>
+          <!-- The tool's name on the left, its actions as icon buttons on the right. The close button
+               and the rail's Layers button close the panel. -->
+          <div class="mp-head mm-th">
+            <span class="mm-tt">Layers</span><span class="cnt" id="catCount"></span>
+            <span class="mm-th-r">
+              <span class="on-n" id="onCount"></span>
+              <button class="mm-hb" id="lyrFilterBtn" title="Filter by then / now / next / if" aria-label="Filter layers" aria-expanded="true" aria-controls="lyrFilter"><svg class="ic"><use href="#i-filter-variant"/></svg></button>
+              <button class="mm-hb" id="clearBtn" title="Turn every layer off" aria-label="Turn every layer off"><svg class="ic"><use href="#i-layers-off"/></svg></button>
+              <button class="mm-hb" data-close="layerPanel" title="Close" aria-label="Close the Layers panel"><svg class="ic"><use href="#i-close"/></svg></button>
+            </span>
+          </div>
+          <!-- then / now / next / if are this twin's questions, so the filter starts open; the
+               header's filter button folds it away. The tabs carry the stripe colours. -->
+          <div id="lyrFilter">
+            <div class="cat-tabs" id="catTabs"></div>
+          </div>
+          <div class="lyr-search">
+            <svg class="ic"><use href="#i-magnify"/></svg>
+            <input id="lyrSearch" type="text" placeholder="Search layers — canopy height, biomass…"
+                   spellcheck="false" autocomplete="off" aria-label="Search layers" title="Search layers (/)">
+            <button id="lyrSearchX" title="Clear search (Esc)" aria-label="Clear search" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+            <button id="lyrExpand" title="Expand all groups" aria-label="Expand all groups"><svg class="ic"><use href="#i-arrow-expand-vertical"/></svg></button>
+            <button id="lyrCollapse" title="Collapse all groups" aria-label="Collapse all groups"><svg class="ic"><use href="#i-arrow-collapse-vertical"/></svg></button>
+          </div>
           <div class="mp-body">
             <div id="liveStrip" hidden></div>
-            <div class="cat-tabs" id="catTabs"></div>
-            <!-- Static, not rendered with the tabs: the colours are CSS variables and never
-                 change, so there is nothing for JS to keep in sync. -->
-            <div class="cat-key">
-              <span title="what-then — past state: historical records, 2000 to present"><i style="background:var(--then)"></i>then</span>
-              <span title="what-now — current state: forest structure, carbon, habitat and corridors"><i style="background:var(--now)"></i>now</span>
-              <span title="what-next — forecast: projections to 2050 (vegetation to 2100) under scenarios"><i style="background:var(--next)"></i>next</span>
-              <span title="what-if — on-demand: user scenarios and analysis outputs"><i style="background:var(--if)"></i>if</span>
-            </div>
-            <div class="lyr-search">
-              <svg class="ic"><use href="#i-magnify"/></svg>
-              <input id="lyrSearch" type="text" placeholder="Search layers — canopy height, biomass, land cover…"
-                     spellcheck="false" autocomplete="off" aria-label="Search layers" title="Search layers (/)">
-              <button id="lyrSearchX" title="Clear search (Esc)" aria-label="Clear search" hidden><svg class="ic"><use href="#i-close"/></svg></button>
-            </div>
             <div id="lyrList"></div>
-          </div>
-          <div class="mp-foot">
-            <button class="btn ghost" id="clearBtn" style="padding:4px 9px;font-size:11px">Clear all</button>
-            <span class="st-sub" id="onCount" style="margin-left:auto;color:var(--muted);font-size:10.5px"></span>
           </div>
         </div>
 
@@ -1518,7 +1618,8 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <button class="tb-btn tb-i" id="tCal" title="Pick dates — type them or choose on a calendar" aria-haspopup="dialog" aria-expanded="false"><svg class="ic"><use href="#i-calendar-range"/></svg></button>
           <button class="tb-btn" id="tAll" title="Show all time — removes the date filter">All</button>
           <button class="tb-btn tb-i" id="tbCfg" title="Playback settings"><svg class="ic"><use href="#i-tune"/></svg></button>
-          <button class="tb-btn tb-i" id="tbExp" title="Expand the timeline — one labelled row per layer"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
+          <button class="tb-btn tb-i" id="tbExp" title="Expand the timeline — year / month / day / hour rows and one labelled row per layer"><svg class="ic"><use href="#i-chevron-up"/></svg></button>
+          <div class="tb-ladder" id="tbLadder" aria-label="Pick a year, month, day or hour"></div>
           <div id="tbCalPop" role="dialog" aria-label="Pick dates" hidden>
             <div class="cal-top">
               <div class="pop-h">Dates</div>
@@ -1569,7 +1670,7 @@ pre.json{background:var(--surface-2);border:1px solid var(--border);border-radiu
           <button id="btn3d" title="Photoreal 3D — Google Photorealistic 3D Tiles via Cesium ion, rendered by CesiumJS. Opens at the current 2D view. Drag to pan; right-drag or Shift/Ctrl+drag to tilt and rotate; scroll or pinch to zoom.">3D</button>
         </div>
         <div id="exagBox" hidden>
-          <span>relief</span><input id="exag" type="range" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
+          <span>relief</span><input id="exag" type="range" aria-label="Relief exaggeration" min="1" max="15" step="1" value="6"><b id="exagVal">6×</b>
         </div>
 
         <!-- MMGIS's bottom-right readout, with the Time UI's open/close tab on its edge. -->
@@ -2197,6 +2298,35 @@ const VMETA={
 };
 function cvarFor(cat){return cat==='what-then'?'--then':cat==='what-now'?'--now':cat==='what-next'?'--next':'--if';}
 function catHex(cat){return getComputedStyle(document.documentElement).getPropertyValue(cvarFor(cat)).trim()||'#3987e5';}
+// One colour per time-enabled layer, as mmgis-dev's Chesapeake add-on gives each layer its own:
+// the row's date badge, its lane on the time bar and its dots in the calendars all wear it, so
+// a dot can be traced back to a row. Hashed from the id rather than dealt out in list order, so
+// a layer keeps its colour across sessions, links and tours. 16 hues that stay apart on the
+// dark chrome and on imagery; two layers can still share one, and the tooltips name them.
+const LAYER_PAL=['#f5a623','#3498db','#2ecc71','#e74c3c','#9b59b6','#1abc9c','#e67e22','#8d6e63',
+  '#f06292','#c0ca33','#00bcd4','#ff7043','#7986cb','#4db6ac','#ffd54f','#ba68c8'];
+const layerHexMemo=new Map();
+function layerHex(id){
+  let h=layerHexMemo.get(id); if(h) return h;
+  let x=2166136261; for(let i=0;i<id.length;i++){ x^=id.charCodeAt(i); x=Math.imul(x,16777619); }
+  h=LAYER_PAL[(x>>>0)%LAYER_PAL.length]; layerHexMemo.set(id,h); return h;
+}
+// The row badge: the layer's extent in its own colour. Years when it spans more than one, because
+// names here are long; the exact dates are in the tooltip.
+function rngBadge(id,sp,miss){
+  if(!sp) return '';
+  const a=fmtDay(sp[0]), b=fmtDay(sp[1]), ya=a.slice(0,4), yb=b.slice(0,4);
+  const whole=a.endsWith('-01-01')&&b.endsWith('-12-31');
+  const txt=a===b?a:ya!==yb?`${ya}–${yb}`:whole?ya:`${a.slice(0,7)}${a.slice(0,7)===b.slice(0,7)?'':'–'+b.slice(5,7)}`;
+  return `<span class="lrng${miss?' miss':''}" style="--lh:${layerHex(id)}" title="Data from ${a} to ${b}${miss?' · no data on the selected date':''}">${txt}</span>`;
+}
+// Dots for one calendar cell: one per layer with data in [a,b), capped, with "+N" past the cap.
+const DOT_MAX=6;
+function dotsHtml(hits){
+  if(!hits.length) return '';
+  const shown=hits.slice(0,DOT_MAX).map(h=>`<b style="background:${h.hex};color:${h.hex}"${h.ap?' class="ap"':''}></b>`).join('');
+  return `<span class="dots">${shown}${hits.length>DOT_MAX?`<em>+${hits.length-DOT_MAX}</em>`:''}</span>`;
+}
 // One <use> into the #mmIcons sprite. Used both for markup built in JS and for the three
 // buttons whose glyph changes with state — those used to assign textContent, which would wipe
 // an inline <svg>, so they assign innerHTML=ic(...) now.
@@ -5402,9 +5532,15 @@ function matchesSearch(d,terms){
   return terms.every(q=>termHits(q,h));
 }
 let lyrQuery='';
+const CAT_TIP={'what-then':'what-then — past state: historical records, 2000 to present',
+  'what-now':'what-now — current state: forest structure, carbon, habitat and corridors',
+  'what-next':'what-next — forecast: projections to 2050 (vegetation to 2100) under scenarios',
+  'what-if':'what-if — on-demand: user scenarios and analysis outputs'};
 function renderTabs(){
   const tabs=[['all','All'],['what-then','then'],['what-now','now'],['what-next','next'],['what-if','if']];
-  catTabs.innerHTML=tabs.map(c=>`<button class="cat-tab ${c[0]===curCat?'on':''}" data-c="${c[0]}">${c[1]} <span style="opacity:.6">${c[0]==='all'?CAT.filter(inTree).length:CAT.filter(d=>inTree(d)&&d.cat===c[0]).length}</span></button>`).join('');
+  // The swatch is the stripe on each row's left edge, so the tabs are also its key.
+  catTabs.innerHTML=tabs.map(([c,t])=>`<button class="cat-tab ${c===curCat?'on':''}" data-c="${c}" aria-pressed="${c===curCat}"${CAT_TIP[c]?` title="${CAT_TIP[c]}"`:''}>${
+    c==='all'?'':`<i style="background:var(${cvarFor(c)})"></i>`}${t} <span class="n">${CAT.filter(d=>inTree(d)&&(c==='all'||d.cat===c)).length}</span></button>`).join('');
 }
 function rowHtml(d){
   if(d.series) return serRowHtml(d);
@@ -5439,7 +5575,7 @@ function rowHtml(d){
   const srcU=srcUrlOf(d.id);
   if(d.pend) return `<div class="lwrap pend" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
     <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${srcU?'&#10;'+esc(srcU):''}&#10;${esc(d.why||'Planned; not yet ingested.')}">
-      <input type="checkbox" disabled>
+      <input type="checkbox" disabled aria-label="${esc(nameOf(d))}">
       <div class="lbl">
         <div class="ln">${esc(nameOf(d))}</div>
         <div class="lm">${esc(d.src)} · <span class="pend-tag">${esc(d.tag||'PLANNED')}</span></div>
@@ -5449,18 +5585,16 @@ function rowHtml(d){
   // The stripe colour is the same catHex the availability lane uses, so a row and its bar on
   // the timeline are findable from each other in a six-deep stack.
   const timed=!!(sp&&tDomain);
-  const clk=timed?`<span class="lclk${miss?' miss':''}" title="Time-enabled${
-      miss?' · no data on the selected date':' · has data on the selected date'}"><svg class="ic"><use href="#i-calendar-clock"/></svg></span>`:'';
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(d.id)}&#10;${esc(d.src)}${srcU?'&#10;'+esc(srcU):''}${d.note?'&#10;'+esc(d.note):''}">
-      <input type="checkbox" data-act="tog" ${on?'checked':''}>
+    <div class="lrow" title="${esc(nameOf(d))}&#10;${esc(meta)}${miss?' · no data on this date':''}&#10;${esc(d.id)}${srcU?'&#10;'+esc(srcU):''}${d.note?'&#10;'+esc(d.note):''}">
+      <input type="checkbox" data-act="tog" aria-label="${esc(nameOf(d))}" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
         <div class="ln">${esc(nameOf(d))}${sensBadge(d.id)}</div>
         <div class="lm">${esc(meta)}${outTag}</div>
       </div>
-      <span class="lic">${clk}${srcBtnHtml(srcU)}${STACMETA.has(d.id)?`<button class="zb" data-act="prov" title="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:''}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+      ${timed?rngBadge(d.id,sp,miss):''}<span class="lic">${srcBtnHtml(srcU)}${STACMETA.has(d.id)?`<button class="zb" data-act="prov" title="Provenance"><svg class="ic"><use href="#i-information-outline"/></svg></button>`:''}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
-    <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
+    <input class="lop" type="range" min="10" max="100" data-act="op" aria-label="Opacity" title="Opacity" value="${Math.round(((r&&r.opacity)||0.85)*100)}">
     ${on?scaleRowHtml(r):''}
     ${timeRow}
     ${on?srcRowHtml(srcU):''}
@@ -5478,8 +5612,6 @@ function serRowHtml(d){
   const range=span?`${fmtDay(span[0])} → ${fmtDay(span[1])}${cnt?' · '+cnt:''}`:null;
   const meta=[d.src, res?res+'/px':null, range].filter(Boolean).join(' · ');
   const miss=outsideWindow(d);
-  const clk=span&&tDomain?`<span class="lclk${miss?' miss':''}" title="Time-enabled${
-      miss?' · no source has data on the selected date':' · has data on the selected date'}"><svg class="ic"><use href="#i-calendar-clock"/></svg></span>`:'';
   const picker=pick&&s.parts.length>1?`<select class="lpick" data-act="pick" aria-label="${sp.runs?'Model run':'Variant'}">${
     s.parts.map(id=>{const x=catRow(id), e=x&&extentOf(x);
       const when=sp.runs&&e?` · ${fmtDay(e[0])}${e[1]>e[0]?' → '+fmtDay(e[1]):''}`:'';
@@ -5497,16 +5629,16 @@ function serRowHtml(d){
       <button class="lt-f" data-act="fit" title="Set the timeline window to this layer's extent"><svg class="ic"><use href="#i-calendar-cursor"/></svg></button>
     </div>`:'';
   return `<div class="lwrap ${on?'on':''}" data-id="${esc(d.id)}" style="--lc:${catHex(d.cat)}">
-    <div class="lrow" title="${esc(s.parts.join('\n'))}">
-      <input type="checkbox" data-act="tog" ${on?'checked':''}>
+    <div class="lrow" title="${esc(nameOf(d))}&#10;${esc(meta)}&#10;${esc(s.parts.join('\n'))}">
+      <input type="checkbox" data-act="tog" aria-label="${esc(nameOf(d))}" ${on?'checked':''}>
       <div class="lbl" data-act="tog">
         <div class="ln">${esc(nameOf(d))}</div>
         <div class="lm">${esc(meta)}${miss?' · <span class="out">no data on this date</span>':''}${fcRowTag(d,span)}</div>
       </div>
-      <span class="lic">${clk}${srcBtnHtml(srcU)}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
+      ${span&&tDomain?rngBadge(s.id,span,miss):''}<span class="lic">${srcBtnHtml(srcU)}<button class="zb" data-act="zoom" title="Zoom to layer"><svg class="ic"><use href="#i-target"/></svg></button></span>
     </div>
     ${picker}
-    <input class="lop" type="range" min="10" max="100" data-act="op" value="${Math.round(st.opacity*100)}">
+    <input class="lop" type="range" min="10" max="100" data-act="op" aria-label="Opacity" title="Opacity" value="${Math.round(st.opacity*100)}">
     ${scale}${parts}
     ${timeRow}
     ${on?srcRowHtml(srcU):''}
@@ -5584,7 +5716,7 @@ function tourRowHtml(t){
 function grpHtml(path,title,rows,count,sub){
   // While searching every group is open: a hit inside a collapsed group is a hit nobody sees.
   return `<div class="grp ${sub?'sub ':''}${closed.has(path)&&!lyrQuery?'closed':''}" data-g="${esc(path)}">
-    <div class="grp-h"><span class="caret"><svg class="ic"><use href="#i-menu-down"/></svg></span>${esc(title)}<span class="cnt">${count}</span></div>
+    <div class="grp-h"><span class="caret"><svg class="ic"><use href="#i-chevron-down"/></svg></span><span class="gn">${esc(title)}</span><span class="cnt">${count}</span></div>
     <div class="grp-body">${rows}</div>
   </div>`;
 }
@@ -5639,7 +5771,9 @@ function renderTree(){
     const el=lyrList.querySelector(`.lwrap[data-id="${CSS.escape(keep.id)}"] [data-sc="${keep.sc}"]`);
     if(el){ el.value=keep.v; el.focus(); }
   }
-  onCountEl.textContent=`${stack.filter(isOn).length} on · ${stack.length} loaded`;
+  const nOn=stack.filter(isOn).length;
+  onCountEl.textContent=nOn?`${nOn} on`:'';
+  onCountEl.title=`${nOn} on · ${stack.length} loaded`;
   renderAvail();
 }
 // True when the playhead sits outside this layer's coverage — the tiles come back 204 and
@@ -5719,7 +5853,7 @@ lyrList.oninput=e=>{
   if(!e.target.dataset||e.target.dataset.act!=='op') return;
   const w=e.target.closest('.lwrap'); if(w) setOpacity(w.dataset.id,(+e.target.value)/100);
 };
-catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;renderTabs();renderTree();};
+catTabs.onclick=e=>{const b=e.target.closest('.cat-tab');if(!b)return;curCat=b.dataset.c;renderTabs();renderTree();syncFilterBtn();};
 const lyrSearch=document.getElementById('lyrSearch'), lyrSearchX=document.getElementById('lyrSearchX');
 function setLyrQuery(v){
   lyrQuery=v; lyrSearch.value=v; lyrSearchX.hidden=!v;
@@ -5736,6 +5870,22 @@ document.addEventListener('keydown',e=>{
   e.preventDefault(); lp.classList.remove('closed'); syncRail(); lyrSearch.focus(); lyrSearch.select();
 });
 document.getElementById('clearBtn').onclick=()=>{ for(const id of [...serOn]) dropLayer(id); for(const id of [...stack]) dropLayer(id); };
+// The filter button opens the then / now / next / if drawer, and stays lit while a filter other than
+// All is applied, so a shortened tree never looks like a short catalogue.
+const lyrFilter=document.getElementById('lyrFilter'), lyrFilterBtn=document.getElementById('lyrFilterBtn');
+function syncFilterBtn(){
+  lyrFilterBtn.classList.toggle('on',!lyrFilter.hidden||curCat!=='all');
+  lyrFilterBtn.setAttribute('aria-expanded',String(!lyrFilter.hidden));
+}
+syncFilterBtn();
+lyrFilterBtn.onclick=()=>{ lyrFilter.hidden=!lyrFilter.hidden; syncFilterBtn(); };
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.onclick=()=>{ document.getElementById(b.dataset.close).classList.add('closed'); syncRail(); };
+});
+document.getElementById('lyrExpand').onclick=()=>{ closed.clear(); renderTree(); };
+document.getElementById('lyrCollapse').onclick=()=>{
+  lyrList.querySelectorAll('.grp[data-g]').forEach(g=>closed.add(g.dataset.g)); renderTree();
+};
 
 // Collapse/expand the floating panels
 document.querySelectorAll('[data-toggle]').forEach(h=>{
@@ -6793,6 +6943,7 @@ function rangeLabel(rg){
 }
 // One bar per visible layer showing where it really has data — this is what answers
 // "why is my layer blank?" when the playhead sits outside its coverage.
+let expH=0;
 function renderAvail(){
   if(!tDomain||!tView||!tbAvail) return;
   // A switched-on stitched series is one lane, whichever of its parts are drawn (or loaded) yet.
@@ -6806,6 +6957,13 @@ function renderAvail(){
   // 4 px lanes collapsed, 14 px lanes carrying the layer name when the Time UI is expanded.
   const exp=timebar.classList.contains('exp'), lh=exp?14:4;
   tbAvail.style.height=rows.length?(rows.length*lh)+'px':'0px';
+  // Expanded, the track is as tall as its lanes (tick labels 22 px above them), not a fixed
+  // 162 px — the ladder needs the room. The bottom inset follows only when the height moves.
+  if(exp){
+    const h=Math.max(48,22+rows.length*lh+6);
+    if(h!==expH){ expH=h; timebar.style.setProperty('--tb-exp-h',h+'px'); updateBottomUI(); }
+    renderLadder(rows);
+  }
   // One bin per pixel at most, and MMGIS's own 255 ceiling — past that the bins are narrower
   // than the divs they produce and the extra work buys nothing.
   const bins=Math.max(1,Math.min(255,Math.round(tbScrub.clientWidth||600)));
@@ -6820,27 +6978,27 @@ function renderAvail(){
     return `<div class="${exact?'av':'av approx'}${cls}" style="left:${(s*bw).toFixed(3)}%;width:${Math.max(0.12,(e-s)*bw).toFixed(3)}%;background-color:${hex}${op?';opacity:'+op:''}"></div>`;
   }).join('');
   // Split at this instant: what lies after it is forecast, drawn in the what-next colour.
-  const now=nowMs(), fcHex=catHex('what-next');
+  const now=nowMs();
   const barsOf=(av,hex)=>{
     const past=[], fut=[];
     for(const [a,b] of av.spans){
       if(b<=now) past.push([a,b]); else if(a>=now) fut.push([a,b]);
       else { past.push([a,now]); fut.push([now,b]); }
     }
-    return binsOf(past,av.exact,hex,'')+(fut.length?binsOf(fut,av.exact,fcHex,' fut'):'');
+    return binsOf(past,av.exact,hex,'')+(fut.length?binsOf(fut,av.exact,hex,' fut'):'');
   };
   tbAvail.innerHTML=rows.map((r,i)=>{
     if(r.s){
       // Each part keeps its own exact-or-approximate treatment; the tooltip names them.
       const s=r.s, av=serAvail(s); if(!av) return '';
-      const hex=catHex(catRow(s.id)?.cat||'what-now');
+      const hex=layerHex(s.id);
       const bars=s.parts.map(id=>{const a=partSpans(s,id);return a?barsOf(a,hex):'';}).join('');
       const tip=`${s.spec.name} · ${s.parts.length} sources · ${fmtDay(av.spans[0][0])} → ${fmtDay(av.spans[av.spans.length-1][1]-DAY)}\n`
         +s.parts.map(id=>'  '+partLabel(s,id)).join('\n');
       return `<div class="lane" style="top:${i*lh}px" title="${esc(tip)}">${bars}<span class="lnm">${esc(s.spec.name)}</span></div>`;
     }
     const av=availFor(r); if(!av) return '';
-    const bars=barsOf(av,catHex(r.d.cat));
+    const bars=barsOf(av,layerHex(r.d.id));
     const span=av.spans.length?[av.spans[0][0],av.spans[av.spans.length-1][1]-DAY]:null;
     // Name the gaps in the tooltip. Zoomed out they are sub-bin and show only as a fainter
     // bar, which is legible as "less data here" but not countable — so say how many.
@@ -7025,11 +7183,14 @@ function calFill(){
 }
 // Every day in the month's 6x7 grid that a VISIBLE layer really has. Exact coverage only —
 // an advertised extent would dot every day in it, which is the lie the bar's hatching avoids.
+// Which visible layers have exact data on day d, each with its colour, for the picker's dots.
 function calCovered(from,to){
-  const spans=[];
+  const per=[];
   for(const id of stack){ const r=active.get(id); if(!r||!r.visible) continue;
-    const av=availFor(r); if(av&&av.exact) for(const sp of av.spans) if(sp[1]>from&&sp[0]<to) spans.push(sp); }
-  return d=>spans.some(([x,y])=>y>d&&x<d+DAY);
+    const av=availFor(r); if(!av||!av.exact) continue;
+    const spans=av.spans.filter(sp=>sp[1]>from&&sp[0]<to);
+    if(spans.length) per.push({hex:layerHex(r.ser?r.ser.id:r.d.id), name:nameOf(r.d), spans}); }
+  return d=>per.filter(p=>p.spans.some(([x,y])=>y>d&&x<d+DAY));
 }
 function calRender(){
   const y=new Date(calMonth).getUTCFullYear(), mo=new Date(calMonth).getUTCMonth();
@@ -7048,8 +7209,9 @@ function calRender(){
     const c=[];
     if(new Date(d).getUTCMonth()!==mo) c.push('other');
     if(sel&&(d===sel.a||d===sel.b)) c.push('end'); else if(sel&&d>sel.a&&d<sel.b) c.push('in');
-    if(has(d)) c.push('has');
-    h+=`<button data-d="${d}" class="${c.join(' ')}"${d<lo||d>hi?' disabled':''} title="${fmtDay(d)}">${new Date(d).getUTCDate()}</button>`;
+    const hits=has(d); if(hits.length) c.push('has');
+    const tip=fmtDay(d)+(hits.length?'\n'+hits.map(x=>'● '+x.name).join('\n'):'');
+    h+=`<button data-d="${d}" class="${c.join(' ')}"${d<lo||d>hi?' disabled':''} title="${esc(tip)}">${new Date(d).getUTCDate()}${dotsHtml(hits)}</button>`;
   }
   calGrid.innerHTML=h;
 }
@@ -7126,6 +7288,97 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!calPop.hidden){ calClose(); calBtn.focus(); } });
 
+// ---------- Year / Month / Day / Hour ladder (MMGIS's expanded Time UI rows) ----------
+// MMGIS's _populateYearsRow … _populateHoursRow and _selectYear … _selectHour, on this bar's
+// own state. Years are the catalog's (tDomain), not MMGIS's fixed "last 20". The rows below
+// Year are drawn for one FOCUS date: the end of the selection (MMGIS reads _endTimestamp), or
+// the newest day when nothing is selected. Everything is UTC, like every other date here.
+// A click goes through the same path as the calendar's Apply: clamp into the catalog's days,
+// set tRange (Range) or the playhead (Point), fit the track onto it, applyTime. Point mode is
+// daily, so its Hour row is shown but not clickable.
+const tbLadder=document.getElementById('tbLadder');
+const LD_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ldFocus={};          // per row, the focus key it was last scrolled to
+// Covered ms of [a,b) in sorted, merged spans.
+function ldCovered(spans,a,b){
+  let lo=0, hi=spans.length;
+  while(lo<hi){ const m=(lo+hi)>>1; if(spans[m][1]<=a) lo=m+1; else hi=m; }
+  let n=0;
+  for(let i=lo;i<spans.length&&spans[i][0]<b;i++) n+=Math.min(b,spans[i][1])-Math.max(a,spans[i][0]);
+  return n;
+}
+function renderLadder(rows){
+  if(!tbLadder||!tDomain) return;
+  const lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY;
+  const sel=tWin?{a:tWin.a,b:tWin.b+1}:null;
+  const focus=Math.min(hi-1,Math.max(lo,sel?sel.b-1:hi-1));
+  const f=new Date(focus), Y=f.getUTCFullYear(), M=f.getUTCMonth(), D=f.getUTCDate();
+  // The lanes' coverage, summed: exact enumerations and advertised extents kept apart, so a
+  // cell can say which kind of "data here" it means — the lanes draw the same distinction.
+  const ex=[], ap=[], per=[];
+  for(const r of rows){
+    const av=r.s?serAvail(r.s):availFor(r); if(!av) continue;
+    (av.exact?ex:ap).push(...av.spans);
+    per.push({hex:layerHex(r.s?r.s.id:r.d.id), name:r.s?r.s.spec.name:nameOf(r.d), spans:av.spans, ap:!av.exact});
+  }
+  const merged=x=>mergeSpans(x.sort((p,q)=>p[0]-q[0]));
+  const cEx=merged(ex), cAp=merged(ap), anyOn=rows.length>0;
+  const yrs=[]; for(let y=new Date(lo).getUTCFullYear(); y<=new Date(hi-1).getUTCFullYear(); y++) yrs.push(y);
+  const nd=new Date(Date.UTC(Y,M+1,0)).getUTCDate();
+  const defs=[
+    ['year','Year',38,yrs.map(y=>[Date.UTC(y,0,1),Date.UTC(y+1,0,1),String(y),String(y)]),Y],
+    ['month','Month',34,LD_MON.map((n,i)=>[Date.UTC(Y,i,1),Date.UTC(Y,i+1,1),n,`${n} ${Y}`]),Y*12+M],
+    ['day','Day',22,Array.from({length:nd},(_,i)=>[Date.UTC(Y,M,i+1),Date.UTC(Y,M,i+2),String(i+1),fmtDay(Date.UTC(Y,M,i+1))]),Date.UTC(Y,M,D)],
+    ['hour','Hour UTC',24,Array.from({length:24},(_,h)=>[Date.UTC(Y,M,D,h),Date.UTC(Y,M,D,h+1),String(h).padStart(2,'0'),`${fmtDay(Date.UTC(Y,M,D))} ${String(h).padStart(2,'0')}:00 UTC`]),Date.UTC(Y,M,D)]
+  ];
+  // innerHTML resets each row's horizontal scroll; keep it, unless the focus moved.
+  const keep={};
+  for(const el of tbLadder.querySelectorAll('.ld-cells')) keep[el.dataset.u]=el.scrollLeft;
+  tbLadder.innerHTML=defs.map(([u,k,cw,cells])=>`<div class="ld-row"><span class="ld-k">${k}</span><div class="ld-cells" data-u="${u}">${
+    cells.map(([a,b,lbl,name])=>{
+      const out=b<=lo||a>=hi, pointHr=u==='hour'&&tMode==='point';
+      const fo=u==='hour'?false:(focus>=a&&focus<b);
+      const inSel=sel&&a<sel.b&&b>sel.a;
+      let bar='', cls='', tip=name;
+      if(out) tip+=' · outside the catalog\'s dates';
+      else if(pointHr) tip+=' · Point mode is daily — switch to Range to pick an hour';
+      if(!out&&anyOn){
+        const aa=Math.max(a,lo), bb=Math.min(b,hi), w=bb-aa;
+        const fe=ldCovered(cEx,aa,bb)/w;
+        // One dot per layer with data here, in the layer's colour (hollow for an advertised
+        // extent), as mmgis-dev marks its calendar cells.
+        const hits=per.filter(p=>ldCovered(p.spans,aa,bb)>0);
+        bar=dotsHtml(hits);
+        if(hits.length) tip+='\n'+hits.map(h=>'● '+h.name+(h.ap?' (advertised extent)':'')).join('\n');
+        if(fe>0) tip+=`\ndata on ${Math.max(1,Math.round(fe*100))}% of it`;
+        else if(!hits.length){ cls=' nod'; tip+=' · no data from the layers on the bar'; }
+      }
+      return `<button class="ld-c${fo?' fo':''}${inSel?' in':''}${cls}" style="--cw:${cw}px" data-u="${u}" data-a="${a}" data-b="${b}" title="${esc(tip)}"${out||pointHr?' disabled':''}>${lbl}${bar}</button>`;
+    }).join('')}</div></div>`).join('');
+  for(const [u,,,,fk] of defs){
+    const el=tbLadder.querySelector(`.ld-cells[data-u="${u}"]`); if(!el) continue;
+    if(ldFocus[u]===fk&&u in keep){ el.scrollLeft=keep[u]; continue; }
+    ldFocus[u]=fk;
+    const c=el.querySelector('.ld-c.fo')||el.querySelector('.ld-c.in');
+    if(c&&el.scrollWidth>el.clientWidth) el.scrollLeft=c.offsetLeft-el.offsetLeft-(el.clientWidth-c.offsetWidth)/2;
+  }
+}
+tbLadder.addEventListener('click',e=>{
+  const c=e.target.closest('.ld-c'); if(!c||c.disabled||!tDomain) return;
+  const u=c.dataset.u, lo=floorTo(tDomain.t0,'day'), hi=floorTo(tDomain.t1,'day')+DAY;
+  const a=Math.max(+c.dataset.a,lo), b=Math.min(+c.dataset.b,hi);
+  if(!(b>a)) return;
+  setPlaying(false); tTakeOver();
+  if(tMode==='range'){
+    tRange={a,b}; tAnchor=floorTo(b-1,'day');
+    fitView(a,b,Math.max((b-a)*0.04,u==='hour'?HOUR/2:DAY));
+  }else{
+    tPos=Math.min(+tT.max,Math.max(0,msToDay(floorTo(a,'day')))); tAnchor=dayToMs(tPos); tT.value=String(tPos);
+    viewTo(tAnchor);
+  }
+  applyTime();
+});
+
 // ---------- Time UI open/close, expand, and playback settings ----------
 const tbTab=document.getElementById('tbTab'), tbExp=document.getElementById('tbExp');
 tbTab.onclick=()=>{
@@ -7142,7 +7395,7 @@ function syncExp(){
   const on=timebar.classList.contains('exp');
   tbExp.innerHTML=ic(on?'chevron-down':'chevron-up');
   tbExp.classList.toggle('on',on);
-  tbExp.title=on?'Collapse the timeline':'Expand the timeline — one labelled row per layer';
+  tbExp.title=on?'Collapse the timeline':'Expand the timeline — year / month / day / hour rows and one labelled row per layer';
 }
 tbExp.onclick=()=>{
   timebar.classList.toggle('exp');
@@ -7587,10 +7840,20 @@ areaRes.addEventListener('click',async e=>{
 });
 // ---------- The tool panel's resize grip ----------
 // Bounds, not taste: below ~260 px the two-line rows wrap into nonsense, and past 640 px the
-// panel is most of the map on a laptop. The map is resized on release rather than on every
-// move — MapLibre's resize is a full re-render and the panel does not overlay it anyway.
+// panel is most of the map on a laptop. The upper bound also stops 24 px short of the window's
+// right edge, so a narrow window never loses the panel's close button. The map is resized on
+// release rather than on every move — MapLibre's resize is a full re-render and the panel does
+// not overlay it anyway. The width is kept in localStorage so a reload does not undo it; it is
+// restored only in windows over 980 px, so a desktop width never lands on a phone.
 {
   const panel=document.getElementById('layerPanel'), grip=document.getElementById('mpGrip');
+  const KEY='bddt.panelWidth';
+  const clampW=w=>Math.max(260,Math.min(640,innerWidth-panel.getBoundingClientRect().left-24,w));
+  const setW=w=>document.documentElement.style.setProperty('--mm-panel',Math.round(clampW(w))+'px');
+  try{ const w=+localStorage.getItem(KEY); if(w>0 && innerWidth>980 && !document.documentElement.hasAttribute('data-embed')){
+    // no width animation on load: the panel opens at the saved width rather than growing to it
+    panel.classList.add('resizing'); setW(w);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>panel.classList.remove('resizing'))); } }catch(_){}
   let gw=0, gx=0;
   grip.addEventListener('pointerdown',e=>{
     e.preventDefault(); e.stopPropagation();          // the head's toggle sits right above it
@@ -7600,10 +7863,10 @@ areaRes.addEventListener('click',async e=>{
   });
   grip.addEventListener('pointermove',e=>{
     if(!panel.classList.contains('resizing')) return;
-    const w=Math.max(260,Math.min(640,gw+(e.clientX-gx)));
-    document.documentElement.style.setProperty('--mm-panel',w+'px');
+    setW(gw+(e.clientX-gx));
   });
-  const end=()=>{ if(panel.classList.contains('resizing')){ panel.classList.remove('resizing'); map.resize(); } };
+  const end=()=>{ if(panel.classList.contains('resizing')){ panel.classList.remove('resizing'); map.resize();
+    try{ localStorage.setItem(KEY,parseInt(getComputedStyle(document.documentElement).getPropertyValue('--mm-panel'))); }catch(_){} } };
   grip.addEventListener('pointerup',end);
   grip.addEventListener('pointercancel',end);
 }
