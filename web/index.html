@@ -3023,10 +3023,11 @@ function demColor(stops,m){
   return hex2rgb(stops[stops.length-1][1]);
 }
 const zxyOf=u=>{ const m=/\/(\d+)\/(\d+)\/(\d+)\.\w+(?:\?.*)?$/.exec(u); return m?m.slice(1).map(Number):null; };
-if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,ctl)=>{
-  const [,id,rest]=/^demx:\/\/([^/]+)\/(.+)$/.exec(params.url);
-  const d=MISSION.get(decodeURIComponent(id)).dem, url=rest.replace(/^(https?)\//,'$1://'), [z,,ty]=zxyOf(url);
-  const {W,H,e}=await demTile(url,ctl.signal);
+// One tile of a `dem` row, tinted and shaded: an ImageData. Shared by the 2D map (demx://) and
+// the 3D globe (DemImagery), so both show the same colours.
+async function demPaint(d,url,signal){
+  const [z,,ty]=zxyOf(url);
+  const {W,H,e}=await demTile(url,signal);
   const out=new ImageData(W,H), o=out.data, k=d.hillshade??0.6;
   // Relief at a few km per pixel is too gentle to read, so exaggerate it zoomed out:
   // 1× at z11 and finer, 4× at z7, 16× at z3.
@@ -3047,7 +3048,12 @@ if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,c
       o[i]=c[0]*f; o[i+1]=c[1]*f; o[i+2]=c[2]*f; o[i+3]=255;
     }
   }
-  const cv=new OffscreenCanvas(W,H); cv.getContext('2d').putImageData(out,0,0);
+  return out;
+}
+if(typeof maplibregl!=='undefined') maplibregl.addProtocol('demx',async(params,ctl)=>{
+  const [,id,rest]=/^demx:\/\/([^/]+)\/(.+)$/.exec(params.url);
+  const out=await demPaint(MISSION.get(decodeURIComponent(id)).dem,rest.replace(/^(https?)\//,'$1://'),ctl.signal);
+  const cv=new OffscreenCanvas(out.width,out.height); cv.getContext('2d').putImageData(out,0,0);
   return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
 });
 // The Web Mercator tile under a point at zoom z, and where in it (0..1).
@@ -6189,6 +6195,29 @@ class PmtImagery{
 // geographic: Cesium maps every loaded mesh tile's vertices once per projection the draped layers
 // use, so keeping every layer web mercator keeps that to one pass. paintFrame already paints
 // Mercator rows, so cutting a tile out of the frame is a linear crop.
+// A `dem` row in 3D: the same terrarium tiles, painted by demPaint, as an ImageryProvider.
+// Returns a <canvas> (not an ImageBitmap, which Cesium would flip). A tile that is missing or
+// fails to load is drawn as nothing: the row's tiles cover only its own bounds.
+class DemImagery{
+  constructor(dem,tpl,maxzoom,bbox){
+    this.dem=dem; this.tpl=tpl;
+    this.tilingScheme=new Cesium.WebMercatorTilingScheme();
+    this.rectangle=bbox?rect3d(bbox):this.tilingScheme.rectangle;
+    this.tileWidth=256; this.tileHeight=256; this.minimumLevel=0; this.maximumLevel=maxzoom;
+    this.tileDiscardPolicy=undefined; this.credit=undefined; this.proxy=undefined;
+    this.hasAlphaChannel=true; this.errorEvent=new Cesium.Event();
+  }
+  getTileCredits(){ return undefined; }
+  pickFeatures(){ return undefined; }
+  async requestImage(x,y,level){
+    const url=this.tpl.replace('{z}',level).replace('{x}',x).replace('{y}',y);
+    try{
+      const img=await demPaint(this.dem,url);
+      const cv=document.createElement('canvas'); cv.width=img.width; cv.height=img.height;
+      cv.getContext('2d').putImageData(img,0,0); return cv;
+    }catch(_){ return EMPTY_TILE; }
+  }
+}
 class CanvasImagery{
   constructor(canvas,bbox,maxzoom){
     this.canvas=canvas;
@@ -6232,7 +6261,11 @@ function spec3d(r){
   if(r.wms) return null;
   if(r.xyz){
     if(!r.day||/\{bbox/.test(r.xyz.tiles)) return null;   // a WMS bbox template is 2D-only
-    if(r.xyz.dem) return null;   // elevation, tinted in demx:// — which Cesium does not run
+    if(r.xyz.dem){                // values, not colours: painted on the way in, as demx:// does in 2D
+      const tpl=absTpl(xyzTileUrl(r,r.day));
+      return {key:`dem:${r.maxzoom}:${tpl}`, make:()=>new Cesium.ImageryLayer(quiet(
+        new DemImagery(r.xyz.dem,tpl,r.maxzoom??12,r.xyz.bounds)))};
+    }
     const url=xyzTileUrl(r,r.day);
     return {key:`xyz:${r.maxzoom}:${url}`, make:()=>new Cesium.ImageryLayer(quiet(
       new Cesium.UrlTemplateImageryProvider({url, tileWidth:256, tileHeight:256,
