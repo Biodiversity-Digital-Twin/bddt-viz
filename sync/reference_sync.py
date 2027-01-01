@@ -212,6 +212,11 @@ TMF_CLASSES = [["#005a00", "Undisturbed tropical moist forest"],
                ["#d2fa3c", "Forest regrowth"],
                ["#008cbe", "Permanent and seasonal water"],
                ["#ffffff", "Other land cover"]]
+# The fallback copy of the WMS (sync/tmf_mirror.py builds data/tmf/{layer}.pmtiles from the
+# staged TMF on gattaca2): web/index.html answers GetMaps from it once the WMS fails.
+TMF_MIRROR = {"prefix": TMF_WMS, "tiles": "tmf/{layer}.pmtiles", "maxzoom": 12,
+              "note": "JRC's forest-change service is not responding: showing BDDT's copy of "
+                      "TMF v1_2025 (detailed over the tour's areas, coarser elsewhere)."}
 # The disturbance-year layers a `derive` row reads, by year colour.
 TMF_DISTURBED = [tmf_tiles("DeforestationYear"), tmf_tiles("DegradationYear")]
 
@@ -701,7 +706,7 @@ def main(argv=None):
     add_analysis_meta(rows)
     out = {"source": "sync/reference_sync.py",
            "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "palettes": palettes, "rows": rows, "notes": notes}
+           "palettes": palettes, "mirrors": [TMF_MIRROR], "rows": rows, "notes": notes}
     for n in notes:
         ms.log("  " + n)
     ms.log(f"  rows: {len(rows)} ({sum(r['kind'] == 'gibs' for r in rows)} gibs, "

@@ -1963,6 +1963,7 @@ async function loadReference(){
     if(r.ok){ const l=await r.json(); j={...j, rows:[...(j.rows||[]), ...(l.rows||[])]}; }
   }catch(_){ /* none: the public set only */ }
   REF_ROWS=j.rows||[];
+  setMirrors(j.mirrors,base);
   for(const [k,v] of Object.entries(j.palettes||{})) if(!MPALETTES[k]) MPALETTES[k]=v;
   for(const m0 of (j.rows||[])){
     if(MISSION.has(m0.id)||!(m0.kind==='gibs'||m0.kind==='xyz'||m0.kind==='track')) continue;
@@ -2977,9 +2978,7 @@ const xyzSrcUrl=(r,year)=>{
 if(typeof maplibregl!=='undefined') maplibregl.addProtocol('keyout',async(params,ctl)=>{
   const m=/^keyout:\/\/([^/]+)\/(.+)$/.exec(params.url);
   const clear=new Set(m[1].split('.').map(h=>[0,2,4].map(o=>parseInt(h.substr(o,2),16)).join(',')));
-  const res=await fetch('https://'+m[2],{signal:ctl.signal});
-  if(!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bmp=await createImageBitmap(await res.blob());
+  const bmp=await createImageBitmap(await wmsFetch('https://'+m[2],ctl.signal));
   const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d');
   cx.drawImage(bmp,0,0);
   const img=cx.getImageData(0,0,bmp.width,bmp.height), px=img.data;
@@ -2987,6 +2986,90 @@ if(typeof maplibregl!=='undefined') maplibregl.addProtocol('keyout',async(params
   cx.putImageData(img,0,0);
   return {data:await (await cv.convertToBlob({type:'image/png'})).arrayBuffer()};
 });
+// ---------- Fallback copies of a WMS (reference.json `mirrors`) ----------
+// JRC's TMF WMS can be down for days: in late December 2026 every ies-ows and forobs URL
+// redirected to a "temporary unavailability" page, and the tour's forest shots came up empty.
+// A mirror is a copy built from the same TMF release (sync/tmf_mirror.py): one PMTiles archive
+// per WMS layer, in the WMS's own palette, so every reader here (keyout, tmfx, a click) sees
+// the same colours either way. The first GetMap to the server that fails marks it down for the
+// session, and from then on each GetMap is answered from the copy: any bbox and size, drawn
+// nearest-neighbour from the deepest tile the copy has there (it is deeper over the tour's areas).
+const MIRRORS=[];   // {prefix, tpl, maxzoom, note, down: null | true | false}
+const mirrorFor=url=>MIRRORS.find(m=>url.startsWith(m.prefix));
+function setMirrors(list,base){
+  MIRRORS.length=0;
+  for(const m of list||[]) MIRRORS.push({...m, tpl:/^[a-z][a-z0-9+.-]*:/i.test(m.tiles)?m.tiles:base+m.tiles, down:null});
+}
+// GetMap as a Blob: from the server, else (it failed, or failed before) from its mirror.
+async function wmsFetch(url,signal){
+  const m=mirrorFor(url);
+  if(!m||m.down!==true){
+    try{
+      const res=await (m?withTimeout(fetch(url,{signal}),15000):fetch(url,{signal}));
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const b=await res.blob();
+      // A WMS reports its errors as XML with a 200.
+      if(m&&!/^image\//.test(b.type)) throw new Error(`not an image: ${b.type}`);
+      if(m) m.down=false;
+      return b;
+    }catch(err){
+      if(!m||(err&&err.name==='AbortError')) throw err;
+      if(m.down!==true){ m.down=true; toast(m.note,8000); }
+    }
+  }
+  return mirrorImage(m,url,signal);
+}
+const mirrorArc=new Map();   // archive URL -> pmtiles.PMTiles
+const mirrorTile=new Map(), MIRROR_TILE_MAX=160;   // "arc z/x/y" -> Promise<{bmp,z,x,y}|null>, an LRU
+// The tile at z/x/y, or the nearest ancestor the archive has (null: none, outside the copy).
+function mirrorTileAt(arc,z,x,y){
+  const key=`${arc} ${z}/${x}/${y}`;
+  if(mirrorTile.has(key)){ const p=mirrorTile.get(key); mirrorTile.delete(key); mirrorTile.set(key,p); return p; }
+  const p=(async()=>{
+    if(!mirrorArc.has(arc)) mirrorArc.set(arc,new pmtiles.PMTiles(arc));
+    const t=await mirrorArc.get(arc).getZxy(z,x,y);
+    if(t&&t.data) return {bmp:await createImageBitmap(new Blob([t.data]),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),z,x,y};
+    return z>0?mirrorTileAt(arc,z-1,x>>1,y>>1):null;
+  })();
+  mirrorTile.set(key,p);
+  p.catch(()=>{ if(mirrorTile.get(key)===p) mirrorTile.delete(key); });
+  while(mirrorTile.size>MIRROR_TILE_MAX) mirrorTile.delete(mirrorTile.keys().next().value);
+  return p;
+}
+async function mirrorImage(m,url,signal){
+  const q={}; for(const [k,v] of new URL(url).searchParams) q[k.toLowerCase()]=v;
+  const W=+q.width||256, H=+q.height||256, [x0,y0,x1,y1]=(q.bbox||'').split(',').map(Number);
+  const out=new OffscreenCanvas(W,H), cx=out.getContext('2d');
+  cx.imageSmoothingEnabled=false;   // the palette must survive: nearest-neighbour only
+  const C=20037508.342789244;
+  if(q.layers&&x1>x0&&y1>y0){
+    const arc=m.tpl.replace('{layer}',q.layers);
+    // The zoom whose pixels are about the request's, capped at the copy's depth.
+    const z=Math.max(0,Math.min(m.maxzoom,Math.round(Math.log2(2*C/256/((x1-x0)/W)))));
+    const n=2**z, ts=2*C/n, cl=v=>Math.max(0,Math.min(n-1,v));
+    const tx0=cl(Math.floor((x0+C)/ts)), tx1=cl(Math.floor((x1-1e-6+C)/ts));
+    const ty0=cl(Math.floor((C-y1)/ts)), ty1=cl(Math.floor((C-y0-1e-6)/ts));
+    const jobs=[];
+    for(let ty=ty0;ty<=ty1;ty++) for(let tx=tx0;tx<=tx1;tx++) jobs.push(mirrorTileAt(arc,z,tx,ty));
+    const seen=new Set();
+    for(const t of await Promise.all(jobs)){
+      if(signal&&signal.aborted) throw new DOMException('aborted','AbortError');
+      if(!t||seen.has(`${t.z}/${t.x}/${t.y}`)) continue;   // an ancestor shared by several tiles: once
+      seen.add(`${t.z}/${t.x}/${t.y}`);
+      const s=2*C/2**t.z, mx=-C+t.x*s, my=C-t.y*s;          // the tile's west and north edges
+      const px=(mx-x0)/(x1-x0)*W, py=(y1-my)/(y1-y0)*H;
+      cx.drawImage(t.bmp,px,py,s/(x1-x0)*W,s/(y1-y0)*H);
+    }
+  }
+  return out.convertToBlob({type:'image/png'});
+}
+// A mirrored GetMap's pixels, the shape loadPng gives ({px,w,h}), for a click's read.
+async function mirrorPx(url){
+  const bmp=await createImageBitmap(await wmsFetch(url));
+  const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d',{willReadFrequently:true});
+  cx.drawImage(bmp,0,0);
+  return {px:cx.getImageData(0,0,bmp.width,bmp.height).data,w:bmp.width,h:bmp.height};
+}
 // ---------- Elevation rows (a row's `dem`: Copernicus GLO-30) ----------
 // These tiles hold metres, not colours (terrarium: R*256 + G + B/256 - 32768). demx:// tints
 // each one along `stops` and shades it from its own slopes, sun at 315° and 45° up; 0 m and
@@ -3113,9 +3196,7 @@ const tmfPx=new Map(), TMF_PX_MAX=240;
 function tmfPixels(url,signal){
   if(tmfPx.has(url)){ const p=tmfPx.get(url); tmfPx.delete(url); tmfPx.set(url,p); return p; }
   const p=(async()=>{
-    const res=await fetch(url,{signal});
-    if(!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bmp=await createImageBitmap(await res.blob());
+    const bmp=await createImageBitmap(await wmsFetch(url,signal));
     const cv=new OffscreenCanvas(bmp.width,bmp.height), cx=cv.getContext('2d',{willReadFrequently:true});
     cx.drawImage(bmp,0,0);
     return cx.getImageData(0,0,bmp.width,bmp.height).data;
@@ -3386,7 +3467,7 @@ async function xyzPoint(r,lon,lat,year=r.day){
   const url=xyzTileUrl(r,year).replace('{bbox-epsg-3857}',[x-h,y-h,x+h,y+h].map(v=>v.toFixed(1)).join(','))
     .replace(/width=\d+/i,'width=16').replace(/height=\d+/i,'height=16');
   let img;
-  try{ img=await loadPng(url); }catch(_){ return {note:'no image here'}; }
+  try{ img=mirrorFor(url)?await mirrorPx(url):await loadPng(url); }catch(_){ return {note:'no image here'}; }
   const k=(8*img.w+8)*4;
   if(!img.px[k+3]) return {note:'no data'};
   let best=null, bd=Infinity;

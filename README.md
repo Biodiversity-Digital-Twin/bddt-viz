@@ -225,7 +225,16 @@ the time bar:
 
 The last two answer "where to focus". The browser derives them from JRC's `DeforestationYear`,
 `DegradationYear` and `AnnualChange_{year}` WMS tiles (the `tmfx://` protocol in
-`web/index.html`). The year-per-colour table is in `sync/reference_sync.py`. To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
+`web/index.html`). The year-per-colour table is in `sync/reference_sync.py`.
+
+**When JRC's WMS is down** (as in late December 2026), the first failed request switches all six
+TMF layers to BDDT's own copy in `data/tmf/` for the rest of the session, with a notice. It's
+TMF v1_2025 in JRC's colours, one PMTiles archive per WMS layer (112 MB): z8 (~600 m) over
+0–40°E, 10°S–10°N, and z11–z12 over the tour's three areas, so the tour's figures read the same.
+`sync/tmf_mirror.py` builds it from the TMF staged on gattaca2, reprojected there by a Slurm job
+(`sync/tmf_warp.sbatch`).
+
+To change the list, edit the tables in `sync/reference_sync.py` and run it; it checks
 every GIBS layer against the capabilities document and writes the file:
 
 ```bash

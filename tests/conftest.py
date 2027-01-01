@@ -3,7 +3,7 @@
 Only the pinned libraries on unpkg/jsdelivr are fetched for real. Every other outside request
 (GIBS, Esri, AWS terrain, ...) gets a blank tile or a 404, so a tile server's bad day is not ours.
 """
-import functools, http.server, os, pathlib, threading
+import functools, http.server, importlib.util, os, pathlib, threading
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -14,7 +14,13 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001
                     "0000000d49444154789c6360000002000001000500010d0a2db40000000049454e44ae426082")
 
 
-class Quiet(http.server.SimpleHTTPRequestHandler):
+# The viewer's own local server handler: it answers Range requests, which PMTiles needs.
+_spec = importlib.util.spec_from_file_location("serve_local", ROOT / "web/serve-local.py")
+serve_local = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(serve_local)
+
+
+class Quiet(serve_local.RangeHandler):
     def log_message(self, *a):
         pass
 

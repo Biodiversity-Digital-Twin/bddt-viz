@@ -17,7 +17,6 @@ already support ranges.
 """
 import http.server, os, re, socketserver, sys
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
 class RangeHandler(http.server.SimpleHTTPRequestHandler):
@@ -83,6 +82,7 @@ class Server(socketserver.ThreadingTCPServer):
 
 
 if __name__ == "__main__":
+    PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     with Server(("", PORT), RangeHandler) as httpd:
         print(f"Range-capable server on http://localhost:{PORT}  (Ctrl-C to stop)")
         try:

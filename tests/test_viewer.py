@@ -167,3 +167,22 @@ def test_text_contrast(open_page, theme):
     bad = page.evaluate("""axe.run(document,{runOnly:['color-contrast']})
         .then(r=>r.violations.flatMap(v=>v.nodes.map(n=>n.target.join(' ')+' '+(n.any[0]||{}).message)))""")
     assert not bad, bad[:10]
+
+
+def test_tmf_falls_back_to_the_copy(open_page):
+    """JRC's WMS answers nothing here (the stub 404s it), as in December 2026: the TMF layer is
+    drawn from data/tmf/ instead, says so, and a click still names the class."""
+    page = open_page()
+    copy = []
+    page.on("response", lambda r: "/data/tmf/" in r.url and copy.append(r.status))
+    page.evaluate("vizController.showLayers(['ref_tmf_annual_change'],{mode:'replace'})")
+    page.evaluate("vizController.setTime({instant:'2012-07-01'})")
+    page.evaluate("vizController.setView({bbox:[24.7,0.3,25.5,0.9]})")
+    page.wait_for_function("(document.getElementById('mmToast')||{}).textContent?.includes(\"BDDT's copy\")",
+                           timeout=30000)
+    page.wait_for_function("document.getElementById('hudVal').textContent.includes('point at the map')")
+    page.click("[data-close=layerPanel]")
+    page.mouse.click(720, 420)
+    page.wait_for_function("/forest|Deforested|water|regrowth/.test(document.getElementById('hudVal').textContent)",
+                           timeout=30000)
+    assert copy and all(s in (200, 206) for s in copy)
