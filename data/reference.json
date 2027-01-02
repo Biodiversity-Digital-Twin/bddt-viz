@@ -25440,6 +25440,14 @@
    "units": "gC/m²d"
   }
  },
+ "mirrors": [
+  {
+   "prefix": "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py",
+   "tiles": "tmf/{layer}.pmtiles",
+   "maxzoom": 12,
+   "note": "JRC's forest-change service is not responding: showing BDDT's copy of TMF v1_2025 (detailed over the tour's areas, coarser elsewhere)."
+  }
+ ],
  "rows": [
   {
    "id": "gibs_GEDI_ISS_L4B_Aboveground_Biomass_Density_Mean_201904_202303",
